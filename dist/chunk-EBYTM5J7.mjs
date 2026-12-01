@@ -2,7 +2,7 @@
 import "./styles/components/molecules/Table/Table.css";
 import {
   TextView_default
-} from "./chunk-QLCAIULL.mjs";
+} from "./chunk-NLYKQY6U.mjs";
 import {
   Checkbox_default
 } from "./chunk-3P5PIN4K.mjs";
@@ -744,4 +744,4 @@ export {
   TableCell2 as TableCell,
   Table_default
 };
-//# sourceMappingURL=chunk-IFBDQMRQ.mjs.map
+//# sourceMappingURL=chunk-EBYTM5J7.mjs.map

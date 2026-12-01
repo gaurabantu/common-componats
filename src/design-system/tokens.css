@@ -293,6 +293,16 @@
   --size-avatar-standard: 40px;
   --size-touch-target: 44px;
   --size-sidebar: 320px;
+  /* Compact side navigation (AppSidebar density="compact"; also docs sites that mirror it). */
+  --app-sidebar-compact-width: 272px;
+  --app-sidebar-compact-font-size: 0.875rem;
+  --app-sidebar-compact-font-weight: 400;
+  --app-sidebar-compact-font-weight-active: 500;
+  --app-sidebar-compact-row-height: 32px;
+  --app-sidebar-compact-row-pad-y: 6px;
+  --app-sidebar-compact-row-gap: 2px;
+  --app-sidebar-pad-x: 16px;
+  --app-sidebar-radius-item: 6px;
   --size-bottom-nav-height: 56px;
   --size-app-bar-height: 56px;
   --grid-breakpoint: 1440px;

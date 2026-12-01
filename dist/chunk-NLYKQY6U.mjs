@@ -25,27 +25,27 @@ var fontSizeClassMap = {
   micro: "tv-micro"
 };
 var fontWeightClassMap = {
-  normal: "font-normal",
-  medium: "font-medium",
-  semibold: "font-semibold",
-  bold: "font-bold",
-  extrabold: "font-extrabold"
+  normal: "tv-weight-normal",
+  medium: "tv-weight-medium",
+  semibold: "tv-weight-semibold",
+  bold: "tv-weight-bold",
+  extrabold: "tv-weight-extrabold"
 };
 var lineHeightClassMap = {
-  none: "leading-none",
-  tight: "leading-tight",
-  snug: "leading-snug",
-  normal: "leading-normal",
-  relaxed: "leading-relaxed",
-  loose: "leading-loose"
+  none: "tv-leading-none",
+  tight: "tv-leading-tight",
+  snug: "tv-leading-snug",
+  normal: "tv-leading-normal",
+  relaxed: "tv-leading-relaxed",
+  loose: "tv-leading-loose"
 };
 var letterSpacingClassMap = {
-  tighter: "tracking-tighter",
-  tight: "tracking-tight",
-  normal: "tracking-normal",
-  wide: "tracking-wide",
-  wider: "tracking-wider",
-  widest: "tracking-widest"
+  tighter: "tv-tracking-tighter",
+  tight: "tv-tracking-tight",
+  normal: "tv-tracking-normal",
+  wide: "tv-tracking-wide",
+  wider: "tv-tracking-wider",
+  widest: "tv-tracking-widest"
 };
 var defaultTagByVariant = {
   h1: "h1",
@@ -68,21 +68,21 @@ var colorClassMap = {
   inherit: ""
 };
 var alignClassMap = {
-  left: "text-start",
-  center: "text-center",
-  right: "text-end",
-  justify: "text-justify"
+  left: "tv-align-start",
+  center: "tv-align-center",
+  right: "tv-align-end",
+  justify: "tv-align-justify"
 };
 var transformClassMap = {
-  none: "normal-case",
-  uppercase: "uppercase",
-  lowercase: "lowercase",
-  capitalize: "capitalize"
+  none: "tv-case-none",
+  uppercase: "tv-case-upper",
+  lowercase: "tv-case-lower",
+  capitalize: "tv-case-capitalize"
 };
 var decorationClassMap = {
-  none: "no-underline",
-  underline: "underline",
-  "line-through": "line-through"
+  none: "tv-decoration-none",
+  underline: "tv-decoration-underline",
+  "line-through": "tv-decoration-line-through"
 };
 
 // src/components/atoms/TextView/TextView.utils.ts
@@ -164,4 +164,4 @@ var TextView_default = TextView;
 export {
   TextView_default
 };
-//# sourceMappingURL=chunk-QLCAIULL.mjs.map
+//# sourceMappingURL=chunk-NLYKQY6U.mjs.map

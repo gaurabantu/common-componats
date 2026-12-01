@@ -7,7 +7,7 @@ export const PRODUCT = {
   name: "Infinia Design System",
   packageName: "ui-common-components",
   hooksPackage: "ui-common-hooks",
-  version: "0.0.15",
+  version: "0.0.18",
   hooksVersion: "0.3.0",
   tokensVersion: "2.0.0",
   owner: "UI Platform team",
@@ -216,9 +216,28 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: "0.0.18",
+    date: "01 Dec 2026",
+    status: "current",
+    summary: "Compact side-navigation sizes are tokens, so a docs site can match the app's sidebar.",
+    changes: [
+      { type: "added", text: "tokens.css — `--app-sidebar-compact-width / -font-size / -font-weight / -font-weight-active / -row-height / -row-pad-y / -row-gap`, `--app-sidebar-pad-x`, `--app-sidebar-radius-item` (values unchanged: 272px, 14px, 400 / 500, 32px, 6px, 2px, 16px, 6px)." },
+      { type: "changed", text: "AppSidebar — compact density and item padding / radius read those tokens (same look)." },
+    ],
+  },
+  {
+    version: "0.0.17",
+    date: "01 Dec 2026",
+    status: "previous",
+    summary: "TextView style props render without Tailwind: weight, line height, tracking, alignment, case and decoration are real CSS.",
+    changes: [
+      { type: "fixed", text: "TextView — `fontWeight`, `lineHeight`, `letterSpacing`, `align`, `transform` and `decoration` emitted Tailwind utilities (`font-bold`, `uppercase`, `text-center`…), so they did nothing in an app without Tailwind (e.g. a Docusaurus site). They now emit `tv-*` classes styled by TextView.css, like `variant` and `color` since 0.0.5. A consumer `className` still overrides them." },
+    ],
+  },
+  {
     version: "0.0.15",
     date: "27 Nov 2026",
-    status: "current",
+    status: "previous",
     summary: "Form alignment: fields in one row line up, and Select / Combobox / Input / DatePicker share height and text inset.",
     changes: [
       { type: "fixed", text: "FormField — `align-content: start`. A field stretched to the row height by a sibling with a hint or error no longer pushes its control down." },

@@ -245,6 +245,90 @@
 .tv-color-error {
   color: var(--color-state-error);
 }
+.tv-weight-normal.tv-weight-normal {
+  font-weight: 400;
+}
+.tv-weight-medium.tv-weight-medium {
+  font-weight: 500;
+}
+.tv-weight-semibold.tv-weight-semibold {
+  font-weight: 600;
+}
+.tv-weight-bold.tv-weight-bold {
+  font-weight: 700;
+}
+.tv-weight-extrabold.tv-weight-extrabold {
+  font-weight: 800;
+}
+.tv-leading-none.tv-leading-none {
+  line-height: 1;
+}
+.tv-leading-tight.tv-leading-tight {
+  line-height: 1.25;
+}
+.tv-leading-snug.tv-leading-snug {
+  line-height: 1.375;
+}
+.tv-leading-normal.tv-leading-normal {
+  line-height: 1.5;
+}
+.tv-leading-relaxed.tv-leading-relaxed {
+  line-height: 1.625;
+}
+.tv-leading-loose.tv-leading-loose {
+  line-height: 2;
+}
+.tv-tracking-tighter {
+  letter-spacing: -0.05em;
+}
+.tv-tracking-tight {
+  letter-spacing: -0.025em;
+}
+.tv-tracking-normal {
+  letter-spacing: 0;
+}
+.tv-tracking-wide {
+  letter-spacing: 0.025em;
+}
+.tv-tracking-wider {
+  letter-spacing: 0.05em;
+}
+.tv-tracking-widest {
+  letter-spacing: 0.1em;
+}
+.tv-align-start {
+  text-align: start;
+}
+.tv-align-center {
+  text-align: center;
+}
+.tv-align-end {
+  text-align: end;
+}
+.tv-align-justify {
+  text-align: justify;
+}
+.tv-case-none {
+  text-transform: none;
+}
+.tv-case-upper {
+  text-transform: uppercase;
+}
+.tv-case-lower {
+  text-transform: lowercase;
+}
+.tv-case-capitalize {
+  text-transform: capitalize;
+}
+.tv-decoration-none {
+  text-decoration-line: none;
+}
+.tv-decoration-underline {
+  text-decoration-line: underline;
+}
+.tv-decoration-line-through {
+  text-decoration-line: line-through;
+}
 
 /* src/components/atoms/Button/Button.css */
 .btn-spinner-slot {

@@ -18,8 +18,8 @@
   --sidebar-create-dash: var(--app-sidebar-create-dash, rgba(255, 255, 255, 0.12));
   --sidebar-item-gap: 8px;
   --sidebar-section-gap: 24px;
-  --sidebar-pad-x: 16px;
-  --sidebar-radius-item: 6px;
+  --sidebar-pad-x: var(--app-sidebar-pad-x, 16px);
+  --sidebar-radius-item: var(--app-sidebar-radius-item, 6px);
   --sidebar-transition: var(--duration-fast, 200ms) var(--easing-default);
   --sidebar-icon: 24px;
   box-sizing: border-box;
@@ -593,16 +593,16 @@
 }
 .app-sidebar--compact {
   --sidebar-icon: 18px;
-  --sidebar-item-gap: 2px;
+  --sidebar-item-gap: var(--app-sidebar-compact-row-gap, 2px);
   --sidebar-section-gap: 20px;
 }
 .app-sidebar--compact .app-sidebar__link,
 .app-sidebar--compact .app-sidebar__parent {
   gap: 12px;
-  min-height: 32px;
-  padding: 6px var(--sidebar-pad-x);
-  font-size: 0.875rem;
-  font-weight: 400;
+  min-height: var(--app-sidebar-compact-row-height, 32px);
+  padding: var(--app-sidebar-compact-row-pad-y, 6px) var(--sidebar-pad-x);
+  font-size: var(--app-sidebar-compact-font-size, 0.875rem);
+  font-weight: var(--app-sidebar-compact-font-weight, 400);
   color: var(--sidebar-text);
 }
 .app-sidebar--compact .app-sidebar__section-label {
@@ -616,7 +616,7 @@
 }
 .app-sidebar--compact .app-sidebar__link--active,
 .app-sidebar--compact .app-sidebar__parent--active {
-  font-weight: 500;
+  font-weight: var(--app-sidebar-compact-font-weight-active, 500);
 }
 .app-sidebar--compact .app-sidebar__item-icon svg {
   stroke-width: 1.75;

@@ -2,7 +2,7 @@
 import "./styles/components/atoms/ucs-choice-controls.css";
 import {
   TextView_default
-} from "./chunk-QLCAIULL.mjs";
+} from "./chunk-NLYKQY6U.mjs";
 
 // src/components/atoms/RadioGroup/RadioGroup.config.ts
 var defaultRadioColorClass = "";
@@ -205,4 +205,4 @@ var RadioGroup_default = RadioGroup;
 export {
   RadioGroup_default
 };
-//# sourceMappingURL=chunk-IBWFNWV3.mjs.map
+//# sourceMappingURL=chunk-SAVOD7VA.mjs.map
