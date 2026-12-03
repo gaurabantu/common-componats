@@ -201,13 +201,16 @@ export const TabsList = React.memo(function TabsList({
   useLayoutEffect(() => {
     if (ctx.variant !== "segmented" || !listRef.current) return;
     const list = listRef.current;
-    const ro = new ResizeObserver(() => updateSegmentPill());
-    ro.observe(list);
+    // Guard: ResizeObserver is absent in jsdom / older runtimes (same pattern as Drawer, SegmentedControl).
+    // Window resize + list scroll listeners below still keep the pill in sync without it.
+    const ro =
+      typeof ResizeObserver === "undefined" ? null : new ResizeObserver(() => updateSegmentPill());
+    ro?.observe(list);
     const onScrollOrResize = () => updateSegmentPill();
     list.addEventListener("scroll", onScrollOrResize, { passive: true });
     window.addEventListener("resize", onScrollOrResize);
     return () => {
-      ro.disconnect();
+      ro?.disconnect();
       list.removeEventListener("scroll", onScrollOrResize);
       window.removeEventListener("resize", onScrollOrResize);
     };

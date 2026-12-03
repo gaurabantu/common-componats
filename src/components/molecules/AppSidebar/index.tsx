@@ -53,6 +53,17 @@ function renderItemIcon(icon: IconSource | React.ReactNode | undefined): React.R
   );
 }
 
+/**
+ * Application navigation rail / drawer.
+ *
+ * Collapsed rail + nested groups: the rail has no room for a submenu, so activating a
+ * parent item (click, Enter or Space) while collapsed **expands the rail and opens that
+ * item's submenu** in one step. Expansion goes through the normal collapse state:
+ * uncontrolled → internal state; controlled (`collapsed` prop) → `onCollapsedChange(false)`
+ * (if the parent ignores it the rail stays collapsed and the submenu stays hidden, but is
+ * remembered as open). Keyboard focus stays on the activated parent item. An already-open
+ * submenu is kept open, never toggled closed, by this rail activation.
+ */
 export default function AppSidebar({
   sections: sectionsProp,
   items: itemsProp,
@@ -97,6 +108,12 @@ export default function AppSidebar({
   const navRef = useRef<HTMLElement>(null);
   const drawerFocusSentinel = useRef(false);
   const prevNarrowRef = useRef<boolean | null>(null);
+  /** Parent item activated in the collapsed rail; refocused after the rail expands. */
+  const railFocusItemIdRef = useRef<string | null>(null);
+  /** Skip the drawer's "focus first link" once, when focus is already restored to a rail parent. */
+  const skipDrawerAutofocusRef = useRef(false);
+  /** Bumped on rail activation so a commit always follows (the focus effect then runs or drops the request). */
+  const [, setRailActivation] = useState(0);
 
   const isNarrow = useBelowWidth(collapseBelowWidth, responsive);
   const isMobileDrawerViewport = useBelowWidth(drawerOverlayBelowWidth, responsive);
@@ -280,6 +297,10 @@ export default function AppSidebar({
     if (drawerFocusSentinel.current) return;
     drawerFocusSentinel.current = true;
     const id = window.requestAnimationFrame(() => {
+      if (skipDrawerAutofocusRef.current) {
+        skipDrawerAutofocusRef.current = false;
+        return;
+      }
       const panel = navRef.current?.closest(".app-sidebar");
       if (!panel) return;
       const first = panel.querySelector<HTMLElement>(
@@ -308,6 +329,56 @@ export default function AppSidebar({
     },
     [expandedIdsProp, onExpandedChange, internalExpanded]
   );
+
+  /** Open (never close) a group — used when a collapsed-rail parent expands the rail. */
+  const ensureExpanded = useCallback(
+    (id: string) => {
+      if (expandedIdsProp != null) {
+        if (expandedIdsProp.includes(id)) return;
+        onExpandedChange?.([...expandedIdsProp, id]);
+        return;
+      }
+      if (internalExpanded.has(id)) return;
+      const n = new Set(internalExpanded);
+      n.add(id);
+      setInternalExpanded(n);
+      onExpandedChange?.([...n]);
+    },
+    [expandedIdsProp, onExpandedChange, internalExpanded]
+  );
+
+  const activateParent = useCallback(
+    (item: AppSidebarNavItem) => {
+      if (item.disabled) return;
+      if (!collapsed) {
+        toggleExpand(item.id);
+        return;
+      }
+      // Collapsed rail: expand the rail and open this submenu; focus is restored below.
+      railFocusItemIdRef.current = item.id;
+      ensureExpanded(item.id);
+      setCollapsed(false);
+      setRailActivation((n) => n + 1);
+    },
+    [collapsed, toggleExpand, ensureExpanded, setCollapsed]
+  );
+
+  // Runs after every commit. Expanding the rail re-mounts the parent button (the tooltip
+  // host wrapper goes away), so move focus back to it. `setRailActivation` guarantees a
+  // commit right after the click; if that commit left the rail collapsed (controlled
+  // parent declined), drop the request.
+  useLayoutEffect(() => {
+    const id = railFocusItemIdRef.current;
+    if (id == null) return;
+    railFocusItemIdRef.current = null;
+    if (collapsed) return;
+    const btn = Array.from(
+      navRef.current?.querySelectorAll<HTMLButtonElement>("button.app-sidebar__parent") ?? []
+    ).find((b) => b.dataset.itemId === id);
+    if (!btn) return;
+    if (document.activeElement !== btn) btn.focus({ preventScroll: true });
+    if (showDrawerOverlay) skipDrawerAutofocusRef.current = true;
+  });
 
   const handleSelect = useCallback(
     (item: AppSidebarNavItem) => {
@@ -393,6 +464,7 @@ export default function AppSidebar({
     const hasChildren = !!(item.children && item.children.length > 0);
     const submenuId = `sb-${baseId}-sub-${item.id}`;
     const isOpen = expandedSet.has(item.id);
+    const submenuShown = isOpen && !collapsed;
     const isActive = activeItemId === item.id;
 
     if (!hasChildren) {
@@ -431,13 +503,14 @@ export default function AppSidebar({
           level > 0 && "app-sidebar__link--nested",
           isActive && "app-sidebar__parent--active"
         )}
-        aria-expanded={isOpen}
-        aria-controls={submenuId}
+        // The submenu is only rendered when open and not in the collapsed rail; never
+        // reference an absent element or announce "expanded" for a hidden submenu (WCAG 4.1.2).
+        aria-expanded={submenuShown}
+        aria-controls={submenuShown ? submenuId : undefined}
+        data-item-id={item.id}
         disabled={item.disabled}
-        onClick={() => {
-          if (item.disabled) return;
-          toggleExpand(item.id);
-        }}
+        // Collapsed rail: expands the rail and opens this submenu (see component JSDoc).
+        onClick={() => activateParent(item)}
       >
         {parentInner}
       </button>
@@ -448,7 +521,7 @@ export default function AppSidebar({
         <AppSidebarTooltipHost collapsed={collapsed} label={item.label}>
           {parentBtn as React.ReactElement}
         </AppSidebarTooltipHost>
-        {isOpen && !collapsed ? (
+        {submenuShown ? (
           <ul id={submenuId} className="app-sidebar__list app-sidebar__list--nested" role="list">
             {item.children!.map((child) => (
               <li key={child.id} className="app-sidebar__item">

@@ -31,3 +31,34 @@ describe("TextInputSearch", () => {
     expect(ref.current).toBe(screen.getByRole("searchbox"));
   });
 });
+
+describe("TextInputSearch — ids (H-SEARCH-1)", () => {
+  it("gives each instance a unique default id so labels bind to their own input", () => {
+    render(
+      <>
+        <TextInputSearch value="" onChange={() => {}} ariaLabel="Search people" />
+        <TextInputSearch value="" onChange={() => {}} ariaLabel="Search teams" />
+      </>,
+    );
+    const inputs = screen.getAllByRole("searchbox");
+    expect(inputs).toHaveLength(2);
+    expect(inputs[0].id).toBeTruthy();
+    expect(inputs[0].id).not.toBe(inputs[1].id);
+    const [a, b] = screen.getAllByRole("search");
+    expect(a.getAttribute("aria-labelledby")).not.toBe(b.getAttribute("aria-labelledby"));
+    // Each label's for= points at its own input; landmarks get distinct names.
+    expect(document.querySelector(`label[for="${inputs[0].id}"]`)).toHaveTextContent("Search people");
+    expect(document.querySelector(`label[for="${inputs[1].id}"]`)).toHaveTextContent("Search teams");
+    expect(screen.getByRole("search", { name: "Search people" })).toBeInTheDocument();
+    expect(screen.getByRole("search", { name: "Search teams" })).toBeInTheDocument();
+  });
+
+  it("an explicit id still wins (input, label and error ids derive from it)", () => {
+    render(<TextInputSearch id="site-search" value="" onChange={() => {}} errorMessage="Too short" />);
+    const input = screen.getByRole("searchbox");
+    expect(input).toHaveAttribute("id", "site-search");
+    expect(screen.getByRole("search")).toHaveAttribute("aria-labelledby", "site-search-label");
+    expect(document.getElementById("site-search-error")).toHaveTextContent("Too short");
+    expect(input.getAttribute("aria-describedby") ?? "").toContain("site-search-error");
+  });
+});

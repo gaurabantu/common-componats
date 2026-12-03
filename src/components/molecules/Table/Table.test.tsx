@@ -256,3 +256,38 @@ describe("Table primitives — 0.0.4 options", () => {
     expect(rows[2]).not.toHaveAttribute("aria-selected");
   });
 });
+
+describe("Table — accessibility regressions (Sprint 8 H-TABLE-1/2)", () => {
+  it("H-TABLE-1: pagination page-size select has an accessible name containing the visible 'Show' label (WCAG 1.3.1 / 4.1.2 / 2.5.3)", () => {
+    render(<Table columns={columns} data={data} searchable={false} pagination={{ pageSize: 1 }} />);
+    const select = screen.getByRole("combobox", { name: /show/i });
+    expect(select).toHaveAccessibleName("Show items per page");
+  });
+
+  it("H-TABLE-2: selection column header has visually-hidden text content, not just aria-label", () => {
+    const { container } = render(
+      <Table columns={columns} data={data} searchable={false} pagination={false} selectionMode="single" />
+    );
+    const th = screen.getByRole("columnheader", { name: "Select" });
+    expect(th).not.toHaveAttribute("aria-label");
+    expect(th.textContent).toBe("Select");
+    expect(th.querySelector(".visually-hidden")).not.toBeNull();
+    expect(container.querySelectorAll("thead th")).toHaveLength(3);
+  });
+
+  it("H-TABLE-2: expand column header has visually-hidden text content, not just aria-label", () => {
+    render(
+      <Table
+        columns={columns}
+        data={data}
+        searchable={false}
+        pagination={false}
+        expandable={{ expandedRowRender: () => <span>details</span> }}
+      />
+    );
+    const th = screen.getByRole("columnheader", { name: "Expand" });
+    expect(th).not.toHaveAttribute("aria-label");
+    expect(th.textContent).toBe("Expand");
+    expect(th.querySelector(".visually-hidden")).not.toBeNull();
+  });
+});

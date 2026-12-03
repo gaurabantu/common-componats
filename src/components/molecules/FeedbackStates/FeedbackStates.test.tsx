@@ -1,4 +1,5 @@
 import { render, screen, fireEvent } from "@testing-library/react";
+import axe from "axe-core";
 import React from "react";
 import { describe, expect, it, vi } from "vitest";
 
@@ -120,6 +121,25 @@ describe("OfflineBanner", () => {
     render(<OfflineBanner />);
     expect(screen.getByRole("status")).toHaveAttribute("aria-atomic", "true");
   });
+
+  // H-FEEDBACK-1 regression: role="status" is not an allowed role on <aside>
+  // (ARIA in HTML), so the slim bar must not render as <aside>. Checklist A8
+  // (live region via role=status + aria-live) must still hold.
+  it("slim bar live region uses an element that allows role=status (axe aria-allowed-role)", async () => {
+    const { container } = render(<OfflineBanner onRetry={() => {}} onDismiss={() => {}} />);
+    const live = screen.getByRole("status");
+    expect(live.tagName).not.toBe("ASIDE");
+    expect(live).toHaveAttribute("aria-live", "polite");
+    const res = await axe.run(container, { runOnly: { type: "rule", values: ["aria-allowed-role"] } });
+    expect(res.violations).toEqual([]);
+  });
+
+  it("image (panel) mode live region passes axe aria-allowed-role", async () => {
+    const { container } = render(<OfflineBanner image={<span aria-hidden="true">img</span>} />);
+    expect(screen.getByRole("status")).toHaveAttribute("aria-live", "polite");
+    const res = await axe.run(container, { runOnly: { type: "rule", values: ["aria-allowed-role"] } });
+    expect(res.violations).toEqual([]);
+  });
 });
 
 describe("Feedback animations", () => {
@@ -159,5 +179,26 @@ describe("FeedbackState (variant router)", () => {
   it("variant=offline renders OfflineBanner", () => {
     render(<FeedbackState variant="offline" />);
     expect(screen.getByTestId("feedback-offline-banner")).toBeInTheDocument();
+  });
+});
+
+describe("FeedbackStates — outline buttons on tinted shells (Sprint 9, WCAG 1.4.3)", () => {
+  it("puts the page surface behind resting outline buttons in feedback actions", async () => {
+    const { readFileSync } = await import("node:fs");
+    const path = await import("node:path");
+    const css = readFileSync(path.resolve(__dirname, "FeedbackStates.css"), "utf8");
+    const tokens = readFileSync(path.resolve(__dirname, "../../../design-system/tokens.css"), "utf8");
+    // Feedback action rows set the hook to the surface colour…
+    expect(css).toMatch(/\.ds-feedback-actions,\s*\.ds-offline-banner__actions\s*\{\s*--button-outline-rest-bg:\s*var\(--color-fill-surface\);/);
+    // …and every resting outline rule reads it (default transparent elsewhere).
+    const resting = tokens.match(/btn-outline-(primary|secondary)[^{]*\{[^}]*background-color:[^;]*;/g) ?? [];
+    expect(resting.length).toBeGreaterThanOrEqual(4);
+    // State rules (`:hover:not(…)`, `:active:not(…)`, `:is(:disabled…)`) keep their own backgrounds; the
+    // resting rules mention :hover only inside `:not(…)`.
+    const rest = resting.filter((r) => !/:hover:not|:active:not|:is\(:disabled/.test(r));
+    expect(rest.length).toBe(4);
+    for (const rule of rest) {
+      expect(rule).toMatch(/background-color: var\(--button-outline-rest-bg, transparent\)/);
+    }
   });
 });

@@ -11,8 +11,8 @@ import {
   OfflineAnimation,
   SuccessAnimation,
 } from "../../components/molecules/FeedbackStates/FeedbackStates.animations";
-import type { FeedbackStateProps } from "../../components/molecules/FeedbackStates";
-import TextInput from "../../components/atoms/TextInput";
+import type { FeedbackSize, FeedbackStateProps } from "../../components/molecules/FeedbackStates";
+import Input from "../../components/atoms/TextInput";
 import TextView from "../../components/atoms/TextView";
 
 const meta = {
@@ -80,8 +80,20 @@ const meta = {
 
 export default meta;
 
-type VariantStoryArgs = Omit<FeedbackStateProps, "variant"> & {
+/**
+ * Flat Controls-panel args. `FeedbackStateProps` is a discriminated union, so
+ * `Omit<FeedbackStateProps, "variant">` collapses to the keys common to every
+ * member (no `size`, `title`, `align`…). Declare the knobs explicitly instead.
+ */
+type VariantStoryArgs = {
   variant: "empty" | "success" | "info" | "error" | "offline";
+  title?: string;
+  description?: string;
+  size?: FeedbackSize;
+  align?: "center" | "start";
+  compact?: boolean;
+  /** Offline variant only */
+  tone?: "neutral" | "warning";
   showAnimation: boolean;
   showAction: boolean;
   actionLabel: string;
@@ -99,19 +111,19 @@ function animationFor(variant: string, size: "sm" | "md" | "lg" = "md"): React.R
 
 export const Playground: StoryObj<VariantStoryArgs> = {
   name: "FeedbackState · Playground",
-  render: ({ variant, showAnimation, showAction, actionLabel, size, ...rest }) => {
+  render: ({ variant, showAnimation, showAction, actionLabel, size, title, description, align, compact, tone }) => {
     if (variant === "offline") {
       return (
         <FeedbackState
           variant="offline"
           onRetry={() => window.alert("Retry")}
-          compact={(rest as { compact?: boolean }).compact}
-          tone={(rest as { tone?: "neutral" | "warning" }).tone}
+          compact={compact}
+          tone={tone}
         />
       );
     }
 
-    const imageNode = showAnimation ? animationFor(variant, size as "sm" | "md" | "lg") : undefined;
+    const imageNode = showAnimation ? animationFor(variant, size) : undefined;
     const action = showAction ? (
       <Button variant="primary" size={size === "sm" ? "sm" : "md"} type="button">
         {actionLabel}
@@ -122,12 +134,12 @@ export const Playground: StoryObj<VariantStoryArgs> = {
       return (
         <FeedbackState
           variant="error"
-          title={(rest as { title?: string }).title ?? "Something went wrong"}
-          description={(rest as { description?: string }).description}
+          title={title ?? "Something went wrong"}
+          description={description}
           image={imageNode}
-          size={size as "sm" | "md" | "lg"}
-          align={(rest as { align?: "center" | "start" }).align}
-          compact={(rest as { compact?: boolean }).compact}
+          size={size}
+          align={align}
+          compact={compact}
           onRetry={showAction ? () => window.alert("Retry") : undefined}
           retryLabel={actionLabel}
         />
@@ -137,12 +149,12 @@ export const Playground: StoryObj<VariantStoryArgs> = {
     return (
       <FeedbackState
         variant={variant as "empty" | "success" | "info"}
-        title={(rest as { title?: string }).title ?? ""}
-        description={(rest as { description?: string }).description}
+        title={title ?? ""}
+        description={description}
         image={imageNode}
-        size={size as "sm" | "md" | "lg"}
-        align={(rest as { align?: "center" | "start" }).align}
-        compact={(rest as { compact?: boolean }).compact}
+        size={size}
+        align={align}
+        compact={compact}
         action={action}
       />
     );
@@ -216,7 +228,7 @@ export const WiredWithHooks: StoryObj<VariantStoryArgs> = {
             variant="error"
             image={<ErrorAnimation size={100} />}
             onRetry={() => setForcedError(null)}
-            details={forcedError instanceof Error ? forcedError : String(forcedError)}
+            details={forcedError instanceof Error ? forcedError.message : String(forcedError)}
           />
         );
         break;
@@ -236,7 +248,7 @@ export const WiredWithHooks: StoryObj<VariantStoryArgs> = {
         <TextView as="p" variant="small" color="secondary">
           Network: <strong>{online ? "online" : "offline"}</strong> · phase: <strong>{view.phase}</strong>
         </TextView>
-        <TextInput label="Filter fruit" placeholder='Try "z" for empty' value={query} onChange={setQuery} />
+        <Input label="Filter fruit" placeholder='Try "z" for empty' value={query} onChange={setQuery} />
         <Button variant="danger" size="sm" type="button" onClick={() => setForcedError(new Error("Mock API failure"))}>
           Simulate error
         </Button>

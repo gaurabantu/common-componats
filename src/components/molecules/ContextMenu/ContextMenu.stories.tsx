@@ -96,26 +96,37 @@ export const ControlledGrid: Story = {
       pos: { x: 0, y: 0 },
       cell: "",
     });
-    const cells = ["A1", "B1", "C1", "A2", "B2", "C2"];
+    // role=grid requires role=row children and role=gridcell requires a row
+    // parent (WAI-ARIA required owned elements). Rows use display:contents so
+    // the cells still lay out on the outer CSS grid. Columns are capped at
+    // 120px but may shrink (minmax(0, …)) so the grid never overflows at 375px.
+    const rows = [
+      ["A1", "B1", "C1"],
+      ["A2", "B2", "C2"],
+    ];
     return (
       <div>
-        <div role="grid" aria-label="Demo grid" style={{ display: "grid", gridTemplateColumns: "repeat(3, 120px)" }}>
-          {cells.map((c) => (
-            <div
-              key={c}
-              role="gridcell"
-              tabIndex={0}
-              onContextMenu={(e) => {
-                e.preventDefault();
-                setMenu({ open: true, pos: { x: e.clientX, y: e.clientY }, cell: c });
-              }}
-              style={{
-                padding: "var(--space-1) var(--space-2)",
-                border: "1px solid var(--color-border-default)",
-                background: menu.open && menu.cell === c ? "var(--color-interactive-row-hover)" : undefined,
-              }}
-            >
-              {c}
+        <div role="grid" aria-label="Demo grid" style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 120px))" }}>
+          {rows.map((row, r) => (
+            <div key={r} role="row" style={{ display: "contents" }}>
+              {row.map((c) => (
+                <div
+                  key={c}
+                  role="gridcell"
+                  tabIndex={0}
+                  onContextMenu={(e) => {
+                    e.preventDefault();
+                    setMenu({ open: true, pos: { x: e.clientX, y: e.clientY }, cell: c });
+                  }}
+                  style={{
+                    padding: "var(--space-1) var(--space-2)",
+                    border: "1px solid var(--color-border-default)",
+                    background: menu.open && menu.cell === c ? "var(--color-interactive-row-hover)" : undefined,
+                  }}
+                >
+                  {c}
+                </div>
+              ))}
             </div>
           ))}
         </div>

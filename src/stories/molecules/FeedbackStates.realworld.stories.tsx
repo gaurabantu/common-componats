@@ -34,7 +34,8 @@ import { useAsyncContentPhase, useClientTableState, useDebounce, useOnlineStatus
 
 import Button from "../../components/atoms/Button";
 import TextView from "../../components/atoms/TextView";
-import TextInput from "../../components/atoms/TextInput";
+import Input from "../../components/atoms/TextInput";
+import Badge from "../../components/atoms/Badge";
 import Card, { CardContent, CardHeader, CardTitle, CardAction } from "../../components/molecules/Card";
 import { FeedbackState, OfflineBanner } from "../../components/molecules/FeedbackStates";
 import {
@@ -130,20 +131,22 @@ export const UserManagementTable: StoryObj = {
     );
 
     // ── Zone 2: OfflineBanner — sticky warning strip ───────────────────────
+    // OfflineBanner has no `style` prop — a spacer wrapper carries the margin.
     const zone2 = simulateOffline ? (
-      <OfflineBanner
-        sticky
-        tone="warning"
-        message="Reconnect to load and save user data."
-        onRetry={() => setSimulateOffline(false)}
-        style={{ marginBottom: "var(--space-3, 12px)" }}
-      />
+      <div style={{ marginBottom: "var(--space-3, 12px)" }}>
+        <OfflineBanner
+          sticky
+          tone="warning"
+          message="Reconnect to load and save user data."
+          onRetry={() => setSimulateOffline(false)}
+        />
+      </div>
     ) : null;
 
     // ── Zone 3: Filters ────────────────────────────────────────────────────
     const zone3 = (
       <div style={{ marginBottom: "var(--space-4, 16px)" }}>
-        <TextInput
+        <Input
           label="Search users"
           placeholder="Name or email…"
           value={search}
@@ -363,15 +366,17 @@ export const MetricsDashboardOffline: StoryObj = {
 
         {/* Zone 2 ── Sticky offline strip */}
         {offline ? (
-          <OfflineBanner
-            tone="warning"
-            compact
-            message="Metrics may be stale. Connect to fetch live data."
-            actionLabel="Reconnect"
-            onRetry={() => setOffline(false)}
-            onDismiss={() => setOffline(false)}
-            style={{ marginBottom: "var(--space-4, 16px)" }}
-          />
+          /* OfflineBanner has no `style` prop — a spacer wrapper carries the margin. */
+          <div style={{ marginBottom: "var(--space-4, 16px)" }}>
+            <OfflineBanner
+              tone="warning"
+              compact
+              message="Metrics may be stale. Connect to fetch live data."
+              actionLabel="Reconnect"
+              onRetry={() => setOffline(false)}
+              onDismiss={() => setOffline(false)}
+            />
+          </div>
         ) : null}
 
         {/* Zone 4 ── Metric cards — same type, scannable grid */}
@@ -383,14 +388,23 @@ export const MetricsDashboardOffline: StoryObj = {
           marginBottom: "var(--space-6, 32px)",
         }}>
           {metrics.map((m) => (
-            <Card key={m.label} style={{ opacity: offline ? 0.6 : 1, transition: "opacity 0.2s" }}>
+            /*
+             * Stale data is conveyed with a text badge + neutral delta colour at FULL
+             * opacity — never dim text with `opacity` (fails WCAG 1.4.3 contrast).
+             */
+            <Card key={m.label}>
               <CardContent>
-                <TextView as="p" variant="small" color="secondary">{m.label}</TextView>
+                <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: "var(--space-2, 8px)" }}>
+                  <TextView as="p" variant="small" color="secondary">{m.label}</TextView>
+                  {offline ? <Badge variant="neutral" size="sm">Stale</Badge> : null}
+                </div>
                 <TextView as="h2" variant="h3">{m.value}</TextView>
-                <TextView as="p" variant="small" color={m.up ? "secondary" : "secondary"} style={{
-                  color: m.up ? "var(--color-success-strong)" : "var(--color-danger-strong)"
+                <TextView as="p" variant="small" style={{
+                  color: offline
+                    ? "var(--color-text-secondary)"
+                    : m.up ? "var(--color-success-strong)" : "var(--color-danger-strong)",
                 }}>
-                  {m.delta} vs last month
+                  {m.delta} vs last month{offline ? " (last known)" : ""}
                 </TextView>
               </CardContent>
             </Card>
@@ -434,33 +448,56 @@ export const WizardWithErrorInCard: StoryObj = {
         <TextView as="h1" variant="h3">Create Product</TextView>
 
         {/* Zone 3 — Step indicator */}
-        <div style={{ display: "flex", gap: "var(--space-2, 8px)", alignItems: "center" }}>
-          {STEPS.map((s, i) => (
-            <React.Fragment key={s}>
-              <div style={{
-                display: "flex", alignItems: "center", gap: 6,
-                opacity: i > step ? 0.4 : 1,
-              }}>
-                <span style={{
-                  width: 24, height: 24, borderRadius: "50%", display: "grid", placeItems: "center", fontSize: 12, fontWeight: 600,
-                  background: i === step ? "var(--color-theme-primary)" : i < step ? "var(--color-success-strong)" : "var(--color-fill-muted)",
-                  color: i <= step ? "var(--color-text-on-primary)" : "var(--color-text-secondary)",
+        {/*
+          * Ordered list that WRAPS at narrow widths (no horizontal scroll at 375px).
+          * Step state is conveyed without opacity: future steps use full-opacity
+          * secondary text + an outlined marker; the current step carries
+          * aria-current="step" and bold text; completed steps show a check + SR text.
+          */}
+        <ol
+          aria-label="Progress"
+          style={{
+            display: "flex", flexWrap: "wrap", alignItems: "center",
+            gap: "var(--space-2, 8px) var(--space-3, 12px)",
+            listStyle: "none", margin: 0, padding: 0, minWidth: 0,
+          }}
+        >
+          {STEPS.map((s, i) => {
+            const state = i < step ? "complete" : i === step ? "current" : "upcoming";
+            return (
+              <li
+                key={s}
+                aria-current={state === "current" ? "step" : undefined}
+                style={{ display: "flex", alignItems: "center", gap: "var(--space-2, 8px)", minWidth: 0 }}
+              >
+                <span aria-hidden="true" style={{
+                  flex: "none", width: 24, height: 24, borderRadius: "var(--radius-circle, 50%)", display: "grid", placeItems: "center", fontSize: 12, fontWeight: 600,
+                  background: state === "current" ? "var(--color-theme-primary)" : state === "complete" ? "var(--color-success-strong)" : "transparent",
+                  border: state === "upcoming" ? "1px solid var(--color-border-strong)" : "1px solid transparent",
+                  color: state === "upcoming" ? "var(--color-text-secondary)" : "var(--color-text-on-primary)",
                 }}>
-                  {i < step ? "✓" : i + 1}
+                  {state === "complete" ? "✓" : i + 1}
                 </span>
-                <TextView as="span" variant="small">{s}</TextView>
-              </div>
-              {i < STEPS.length - 1 && (
-                <div style={{ flex: 1, height: 2, background: "var(--color-border-subtle)", minWidth: 16 }} />
-              )}
-            </React.Fragment>
-          ))}
-        </div>
+                <TextView
+                  as="span"
+                  variant="small"
+                  color={state === "upcoming" ? "secondary" : "primary"}
+                  style={{ fontWeight: state === "current" ? 600 : undefined }}
+                >
+                  {s}
+                  <span className="sr-only">
+                    {state === "complete" ? " (completed)" : state === "upcoming" ? " (not started)" : ""}
+                  </span>
+                </TextView>
+              </li>
+            );
+          })}
+        </ol>
 
         {/* Zone 4 — Card with step content or ErrorState */}
         <Card>
           <CardHeader>
-            <CardTitle>Step {step + 1}: {STEPS[step]}</CardTitle>
+            <CardTitle as="h2">Step {step + 1}: {STEPS[step]}</CardTitle>
             <CardAction>
               {/* Contextual secondary: ghost, scoped to this card */}
               <Button variant="ghost" size="sm" type="button" onClick={() => setFetchError((v) => !v)}>
@@ -486,8 +523,8 @@ export const WizardWithErrorInCard: StoryObj = {
               />
             ) : (
               <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-4, 16px)" }}>
-                <TextInput label="Product name" placeholder="e.g. Wireless Headphones" onChange={() => {}} />
-                <TextInput label="SKU" placeholder="e.g. WH-1234" onChange={() => {}} />
+                <Input label="Product name" placeholder="e.g. Wireless Headphones" onChange={() => {}} />
+                <Input label="SKU" placeholder="e.g. WH-1234" onChange={() => {}} />
                 <TextView as="p" variant="small" color="secondary">
                   Step {step + 1} of {STEPS.length} — fill in the details above.
                 </TextView>

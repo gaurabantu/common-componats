@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react";
-import React, { useLayoutEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   useAsyncContentPhase,
   useAsyncData,
@@ -933,24 +933,31 @@ export const UsePreviousStory: StoryObj = {
   },
 };
 
+/**
+ * Declared at module scope on purpose (H-HOOKS-1): a component declared inside
+ * `render` gets a new identity on every parent render, so React unmounts and
+ * remounts it each time — useMount/useUnmount then call `onLog`, which
+ * re-renders the parent, which remounts the child again: an infinite loop.
+ */
+function MountLogChild({ onLog }: { onLog: (entry: string) => void }) {
+  useMount(() => onLog(`mounted at ${new Date().toLocaleTimeString()}`));
+  useUnmount(() => onLog(`unmounted at ${new Date().toLocaleTimeString()}`));
+  return <TextView as="p">Child is mounted</TextView>;
+}
+
 export const UseMountUnmountStory: StoryObj = {
   name: "useMount / useUnmount",
   render: function Render() {
     const [log, setLog] = useState<string[]>([]);
     const [show, setShow] = useState(true);
-
-    function Child() {
-      useMount(() => setLog((p) => [...p, `mounted at ${new Date().toLocaleTimeString()}`]));
-      useUnmount(() => setLog((p) => [...p, `unmounted at ${new Date().toLocaleTimeString()}`]));
-      return <TextView as="p">Child is mounted</TextView>;
-    }
+    const appendLog = useCallback((entry: string) => setLog((p) => [...p, entry]), []);
 
     return (
       <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-3)", maxWidth: 480 }}>
         <Button type="button" variant="outlinePrimary" size="sm" onClick={() => setShow((v) => !v)}>
           {show ? "Unmount" : "Mount"} child
         </Button>
-        {show ? <Child /> : null}
+        {show ? <MountLogChild onLog={appendLog} /> : null}
         <ul style={{ margin: 0, paddingLeft: 20 }}>
           {log.map((entry, i) => (
             <li key={i}><TextView as="span" variant="small">{entry}</TextView></li>

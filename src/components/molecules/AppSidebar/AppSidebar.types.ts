@@ -125,8 +125,16 @@ export interface AppSidebarProps extends Omit<React.HTMLAttributes<HTMLElement>,
   sections?: AppSidebarSection[];
   /** Legacy flat list → single primary section (grouping: spacing). */
   items?: AppSidebarNavItem[];
+  /**
+   * Controlled collapsed (rail) state. While collapsed, activating a parent item that has
+   * `children` requests expansion via `onCollapsedChange(false)` and opens that submenu.
+   */
   collapsed?: boolean;
   defaultCollapsed?: boolean;
+  /**
+   * Fires on every collapse/expand request: the toggle button, the drawer backdrop/Escape,
+   * and activating a parent item in the collapsed rail (`false`).
+   */
   onCollapsedChange?: (collapsed: boolean) => void;
   showCollapseToggle?: boolean;
   collapseToggleLabel?: string;

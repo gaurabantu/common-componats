@@ -158,6 +158,7 @@ export const Sizes: Story = {
         <InputSearch
           leftIcon={SearchIcon}
           placeholder="Small"
+          ariaLabel="Search (small)"
           value={v1}
           onChange={setV1}
           size="sm"
@@ -166,6 +167,7 @@ export const Sizes: Story = {
         <InputSearch
           leftIcon={SearchIcon}
           placeholder="Default"
+          ariaLabel="Search (default)"
           value={v2}
           onChange={setV2}
           fullWidth
@@ -173,6 +175,7 @@ export const Sizes: Story = {
         <InputSearch
           leftIcon={SearchIcon}
           placeholder="Large"
+          ariaLabel="Search (large)"
           value={v3}
           onChange={setV3}
           size="lg"

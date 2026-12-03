@@ -28,6 +28,10 @@ export interface TextInputSearchProps {
    * @default "off"
    */
   autoComplete?: string;
+  /**
+   * Id of the native input (label `for`, `${id}-label`, `${id}-error` derive from it).
+   * Defaults to a unique per-instance id (`React.useId`), so several searches on one page never collide.
+   */
   id?: string;
   /** Left icon (default: magnifier). Set to `null` to hide. */
   leftIcon?: IconSource | null;
@@ -93,7 +97,7 @@ const SEARCH_SHELL_ROUNDED = "3" as const;
 
 /** `ref` is forwarded to the native search `<input>`. */
 const TextInputSearch = React.forwardRef<HTMLInputElement, TextInputSearchProps>(function TextInputSearch({
-  id = "search",
+  id: idProp,
   leftIcon = SearchIcon,
   leftIconHeight,
   leftIconWidth,
@@ -125,6 +129,9 @@ const TextInputSearch = React.forwardRef<HTMLInputElement, TextInputSearchProps>
   autoCorrection = false,
   autoComplete = "off",
 }, ref) {
+  /** Default id is unique per instance (useId) so multiple searches on one page never share label/input ids; an explicit `id` still wins. */
+  const autoId = React.useId();
+  const id = idProp ?? `search-${autoId.replace(/[^A-Za-z0-9_-]/g, "")}`;
   const errorId = `${id}-error`;
   const labelId = `${id}-label`;
   const resolvedSize = size || "sm";

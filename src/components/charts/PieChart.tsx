@@ -6,6 +6,7 @@ import { CHART_THEME_COLORS } from "./Chart.types";
 import { ChartTooltip } from "./ChartTooltip";
 import { resolveChartAnimation, useChartAnimationProgress } from "./useChartAnimation";
 import { arcPath, polarToCartesian } from "./utils";
+import "./PieChart.css";
 
 const DEFAULT_COLORS = [
   "var(--button-primary-default-bg)",
@@ -77,7 +78,12 @@ export interface PieChartProps extends Omit<ChartLayoutProps, "showGrid"> {
   activeIndex?: number | null;
   /** Uncontrolled: the hovered / focused slice becomes active. @default false */
   activeOnHover?: boolean;
-  /** Called when the pointer / keyboard focus enters a slice (index) or leaves the pie (`null`). */
+  /**
+   * Called when the pointer / keyboard focus enters a slice (index) or leaves the pie (`null`).
+   * On its own (without `onSliceClick`) it makes each slice a Tab stop announced as a named graphic
+   * (`role="img"`, "Name: value (pct%)"); focusing it reports the index (selection follows focus).
+   * Slices only become `role="button"` when `onSliceClick` gives Enter / Space an action.
+   */
   onActiveIndexChange?: (index: number | null) => void;
   /**
    * How the active slice is drawn: `"expand"` grows its outer radius, `"offset"` pulls it out
@@ -221,7 +227,15 @@ const PieChartComponent: React.FC<PieChartProps> = ({
 
   const controlled = activeIndex !== undefined;
   const active: number | null = controlled ? activeIndex ?? null : activeOnHover ? hovered : null;
+  /** Slices are Tab stops (keyboard parity with hover). */
   const interactive = Boolean(onSliceClick || onActiveIndexChange);
+  /**
+   * Slices are buttons only when activation does something. With `onActiveIndexChange` alone the
+   * only effect is "focus = active", which focus already performs, so a `button` role would promise
+   * an Enter / Space action that cannot exist (APG button pattern). Those slices are focusable named
+   * graphics instead (`role="img"`), like data points in other accessible chart libraries.
+   */
+  const clickable = Boolean(onSliceClick);
   const lastNotified = useRef<number | null>(null);
   const notify = useCallback(
     (i: number | null) => {
@@ -299,7 +313,10 @@ const PieChartComponent: React.FC<PieChartProps> = ({
           viewBox={`0 0 ${chartW} ${chartH}`}
           preserveAspectRatio="xMidYMid meet"
           style={{ overflow: "visible" }}
-          role={ariaLabel ? "img" : undefined}
+          // Static chart = one image. Interactive chart = a named group of focusable slice
+          // buttons: role="img" would make its children presentational (axe nested-interactive,
+          // WCAG 4.1.2), hiding the slice buttons from assistive tech.
+          role={ariaLabel ? (interactive ? "group" : "img") : undefined}
           aria-label={ariaLabel}
           onMouseLeave={handleMouseLeave}
         >
@@ -321,7 +338,7 @@ const PieChartComponent: React.FC<PieChartProps> = ({
                 onMouseMove={(e) => handleSlicePointer(e, i)}
                 onClick={onSliceClick ? () => onSliceClick(data[i], i) : undefined}
                 tabIndex={interactive ? 0 : undefined}
-                role={interactive ? "button" : undefined}
+                role={clickable ? "button" : interactive ? "img" : undefined}
                 aria-label={interactive ? `${slice.name}: ${fmtValue(slice.value, slice.name)} (${pct}%)` : undefined}
                 onFocus={
                   interactive

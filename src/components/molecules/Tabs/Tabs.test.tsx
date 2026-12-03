@@ -58,3 +58,41 @@ describe("Tabs", () => {
     expect(screen.getByRole("tab", { name: "Alpha" })).toHaveAttribute("aria-controls");
   });
 });
+
+describe("Tabs — segmented without ResizeObserver (H-TABS-1)", () => {
+  it("renders and switches tabs when ResizeObserver is undefined (jsdom / older runtimes)", () => {
+    const g = globalThis as { ResizeObserver?: unknown };
+    const saved = g.ResizeObserver;
+    delete g.ResizeObserver;
+    try {
+      const { unmount } = render(<Example variant="segmented" />);
+      expect(screen.getByRole("tab", { name: "Alpha" })).toHaveAttribute("aria-selected", "true");
+      fireEvent.click(screen.getByRole("tab", { name: "Beta" }));
+      expect(screen.getByRole("tab", { name: "Beta" })).toHaveAttribute("aria-selected", "true");
+      expect(() => unmount()).not.toThrow();
+    } finally {
+      if (saved !== undefined) g.ResizeObserver = saved;
+    }
+  });
+
+  it("still observes the tab list when ResizeObserver exists (and disconnects on unmount)", () => {
+    const g = globalThis as { ResizeObserver?: unknown };
+    const saved = g.ResizeObserver;
+    const observe = vi.fn();
+    const disconnect = vi.fn();
+    g.ResizeObserver = class {
+      observe = observe;
+      unobserve = vi.fn();
+      disconnect = disconnect;
+    };
+    try {
+      const { unmount } = render(<Example variant="segmented" />);
+      expect(observe).toHaveBeenCalledWith(screen.getByRole("tablist"));
+      unmount();
+      expect(disconnect).toHaveBeenCalled();
+    } finally {
+      if (saved === undefined) delete g.ResizeObserver;
+      else g.ResizeObserver = saved;
+    }
+  });
+});

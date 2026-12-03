@@ -554,7 +554,11 @@ export interface ComplianceReview {
 /**
  * Summarised from the compliance-reviewer verdict files (`_fleet/VERDICT-*.md`) — one row per
  * completed review. `complianceSources.test.ts` re-reads every cited line and fails if a verdict
- * file stops saying what this table claims. Sprint 5 is still under review and is not listed.
+ * file stops saying what this table claims. A review is listed only once its verdict file records a
+ * final PASS on all three dimensions (Sprint 7: final iteration 2, `_fleet/VERDICT-sprint7.md:105,118-120`).
+ * `firstRound` is iteration 1 (any failing slice = fail); `final` is the last iteration.
+ * Sprint 6's final round recorded 1963 passed / 1 failed (1964): the one failure is the structural
+ * git-growth test the reviewer ruled a release-gate condition, so `testsAtFinal` is the passed count.
  */
 export const COMPLIANCE_REVIEWS: ComplianceReview[] = [
   {
@@ -611,6 +615,39 @@ export const COMPLIANCE_REVIEWS: ComplianceReview[] = [
     source: "_fleet/VERDICT-sprint4.md:9-10,12",
     testsAtFinal: 784,
     testsSource: "_fleet/VERDICT-sprint4.md:127",
+  },
+  {
+    id: "sprint5",
+    title: "Sprint 5 — Theming & dashboard",
+    file: "_fleet/VERDICT-sprint5.md",
+    rounds: 2,
+    firstRound: { a11y: "fail", security: "pass", responsive: "pass" },
+    final: { a11y: "pass", security: "pass", responsive: "pass" },
+    source: "_fleet/VERDICT-sprint5.md:3,23-25",
+    testsAtFinal: 1521,
+    testsSource: "_fleet/VERDICT-sprint5.md:165",
+  },
+  {
+    id: "sprint6",
+    title: "Sprint 6 — Shell, inputs & navigation",
+    file: "_fleet/VERDICT-sprint6.md",
+    rounds: 2,
+    firstRound: { a11y: "fail", security: "pass", responsive: "pass" },
+    final: { a11y: "pass", security: "pass", responsive: "pass" },
+    source: "_fleet/VERDICT-sprint6.md:3,22-27",
+    testsAtFinal: 1963,
+    testsSource: "_fleet/VERDICT-sprint6.md:277",
+  },
+  {
+    id: "sprint7",
+    title: "Sprint 7 — OpenUI & dashboard",
+    file: "_fleet/VERDICT-sprint7.md",
+    rounds: 2,
+    firstRound: { a11y: "fail", security: "pass", responsive: "fail" },
+    final: { a11y: "pass", security: "pass", responsive: "pass" },
+    source: "_fleet/VERDICT-sprint7.md:11-12,118-120",
+    testsAtFinal: 2039,
+    testsSource: "_fleet/VERDICT-sprint7.md:125",
   },
 ];
 

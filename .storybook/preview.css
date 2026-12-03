@@ -196,7 +196,15 @@ body {
  * Docs links: left to the docs emotion theme (`colorSecondary` = the palette's bar accent, which
  * meets 4.5:1 on content in every theme — incl. Infinia's #6b5900 / #ffd400). A token rule here
  * would paint --color-theme-primary (#ffd400) on white in infinia-light.
+ * Links inside running text are underlined so they don't rely on colour alone (WCAG 1.4.1;
+ * axe link-in-text-block flagged the AI/OpenUI docs description in all themes). Autodocs description
+ * paragraphs have no class and are nested (div.sbdocs-content > div > div > p), so match descendants.
  */
+#storybook-docs .sbdocs-content p a[href],
+#storybook-docs .sbdocs-content li a[href] {
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
 
 #storybook-docs .sbdocs-hr {
   border-color: var(--color-border-subtle);

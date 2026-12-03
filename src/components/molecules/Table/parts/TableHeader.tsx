@@ -27,7 +27,11 @@ export default function TableHeader<T extends Record<string, unknown>>({
   return (
     <thead className={className}>
       <tr>
-        {expandable && <th scope="col" style={{ width: 40 }} aria-label="Expand" />}
+        {expandable && (
+          <th scope="col" style={{ width: 40 }}>
+            <span className="visually-hidden">Expand</span>
+          </th>
+        )}
         {selectionMode === "multiple" && (
           <th scope="col" style={{ width: 48 }} aria-label="Select all">
             <CheckBox
@@ -40,7 +44,11 @@ export default function TableHeader<T extends Record<string, unknown>>({
             />
           </th>
         )}
-        {selectionMode === "single" && <th scope="col" style={{ width: 48 }} aria-label="Select" />}
+        {selectionMode === "single" && (
+          <th scope="col" style={{ width: 48 }}>
+            <span className="visually-hidden">Select</span>
+          </th>
+        )}
 
         {visibleColumns.map((col) => (
           <th

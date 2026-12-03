@@ -91,8 +91,10 @@ export function OfflineBanner({
     );
   }
 
+  // Slim bar: a plain <div> carries the live-region role. `<aside>` is not
+  // allowed role="status"/"alert" under ARIA in HTML (axe aria-allowed-role).
   return (
-    <aside
+    <div
       className={feedbackCls(
         "ds-offline-banner",
         bannerToneClass(tone),
@@ -149,6 +151,6 @@ export function OfflineBanner({
           </button>
         ) : null}
       </div>
-    </aside>
+    </div>
   );
 }

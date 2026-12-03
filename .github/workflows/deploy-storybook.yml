@@ -24,6 +24,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          # Full history: the portal's "Library growth" charts are built from `git log` of package.json
+          # (generate-portal-stats.mjs). The default shallow clone (depth 1) leaves only the latest release.
+          fetch-depth: 0
 
       # Node 22: avoids deprecated Actions Node 20 runtime; match `npm ci` with committed package-lock.json
       - uses: actions/setup-node@v4

@@ -1,5 +1,6 @@
 import React from "react";
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import AppSidebar from "./index";
 import type { AppSidebarSection } from "./AppSidebar.types";
 
@@ -194,6 +195,30 @@ describe("AppSidebar — nested groups", () => {
 });
 
 describe("AppSidebar — collapse", () => {
+  it("collapsed rail: open parent reports aria-expanded=false and no dangling aria-controls (H-SIDEBAR-1)", () => {
+    const { container } = render(<AppSidebar sections={sections} defaultExpandedIds={["projects"]} />);
+    const parent = screen.getByRole("button", { name: "Projects" });
+    expect(parent).toHaveAttribute("aria-expanded", "true");
+    expect(document.getElementById(parent.getAttribute("aria-controls")!)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Toggle sidebar" }));
+    expect(container.querySelector("aside")).toHaveClass("app-sidebar--collapsed");
+    // The rail re-mounts the button inside its tooltip host, so re-query it.
+    const railParent = screen.getByRole("button", { name: "Projects" });
+    expect(railParent).toHaveAttribute("aria-expanded", "false");
+    expect(railParent).not.toHaveAttribute("aria-controls");
+    // Every aria-controls left in the rail must resolve to a rendered element.
+    container.querySelectorAll("[aria-controls]").forEach((el) => {
+      expect(document.getElementById(el.getAttribute("aria-controls")!)).not.toBeNull();
+    });
+
+    // Expanding the rail again restores the remembered open submenu.
+    fireEvent.click(screen.getByRole("button", { name: "Toggle sidebar" }));
+    const reopened = screen.getByRole("button", { name: "Projects" });
+    expect(reopened).toHaveAttribute("aria-expanded", "true");
+    expect(document.getElementById(reopened.getAttribute("aria-controls")!)).toBeInTheDocument();
+  });
+
   it("collapse toggle has a name, flips aria-expanded and calls onCollapsedChange", () => {
     const onCollapsedChange = vi.fn();
     const { container } = render(<AppSidebar sections={sections} onCollapsedChange={onCollapsedChange} />);
@@ -325,5 +350,134 @@ describe("AppSidebar — footer", () => {
     render(<AppSidebar sections={sections} user={{ name: "Ada" }} footerSlot={<p>Custom footer</p>} />);
     expect(screen.getByText("Custom footer")).toBeInTheDocument();
     expect(screen.queryByRole("group", { name: "Ada" })).not.toBeInTheDocument();
+  });
+});
+
+describe("AppSidebar — collapsed rail parent expands the rail (Sprint 9)", () => {
+  const projects = () => screen.getByRole("button", { name: "Projects" });
+  const submenuOf = (btn: HTMLElement) => document.getElementById(btn.getAttribute("aria-controls") ?? "");
+
+  it.each([
+    ["Enter", "{Enter}"],
+    ["Space", " "],
+  ])("uncontrolled: %s on a rail parent expands the rail, opens its submenu and keeps focus", async (_k, key) => {
+    const user = userEvent.setup();
+    const onCollapsedChange = vi.fn();
+    const { container } = render(
+      <AppSidebar sections={sections} defaultCollapsed onCollapsedChange={onCollapsedChange} />
+    );
+    expect(container.querySelector("aside")).toHaveClass("app-sidebar--collapsed");
+    act(() => projects().focus());
+    await user.keyboard(key);
+    expect(container.querySelector("aside")).not.toHaveClass("app-sidebar--collapsed");
+    expect(onCollapsedChange).toHaveBeenCalledWith(false);
+    const btn = projects();
+    expect(btn).toHaveAttribute("aria-expanded", "true");
+    expect(submenuOf(btn)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Alpha" })).toBeInTheDocument();
+    expect(btn).toHaveFocus();
+  });
+
+  it("click on a rail parent whose submenu is already open keeps it open (never toggles closed)", async () => {
+    const user = userEvent.setup();
+    const onExpandedChange = vi.fn();
+    render(
+      <AppSidebar
+        sections={sections}
+        defaultCollapsed
+        defaultExpandedIds={["projects"]}
+        onExpandedChange={onExpandedChange}
+      />
+    );
+    await user.click(projects());
+    expect(projects()).toHaveAttribute("aria-expanded", "true");
+    expect(onExpandedChange).not.toHaveBeenCalled();
+    expect(projects()).toHaveFocus();
+  });
+
+  it("expanded rail: parent click still toggles the submenu (unchanged)", async () => {
+    const user = userEvent.setup();
+    render(<AppSidebar sections={sections} />);
+    await user.click(projects());
+    expect(projects()).toHaveAttribute("aria-expanded", "true");
+    await user.click(projects());
+    expect(projects()).toHaveAttribute("aria-expanded", "false");
+    expect(projects()).not.toHaveAttribute("aria-controls");
+  });
+
+  it("controlled: requests onCollapsedChange(false) + onExpandedChange, and honours the app's answer", async () => {
+    const user = userEvent.setup();
+    const onCollapsedChange = vi.fn();
+    const onExpandedChange = vi.fn();
+    const { container, rerender } = render(
+      <AppSidebar
+        sections={sections}
+        collapsed
+        onCollapsedChange={onCollapsedChange}
+        expandedIds={[]}
+        onExpandedChange={onExpandedChange}
+      />
+    );
+    await user.click(projects());
+    expect(onCollapsedChange).toHaveBeenCalledWith(false);
+    expect(onExpandedChange).toHaveBeenCalledWith(["projects"]);
+    // App has not applied the change yet: still a rail, no dangling aria-controls.
+    expect(container.querySelector("aside")).toHaveClass("app-sidebar--collapsed");
+    expect(projects()).toHaveAttribute("aria-expanded", "false");
+    expect(projects()).not.toHaveAttribute("aria-controls");
+
+    rerender(
+      <AppSidebar
+        sections={sections}
+        collapsed={false}
+        onCollapsedChange={onCollapsedChange}
+        expandedIds={["projects"]}
+        onExpandedChange={onExpandedChange}
+      />
+    );
+    expect(projects()).toHaveAttribute("aria-expanded", "true");
+    expect(submenuOf(projects())).toBeInTheDocument();
+  });
+
+  it("controlled app that declines expansion: a later expand does not steal focus to the parent", async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(<AppSidebar sections={sections} collapsed onCollapsedChange={() => {}} />);
+    await user.click(projects());
+    const toggle = screen.getByRole("button", { name: "Toggle sidebar" });
+    act(() => toggle.focus());
+    rerender(<AppSidebar sections={sections} collapsed={false} onCollapsedChange={() => {}} />);
+    expect(toggle).toHaveFocus();
+  });
+
+  it("disabled rail parent does nothing", async () => {
+    const user = userEvent.setup();
+    const onCollapsedChange = vi.fn();
+    const disabledSections: AppSidebarSection[] = [
+      {
+        id: "s",
+        tier: "primary",
+        grouping: "spacing",
+        items: [{ id: "p", label: "Parent", disabled: true, children: [{ id: "c", label: "Child" }] }],
+      },
+    ];
+    const { container } = render(
+      <AppSidebar sections={disabledSections} defaultCollapsed onCollapsedChange={onCollapsedChange} />
+    );
+    await user.click(screen.getByRole("button", { name: "Parent" }));
+    expect(onCollapsedChange).not.toHaveBeenCalled();
+    expect(container.querySelector("aside")).toHaveClass("app-sidebar--collapsed");
+  });
+
+  it("narrow fixed drawer: focus stays on the parent (drawer does not jump to the first link)", async () => {
+    mockWidth(true);
+    const user = userEvent.setup();
+    const { container } = render(<AppSidebar sections={sections} fixed />);
+    expect(container.querySelector("aside")).toHaveClass("app-sidebar--collapsed");
+    await user.click(projects());
+    expect(container.querySelector("aside")).toHaveClass("app-sidebar--drawer-open");
+    await new Promise((r) => requestAnimationFrame(() => r(null)));
+    await new Promise((r) => requestAnimationFrame(() => r(null)));
+    expect(projects()).toHaveFocus();
+    expect(projects()).toHaveAttribute("aria-expanded", "true");
   });
 });

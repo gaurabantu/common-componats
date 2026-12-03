@@ -91,7 +91,7 @@ function growth() {
     }
     if (!byVersion.has(version)) byVersion.set(version, { sha, date });
   }
-  const rows = [];
+  let rows = [];
   for (const [version, { sha, date }] of byVersion) {
     const lib = libraryAt(
       (p) => {
@@ -112,6 +112,21 @@ function growth() {
     rows.push({ version, date, commit: sha.slice(0, 7), ...lib });
   }
   rows.reverse(); // oldest first
+
+  // Shallow clone (e.g. CI checkout without fetch-depth: 0): git sees only the newest commits, so the
+  // history would collapse to one release. Keep the committed history instead of overwriting it.
+  const shallow = (() => {
+    try {
+      return git("rev-parse", "--is-shallow-repository").trim() === "true";
+    } catch {
+      return false;
+    }
+  })();
+  const committed = (previous.growth ?? []).filter((r) => r.commit !== "working tree");
+  if (shallow && committed.length > rows.length) {
+    console.warn(`portal-stats: shallow git clone — keeping the ${committed.length} committed growth rows (fetch full history to regenerate).`);
+    rows = committed;
+  }
 
   // A commit that moved package.json to a LOWER version than an earlier release (an accidental
   // downgrade) is not a release — drop it so the x-axis always reads in release order.

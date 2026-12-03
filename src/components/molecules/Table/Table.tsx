@@ -448,6 +448,7 @@ function TableInner<T extends Record<string, unknown>>({
                 options={pageSizeOptions.map((n) => ({ label: String(n), value: String(n) }))}
                 value={String(itemsPerPage)}
                 size="sm"
+                aria-label="Show items per page"
                 onValueChange={(v) => {
                   setItemsPerPage(Number(v));
                   setCurrentPage(1);

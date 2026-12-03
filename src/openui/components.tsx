@@ -25,11 +25,17 @@ import ButtonBase from "../components/atoms/Button";
 import BarChartBase from "../components/charts/BarChart";
 import LineChartBase from "../components/charts/LineChart";
 import PieChartBase from "../components/charts/PieChart";
+import AreaChartBase from "../components/charts/AreaChart";
+import RadarChartBase from "../components/charts/RadarChart";
+import WaterfallChartBase from "../components/charts/WaterfallChart";
+import ScatterChartBase from "../components/charts/ScatterChart";
 
 const tone = z.enum(["neutral", "primary", "success", "warning", "danger", "info"]);
 const cell = z.union([z.string(), z.number(), z.null()]);
 const row = z.record(z.string(), cell);
 const series = z.array(z.object({ dataKey: z.string(), name: z.string().optional() }));
+/** A number the model may write as a string ("1,250.5"); coerced with `toNumber`. */
+const numeric = z.union([z.number(), z.string()]);
 
 // ── Leaf components ──────────────────────────────────────────────────────────
 
@@ -115,8 +121,123 @@ export const PieChart = defineComponent({
   description: "Share of a whole (few slices). data: name + numeric value per slice.",
   props: z.object({ data: z.array(z.object({ name: z.string(), value: z.number() })), donut: z.boolean().optional() }),
   component: ({ props }) => (
-    <PieChartBase data={props.data ?? []} innerRadius={props.donut ? "55%" : 0} height={280} showLegend />
+    // minSize below the library default (280) + legend underneath: fits a half-width card or a phone.
+    <PieChartBase
+      data={props.data ?? []}
+      innerRadius={props.donut ? "55%" : 0}
+      height={280}
+      minSize={PIE_MIN_SIZE}
+      legendPosition="bottom"
+      showLegend
+    />
   ),
+});
+
+export const AreaChart = defineComponent({
+  name: "AreaChart",
+  description:
+    "Volume or cumulative trend over time. data: one object per period; xKey names the period field; stacked adds series up.",
+  props: z.object({
+    data: z.array(row),
+    xKey: z.string(),
+    series,
+    stacked: z.boolean().optional(),
+    label: z.string().optional(),
+  }),
+  component: ({ props }) => (
+    <AreaChartBase
+      data={toChartData(props.data)}
+      xAxisKey={props.xKey}
+      series={props.series ?? []}
+      stacked={props.stacked ?? false}
+      height={280}
+      showLegend={(props.series?.length ?? 0) > 1}
+      ariaLabel={props.label}
+    />
+  ),
+});
+
+export const RadarChart = defineComponent({
+  name: "RadarChart",
+  description:
+    "Compare a few series across several dimensions (3-8 spokes). data: one object per dimension; angleKey names the dimension field.",
+  props: z.object({
+    data: z.array(row),
+    angleKey: z.string(),
+    series,
+    label: z.string().optional(),
+  }),
+  component: ({ props }) => (
+    <RadarChartBase
+      data={toChartData(props.data)}
+      angleKey={props.angleKey}
+      series={props.series ?? []}
+      height={280}
+      showLegend={(props.series?.length ?? 0) > 1}
+      ariaLabel={props.label}
+    />
+  ),
+});
+
+export const WaterfallChart = defineComponent({
+  name: "WaterfallChart",
+  description:
+    "A bridge from an opening to a closing figure: signed changes step by step. data: name + value (+/-); isTotal marks a total bar.",
+  props: z.object({
+    data: z.array(z.object({ name: z.string(), value: numeric, isTotal: z.boolean().optional() })),
+    label: z.string().optional(),
+  }),
+  component: ({ props }) => (
+    <WaterfallChartBase
+      data={(props.data ?? []).map((d) => ({ name: d.name, value: toNumber(d.value), isTotal: d.isTotal }))}
+      height={280}
+      ariaLabel={props.label}
+    />
+  ),
+});
+
+export const ScatterChart = defineComponent({
+  name: "ScatterChart",
+  description:
+    "Correlation between two numeric measures. series: name + points {x, y, size?, name?}; size turns it into a bubble chart.",
+  props: z.object({
+    series: z.array(
+      z.object({
+        name: z.string(),
+        data: z.array(z.object({ x: numeric, y: numeric, size: numeric.optional(), name: z.string().optional() })),
+      }),
+    ),
+    xName: z.string().optional(),
+    yName: z.string().optional(),
+    label: z.string().optional(),
+  }),
+  component: ({ props }) => {
+    const seriesData = (props.series ?? []).map((s) => ({
+      name: s.name,
+      data: (s.data ?? [])
+        .map((p) => ({
+          x: toNumber(p.x),
+          y: toNumber(p.y),
+          size: p.size == null ? undefined : toNumber(p.size),
+          name: p.name,
+        }))
+        .filter((p) => Number.isFinite(p.x) && Number.isFinite(p.y)),
+    }));
+    const bubble = seriesData.some((s) => s.data.some((p) => p.size != null && Number.isFinite(p.size)));
+    return (
+      <ScatterChartBase
+        series={seriesData}
+        bubble={bubble}
+        xName={props.xName}
+        yName={props.yName}
+        xAxisLabel={props.xName}
+        yAxisLabel={props.yName}
+        height={280}
+        showLegend={seriesData.length > 1}
+        ariaLabel={props.label}
+      />
+    );
+  },
 });
 
 export const Alert = defineComponent({
@@ -138,7 +259,12 @@ export const Badge = defineComponent({
   name: "Badge",
   description: "A small status label, e.g. Open / Locked / Approved.",
   props: z.object({ text: z.string(), variant: tone.optional() }),
-  component: ({ props }) => <BadgeBase variant={props.variant}>{props.text}</BadgeBase>,
+  component: ({ props }) => (
+    // Stack/Card are flex columns: keep the badge its own width instead of stretching.
+    <span style={{ alignSelf: "flex-start", display: "inline-flex" }}>
+      <BadgeBase variant={props.variant}>{props.text}</BadgeBase>
+    </span>
+  ),
 });
 
 export const ActionButton = defineComponent({
@@ -160,7 +286,20 @@ export const ActionButton = defineComponent({
   },
 });
 
-const leaves = [StatCard, DataTable, BarChart, LineChart, PieChart, Alert, Badge, ActionButton] as const;
+const leaves = [
+  StatCard,
+  DataTable,
+  BarChart,
+  LineChart,
+  PieChart,
+  AreaChart,
+  RadarChart,
+  WaterfallChart,
+  ScatterChart,
+  Alert,
+  Badge,
+  ActionButton,
+] as const;
 const leafRef = z.union(leaves.map((c) => c.ref) as unknown as [z.ZodType, z.ZodType, ...z.ZodType[]]);
 
 // ── Containers ───────────────────────────────────────────────────────────────
@@ -184,8 +323,10 @@ export const Grid = defineComponent({
   name: "Grid",
   description: "Side-by-side layout: `columns` equal columns (2–4), e.g. a row of StatCards.",
   props: z.object({ columns: z.number().int().min(1).max(4), children: z.array(panelRef) }),
+  // `columns` is the MAXIMUM: the grid wraps to fewer columns when its own container is narrow
+  // (a phone, a side panel, a half-width card) instead of squeezing every item to N columns.
   component: ({ props, renderNode }) => (
-    <GridBase columns={props.columns ?? 2} gap="var(--space-4)">
+    <GridBase autoFit minItemWidth={gridTrackMin(props.columns ?? 2)} gap={GRID_GAP}>
       {renderChildren(props.children, renderNode)}
     </GridBase>
   ),
@@ -206,9 +347,32 @@ export const Stack = defineComponent({
 
 // ── helpers ──────────────────────────────────────────────────────────────────
 
+const GRID_GAP = "var(--space-4)";
+/** Narrowest a Grid item may get before the grid wraps it to the next row (fits a StatCard like
+ *  "NCI 12,400,000 AED" — 12rem still clipped it at 768px; matches the library Grid default of 240px). */
+export const GRID_ITEM_MIN = "15rem";
+/** Smallest pie/donut box: fits a 2-column card at desktop and a single column on a phone. */
+export const PIE_MIN_SIZE = 160;
+
+/**
+ * Track minimum for `repeat(auto-fit, minmax(<min>, 1fr))` that caps the grid at `columns`
+ * (each track is at least 1/columns of the row) and wraps below `GRID_ITEM_MIN` per item.
+ * Relies only on the container's width, so it reflows inside narrow panels, not just narrow viewports.
+ */
+export function gridTrackMin(columns: number): string {
+  const n = Math.max(1, Math.min(4, Math.round(columns) || 1));
+  const cap = n === 1 ? "100%" : `calc((100% - ${n - 1} * ${GRID_GAP}) / ${n})`;
+  return `max(min(100%, ${GRID_ITEM_MIN}), ${cap})`;
+}
+
 function renderChildren(children: unknown, renderNode: (value: unknown) => React.ReactNode): React.ReactNode {
   if (!Array.isArray(children)) return renderNode(children);
   return children.map((child, i) => <React.Fragment key={i}>{renderNode(child)}</React.Fragment>);
+}
+
+/** One numeric value from model output: numbers pass through, "1,250.5" → 1250.5, anything else → NaN. */
+function toNumber(v: number | string): number {
+  return typeof v === "number" ? v : Number(v.replace(/,/g, "").trim() || NaN);
 }
 
 /** Model output may carry numbers as strings ("1,250.5") — charts need numbers. */

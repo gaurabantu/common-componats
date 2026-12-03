@@ -22,6 +22,7 @@ export type { ActionEvent, RendererProps } from "@openuidev/react-lang";
 import {
   ActionButton,
   Alert,
+  AreaChart,
   Badge,
   BarChart,
   Card,
@@ -29,19 +30,42 @@ import {
   Grid,
   LineChart,
   PieChart,
+  RadarChart,
+  ScatterChart,
   Stack,
   StatCard,
+  WaterfallChart,
   openuiComponents,
 } from "../openui/components";
 
 export const designSystemLibrary = createLibrary({
   id: "ui-common-components",
   root: "Stack",
-  components: [Stack, Grid, Card, StatCard, DataTable, BarChart, LineChart, PieChart, Alert, Badge, ActionButton],
+  components: [
+    Stack,
+    Grid,
+    Card,
+    StatCard,
+    DataTable,
+    BarChart,
+    LineChart,
+    PieChart,
+    AreaChart,
+    RadarChart,
+    WaterfallChart,
+    ScatterChart,
+    Alert,
+    Badge,
+    ActionButton,
+  ],
   componentGroups: [
     { name: "Layout", components: ["Stack", "Grid", "Card"], notes: ["Stack is the root. Grid for side-by-side KPIs or charts."] },
     { name: "Figures", components: ["StatCard", "DataTable"] },
-    { name: "Charts", components: ["BarChart", "LineChart", "PieChart"] },
+    {
+      name: "Charts",
+      components: ["BarChart", "LineChart", "PieChart", "AreaChart", "RadarChart", "WaterfallChart", "ScatterChart"],
+      notes: ["Pass numbers as numbers. Put one chart per Card with a title saying what it shows."],
+    },
     { name: "Status & actions", components: ["Alert", "Badge", "ActionButton"] },
   ],
 });
@@ -49,6 +73,7 @@ export const designSystemLibrary = createLibrary({
 export {
   ActionButton,
   Alert,
+  AreaChart,
   Badge,
   BarChart,
   Card,
@@ -56,7 +81,10 @@ export {
   Grid,
   LineChart,
   PieChart,
+  RadarChart,
+  ScatterChart,
   Stack,
   StatCard,
+  WaterfallChart,
   openuiComponents,
 };

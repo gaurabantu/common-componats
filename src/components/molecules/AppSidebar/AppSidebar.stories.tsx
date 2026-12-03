@@ -108,18 +108,25 @@ const meta: Meta<typeof AppSidebar> = {
     onItemSelect: { control: false },
   },
   decorators: [
+    // Flex row: an in-flow sidebar (`fixed={false}`) sits beside <main>, which takes the
+    // remaining width. A fixed sidebar is out of flow, so <main> clears it with the published
+    // `--app-sidebar-offset` instead. (The old hard-coded `marginLeft: 320` pushed <main>
+    // under a 64px rail and past the 375px viewport: +44px horizontal scroll, C1.)
     (Story) => (
-      <div style={{ minHeight: "100vh", background: "var(--color-mist-80)" }}>
+      <div style={{ display: "flex", minHeight: "100vh", background: "var(--color-mist-80)" }}>
         <Story />
         <main
           style={{
-            marginLeft: 320,
-            padding: 24,
+            flex: "1 1 0",
+            minWidth: 0,
+            marginLeft: "var(--app-sidebar-offset, 0px)",
+            padding: "var(--space-3)",
             minHeight: "100vh",
             boxSizing: "border-box",
+            overflowWrap: "anywhere",
           }}
         >
-          <p style={{ marginTop: 0, color: "var(--color-text-secondary)" }}>Content margin-left 320px when expanded</p>
+          <p style={{ marginTop: 0, color: "var(--color-text-secondary)" }}>Page content</p>
         </main>
       </div>
     ),
@@ -131,6 +138,12 @@ export default meta;
 type Story = StoryObj<typeof AppSidebar>;
 
 export const Playground: Story = {
+  parameters: {
+    // Storybook's dynamic JSX source (react-element-to-jsx-string) recursed forever on this
+    // story's rendered tree and threw "Maximum call stack size exceeded", so the Playground
+    // never rendered. Show the story's code instead of the generated JSX.
+    docs: { source: { type: "code" } },
+  },
   render: function PlaygroundDemo(args) {
     const [collapsed, setCollapsed] = useState(args.collapsed ?? false);
     const [active, setActive] = useState<string | null>("ws-1");
@@ -201,13 +214,61 @@ export const GovernanceNoir: Story = {
   },
 };
 
+/**
+ * Uncontrolled rail (`defaultCollapsed`). Activating **Chat** (click, Enter or Space) expands
+ * the rail and opens its submenu in one step; focus stays on **Chat**.
+ */
 export const CollapsedRail: Story = {
+  parameters: {
+    docs: {
+      description: {
+        story:
+          "Collapsed rail. Activating a parent item (click, Enter or Space) expands the rail and opens that item's submenu; focus stays on the item. Leaf items keep their tooltip and select as usual.",
+      },
+    },
+  },
   render: function Render() {
     const [active, setActive] = useState<string | null>("dash");
     return (
       <AppSidebar
         fixed={false}
         defaultCollapsed
+        activeItemId={active}
+        onItemSelect={(id) => setActive(id)}
+        header={{
+          icon: <Icon src={gridIcon} decorative width={24} height={24} />,
+          title: "App",
+          subtitle: "Ops",
+        }}
+        sections={sections}
+        user={{ name: "Jordan Lee", role: "Admin", onClick: () => {} }}
+        footerActions={[{ id: "logout", icon: logoutIcon, label: "Log out", onClick: () => {} }]}
+      />
+    );
+  },
+};
+
+/**
+ * Controlled rail: the parent item asks to expand through `onCollapsedChange(false)`,
+ * the same callback the toggle button uses, so app state stays the single source of truth.
+ */
+export const CollapsedRailControlled: Story = {
+  parameters: {
+    docs: {
+      description: {
+        story:
+          "Controlled `collapsed`. Activating **Chat** in the rail calls `onCollapsedChange(false)` and opens its submenu. If the app ignores the request the rail stays collapsed.",
+      },
+    },
+  },
+  render: function Render() {
+    const [collapsed, setCollapsed] = useState(true);
+    const [active, setActive] = useState<string | null>("dash");
+    return (
+      <AppSidebar
+        fixed={false}
+        collapsed={collapsed}
+        onCollapsedChange={setCollapsed}
         activeItemId={active}
         onItemSelect={(id) => setActive(id)}
         header={{

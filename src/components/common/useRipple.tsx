@@ -22,7 +22,7 @@ export function useRipple(enabled: boolean) {
       const x = e.clientX - rect.left;
       const y = e.clientY - rect.top;
       setBursts((b) => [...b, { id, x, y }]);
-      const t = window.setTimeout(() => {
+      const t = setTimeout(() => {
         setBursts((b) => b.filter((k) => k.id !== id));
       }, 550);
       timersRef.current.push(t);

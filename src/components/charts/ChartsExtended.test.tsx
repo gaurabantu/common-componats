@@ -1,4 +1,6 @@
 import React from "react";
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import { fireEvent, render, screen } from "@testing-library/react";
 import LineChart from "./LineChart";
 import BarChart from "./BarChart";
@@ -11,6 +13,7 @@ import ScatterChart from "./ScatterChart";
 import PolarChart from "./PolarChart";
 import { symbolPath } from "./chartMarks";
 import { buildValueAxis } from "./cartesian";
+import { runStoryA11y } from "../../a11y/storyA11y";
 
 const data = [
   { name: "Q1", a: 10, b: 20 },
@@ -328,6 +331,89 @@ describe("PieChart active slice", () => {
     const btn = screen.getByRole("button", { name: /B: 30/ });
     fireEvent.keyDown(btn, { key: "Enter" });
     expect(onClick).toHaveBeenCalledWith(pie[1], 1);
+  });
+
+  // H-CHART-1 (WCAG 4.1.2): slice buttons must not sit inside role="img" (children of img are presentational).
+  it("interactive pie with ariaLabel is a named group, not an img, so slice buttons stay exposed", () => {
+    render(<PieChart data={pie} ariaLabel="Groups share" onSliceClick={() => {}} chartAnimation={false} />);
+    const group = screen.getByRole("group", { name: "Groups share" });
+    expect(group.tagName.toLowerCase()).toBe("svg");
+    expect(screen.queryByRole("img", { name: "Groups share" })).toBeNull();
+    const buttons = screen.getAllByRole("button");
+    expect(buttons).toHaveLength(3);
+    for (const b of buttons) {
+      expect(group.contains(b)).toBe(true);
+      expect(b.closest('[role="img"]')).toBeNull();
+      expect(b.getAttribute("tabindex")).toBe("0");
+    }
+  });
+
+  it("onActiveIndexChange alone also switches the svg to role=group", () => {
+    render(<PieChart data={pie} ariaLabel="Share" onActiveIndexChange={() => {}} chartAnimation={false} />);
+    expect(screen.getByRole("group", { name: "Share" })).toBeInTheDocument();
+    expect(screen.queryByRole("img", { name: "Share" })).toBeNull();
+  });
+
+  // Sprint 9 slice C (APG button pattern): without onSliceClick, Enter/Space have no action, so
+  // slices must not claim role=button. They stay Tab stops (keyboard parity with hover) as named
+  // graphics, and focus reports the active index (selection follows focus).
+  it("onActiveIndexChange alone: slices are focusable named graphics, not buttons; focus sets the active index", () => {
+    const onChange = vi.fn();
+    render(
+      <PieChart data={pie} ariaLabel="Share" activeOnHover onActiveIndexChange={onChange} chartAnimation={false} />,
+    );
+    const group = screen.getByRole("group", { name: "Share" });
+    expect(screen.queryAllByRole("button")).toHaveLength(0);
+    const items = Array.from(group.querySelectorAll<SVGPathElement>(".ds-chart-pie-slice"));
+    expect(items).toHaveLength(3);
+    for (const it of items) {
+      expect(it.getAttribute("role")).toBe("img");
+      expect(it.getAttribute("tabindex")).toBe("0");
+    }
+    const b = screen.getByRole("img", { name: "B: 30 (30.0%)" });
+    fireEvent.focus(b);
+    expect(onChange).toHaveBeenLastCalledWith(1);
+    expect(b.getAttribute("data-active")).toBe("true");
+    fireEvent.blur(b);
+    expect(onChange).toHaveBeenLastCalledWith(null);
+  });
+
+  it("axe + generic a11y checks are clean for focus-only and clickable interactive pies", async () => {
+    const { container, unmount } = render(
+      <PieChart data={pie} ariaLabel="Share" onActiveIndexChange={() => {}} chartAnimation={false} />,
+    );
+    expect(await runStoryA11y(container)).toEqual([]);
+    unmount();
+    const clickable = render(<PieChart data={pie} ariaLabel="Share" onSliceClick={() => {}} chartAnimation={false} />);
+    expect(await runStoryA11y(clickable.container)).toEqual([]);
+  });
+
+  it("onSliceClick + onActiveIndexChange keeps slices as buttons and Space activates", () => {
+    const onClick = vi.fn();
+    const onChange = vi.fn();
+    render(<PieChart data={pie} onSliceClick={onClick} onActiveIndexChange={onChange} chartAnimation={false} />);
+    const buttons = screen.getAllByRole("button");
+    expect(buttons).toHaveLength(3);
+    fireEvent.focus(buttons[2]);
+    expect(onChange).toHaveBeenLastCalledWith(2);
+    fireEvent.keyDown(buttons[2], { key: " " });
+    expect(onClick).toHaveBeenCalledWith(pie[2], 2);
+  });
+
+  // Sprint 9 slice C: slice focus ring comes from the design-system token, not the browser default.
+  it("slice focus ring uses the --color-focus-ring token", () => {
+    const css = readFileSync(path.join(__dirname, "PieChart.css"), "utf8");
+    const rule = css.match(/\.ds-chart-pie-slice:focus-visible\s*\{([^}]*)\}/);
+    expect(rule).not.toBeNull();
+    expect(rule![1]).toMatch(/outline:\s*2px solid var\(--color-focus-ring\)/);
+    expect(readFileSync(path.join(__dirname, "PieChart.tsx"), "utf8")).toContain('import "./PieChart.css"');
+  });
+
+  it("static pie with ariaLabel stays a single role=img with no focusable slices", () => {
+    const { container } = render(<PieChart data={pie} ariaLabel="Groups share" chartAnimation={false} />);
+    expect(screen.getByRole("img", { name: "Groups share" })).toBeInTheDocument();
+    expect(screen.queryAllByRole("button")).toHaveLength(0);
+    expect(container.querySelectorAll("[tabindex]")).toHaveLength(0);
   });
 
   it("minSize lets the pie fit a small box", () => {

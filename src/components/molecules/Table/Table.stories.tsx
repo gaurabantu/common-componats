@@ -11,6 +11,8 @@ import Table, {
 } from ".";
 import { TableColumn } from "./Table.types";
 import { useState } from "react";
+import Button from "../../atoms/Button";
+import InputSearch from "../../atoms/TextInputSearch";
 
 const meta: Meta<typeof Table> = {
   title: "Design System/Molecules/Table",
@@ -279,53 +281,36 @@ export const MinimalVariant: Story = {
 };
 
 export const CustomToolbar: Story = {
-  render: (args) => (
-    <Table
-      {...args}
-      toolbarLeft={
-        <div style={{ display: "flex", gap: 8, alignItems: "center", flex: 1 }}>
-          <input
-            type="search"
-            placeholder="Search..."
-            style={{
-              padding: "8px 12px",
-              border: "1px solid var(--color-border-default)",
-              borderRadius: 6,
-              maxWidth: 240,
-            }}
-          />
-          <button
-            type="button"
-            style={{
-              padding: "8px 16px",
-              background: "var(--color-brand-primary)",
-              color: "var(--color-text-on-primary)",
-              border: "none",
-              borderRadius: 6,
-              cursor: "pointer",
-            }}
-          >
-            Filter
-          </button>
-        </div>
-      }
-      toolbarRight={
-        <button
-          type="button"
-          style={{
-            padding: "8px 16px",
-            background: "var(--color-state-success)",
-            color: "var(--color-text-on-primary)",
-            border: "none",
-            borderRadius: 6,
-            cursor: "pointer",
-          }}
-        >
-          Export
-        </button>
-      }
-    />
-  ),
+  render: (args) => {
+    const [query, setQuery] = useState("");
+    return (
+      <Table
+        {...args}
+        toolbarLeft={
+          <div style={{ display: "flex", gap: "var(--space-2)", alignItems: "center", flex: 1, minWidth: 0 }}>
+            <div style={{ flex: "1 1 auto", minWidth: 0, maxWidth: "15rem" }}>
+              <InputSearch
+                ariaLabel="Search markets"
+                placeholder="Search..."
+                value={query}
+                onChange={setQuery}
+                size="sm"
+                fullWidth
+              />
+            </div>
+            <Button type="button" variant="outlinePrimary" size="sm">
+              Filter
+            </Button>
+          </div>
+        }
+        toolbarRight={
+          <Button type="button" variant="primary" size="sm">
+            Export
+          </Button>
+        }
+      />
+    );
+  },
   args: {
     columns: sampleColumns,
     data: sampleData,
