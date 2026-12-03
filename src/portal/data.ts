@@ -7,7 +7,7 @@ export const PRODUCT = {
   name: "Infinia Design System",
   packageName: "ui-common-components",
   hooksPackage: "ui-common-hooks",
-  version: "0.0.18",
+  version: "1.0.0",
   hooksVersion: "0.3.0",
   tokensVersion: "2.0.0",
   owner: "UI Platform team",
@@ -216,9 +216,39 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: "1.0.0",
+    date: "03 Dec 2026",
+    status: "current",
+    summary: "First stable release: AI-ready OpenUI charts, every story checked with axe, and 8 of 8 compliance reviews passed.",
+    changes: [
+      { type: "added", text: "OpenUI — `AreaChart`, `RadarChart`, `WaterfallChart` and `ScatterChart` wrappers (15 components, 7 charts) and the AI/OpenUI stories (agent answer, streaming, chart gallery, system prompt, actions)." },
+      { type: "added", text: "Overview dashboard — benefits, an OpenUI playground with live examples, the components an AI can build with, and more graphs." },
+      { type: "added", text: "Story-wide accessibility test: all 685 stories render through axe in CI with no expected failures." },
+      { type: "changed", text: "AppSidebar — on the collapsed rail, activating a parent item (click / Enter / Space) expands the rail and opens its submenu; focus stays on the item. Controlled sidebars get `onCollapsedChange(false)` and must apply it." },
+      { type: "changed", text: "InputSearch — the default id is unique per instance (was `search`). Pass `id=\"search\"` to keep the old id." },
+      { type: "changed", text: "OfflineBanner — the slim bar's root is a `<div role=\"status\">` (was `<aside>`)." },
+      { type: "changed", text: "PieChart — slices are buttons only when `onSliceClick` is set (the chart is then a named group) and show a token focus ring; `PieChart.css` ships in dist." },
+      { type: "fixed", text: "Outline buttons in feedback states and the offline banner rest on the surface colour, so their text keeps 4.5:1 on tinted panels." },
+      { type: "fixed", text: "Dark theme — outline-secondary buttons have dark hover / pressed fills (text was 1.35:1 on hover)." },
+      { type: "fixed", text: "Table rows-per-page select is named, header text is visually hidden instead of missing; Tabs no longer throws without ResizeObserver." },
+      { type: "fixed", text: "Portal growth chart on GitHub Pages shows full history (full-depth checkout + shallow-clone guard)." },
+    ],
+  },
+  {
+    version: "0.0.19",
+    date: "02 Dec 2026",
+    status: "previous",
+    summary: "More chart types and options.",
+    changes: [
+      { type: "added", text: "Charts — Composed, Waterfall, Radar, Polar and Scatter charts." },
+      { type: "changed", text: "Charts — richer options (legends, tooltips, stacking, formatting) across the existing chart types." },
+      { type: "added", text: "Figma token export — `dist/figma/*.tokens.json` for light and dark (see docs/design-system/FIGMA.md)." },
+    ],
+  },
+  {
     version: "0.0.18",
     date: "01 Dec 2026",
-    status: "current",
+    status: "previous",
     summary: "Compact side-navigation sizes are tokens, so a docs site can match the app's sidebar.",
     changes: [
       { type: "added", text: "tokens.css — `--app-sidebar-compact-width / -font-size / -font-weight / -font-weight-active / -row-height / -row-pad-y / -row-gap`, `--app-sidebar-pad-x`, `--app-sidebar-radius-item` (values unchanged: 272px, 14px, 400 / 500, 32px, 6px, 2px, 16px, 6px)." },

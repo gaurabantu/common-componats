@@ -1804,6 +1804,7 @@ var PieChartComponent = ({
   const controlled = activeIndex !== void 0;
   const active = controlled ? activeIndex != null ? activeIndex : null : activeOnHover ? hovered : null;
   const interactive = Boolean(onSliceClick || onActiveIndexChange);
+  const clickable = Boolean(onSliceClick);
   const lastNotified = (0, import_react6.useRef)(null);
   const notify = (0, import_react6.useCallback)(
     (i) => {
@@ -1884,7 +1885,7 @@ var PieChartComponent = ({
               viewBox: `0 0 ${chartW} ${chartH}`,
               preserveAspectRatio: "xMidYMid meet",
               style: { overflow: "visible" },
-              role: ariaLabel ? "img" : void 0,
+              role: ariaLabel ? interactive ? "group" : "img" : void 0,
               "aria-label": ariaLabel,
               onMouseLeave: handleMouseLeave,
               children: /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("g", { transform: `translate(${cx} ${cy}) scale(${scaleFactor}) translate(${-cx} ${-cy})`, children: [
@@ -1905,7 +1906,7 @@ var PieChartComponent = ({
                       onMouseMove: (e) => handleSlicePointer(e, i),
                       onClick: onSliceClick ? () => onSliceClick(data[i], i) : void 0,
                       tabIndex: interactive ? 0 : void 0,
-                      role: interactive ? "button" : void 0,
+                      role: clickable ? "button" : interactive ? "img" : void 0,
                       "aria-label": interactive ? `${slice.name}: ${fmtValue(slice.value, slice.name)} (${pct}%)` : void 0,
                       onFocus: interactive ? () => {
                         setHovered(i);

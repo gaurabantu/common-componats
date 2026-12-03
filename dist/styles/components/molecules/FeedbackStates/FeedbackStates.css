@@ -237,3 +237,14 @@
     animation: none !important;
   }
 }
+
+/*
+ * Outline buttons are transparent, so on a tinted shell their label sits on the tint (green theme:
+ * #15803d on the danger / warning tints = 3.97 / 4.02:1, below 4.5:1). `--button-outline-rest-bg`
+ * (tokens.css, default transparent) puts the page surface behind the label in the RESTING state only;
+ * hover / active / disabled keep their own backgrounds.
+ */
+.ds-feedback-actions,
+.ds-offline-banner__actions {
+  --button-outline-rest-bg: var(--color-fill-surface);
+}

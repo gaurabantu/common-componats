@@ -22,8 +22,8 @@ declare const DataTable: _openuidev_react_lang.DefinedComponent<z.ZodObject<{
         header: z.ZodString;
         align: z.ZodOptional<z.ZodEnum<{
             left: "left";
-            right: "right";
             center: "center";
+            right: "right";
         }>>;
     }, z.core.$strip>>;
     rows: z.ZodArray<z.ZodRecord<z.ZodString, z.ZodUnion<readonly [z.ZodString, z.ZodNumber, z.ZodNull]>>>;
@@ -52,13 +52,54 @@ declare const PieChart: _openuidev_react_lang.DefinedComponent<z.ZodObject<{
     }, z.core.$strip>>;
     donut: z.ZodOptional<z.ZodBoolean>;
 }, z.core.$strip>>;
+declare const AreaChart: _openuidev_react_lang.DefinedComponent<z.ZodObject<{
+    data: z.ZodArray<z.ZodRecord<z.ZodString, z.ZodUnion<readonly [z.ZodString, z.ZodNumber, z.ZodNull]>>>;
+    xKey: z.ZodString;
+    series: z.ZodArray<z.ZodObject<{
+        dataKey: z.ZodString;
+        name: z.ZodOptional<z.ZodString>;
+    }, z.core.$strip>>;
+    stacked: z.ZodOptional<z.ZodBoolean>;
+    label: z.ZodOptional<z.ZodString>;
+}, z.core.$strip>>;
+declare const RadarChart: _openuidev_react_lang.DefinedComponent<z.ZodObject<{
+    data: z.ZodArray<z.ZodRecord<z.ZodString, z.ZodUnion<readonly [z.ZodString, z.ZodNumber, z.ZodNull]>>>;
+    angleKey: z.ZodString;
+    series: z.ZodArray<z.ZodObject<{
+        dataKey: z.ZodString;
+        name: z.ZodOptional<z.ZodString>;
+    }, z.core.$strip>>;
+    label: z.ZodOptional<z.ZodString>;
+}, z.core.$strip>>;
+declare const WaterfallChart: _openuidev_react_lang.DefinedComponent<z.ZodObject<{
+    data: z.ZodArray<z.ZodObject<{
+        name: z.ZodString;
+        value: z.ZodUnion<readonly [z.ZodNumber, z.ZodString]>;
+        isTotal: z.ZodOptional<z.ZodBoolean>;
+    }, z.core.$strip>>;
+    label: z.ZodOptional<z.ZodString>;
+}, z.core.$strip>>;
+declare const ScatterChart: _openuidev_react_lang.DefinedComponent<z.ZodObject<{
+    series: z.ZodArray<z.ZodObject<{
+        name: z.ZodString;
+        data: z.ZodArray<z.ZodObject<{
+            x: z.ZodUnion<readonly [z.ZodNumber, z.ZodString]>;
+            y: z.ZodUnion<readonly [z.ZodNumber, z.ZodString]>;
+            size: z.ZodOptional<z.ZodUnion<readonly [z.ZodNumber, z.ZodString]>>;
+            name: z.ZodOptional<z.ZodString>;
+        }, z.core.$strip>>;
+    }, z.core.$strip>>;
+    xName: z.ZodOptional<z.ZodString>;
+    yName: z.ZodOptional<z.ZodString>;
+    label: z.ZodOptional<z.ZodString>;
+}, z.core.$strip>>;
 declare const Alert: _openuidev_react_lang.DefinedComponent<z.ZodObject<{
     variant: z.ZodEnum<{
         success: "success";
-        danger: "danger";
-        warning: "warning";
-        info: "info";
         neutral: "neutral";
+        info: "info";
+        warning: "warning";
+        danger: "danger";
     }>;
     message: z.ZodString;
     title: z.ZodOptional<z.ZodString>;
@@ -66,12 +107,12 @@ declare const Alert: _openuidev_react_lang.DefinedComponent<z.ZodObject<{
 declare const Badge: _openuidev_react_lang.DefinedComponent<z.ZodObject<{
     text: z.ZodString;
     variant: z.ZodOptional<z.ZodEnum<{
-        primary: "primary";
         success: "success";
-        danger: "danger";
-        warning: "warning";
-        info: "info";
         neutral: "neutral";
+        info: "info";
+        warning: "warning";
+        danger: "danger";
+        primary: "primary";
     }>>;
 }, z.core.$strip>>;
 declare const ActionButton: _openuidev_react_lang.DefinedComponent<z.ZodObject<{
@@ -112,4 +153,4 @@ declare const openuiComponents: {
 
 declare const designSystemLibrary: Required<_openuidev_react_lang.Library<never>>;
 
-export { ActionButton, Alert, Badge, BarChart, Card, DataTable, Grid, LineChart, PieChart, Stack, StatCard, designSystemLibrary, openuiComponents };
+export { ActionButton, Alert, AreaChart, Badge, BarChart, Card, DataTable, Grid, LineChart, PieChart, RadarChart, ScatterChart, Stack, StatCard, WaterfallChart, designSystemLibrary, openuiComponents };

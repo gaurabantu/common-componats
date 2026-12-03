@@ -2,7 +2,7 @@
 import {
   PieChart_default,
   pieLabelNamePercent
-} from "../chunk-L5MCRCWF.mjs";
+} from "../chunk-6WBO5P5C.mjs";
 import "../chunk-L2ZFJ4GZ.mjs";
 import "../chunk-3R3T3GO2.mjs";
 import "../chunk-T2LAONFI.mjs";

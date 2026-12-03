@@ -376,7 +376,12 @@ interface PieChartProps extends Omit<ChartLayoutProps, "showGrid"> {
     activeIndex?: number | null;
     /** Uncontrolled: the hovered / focused slice becomes active. @default false */
     activeOnHover?: boolean;
-    /** Called when the pointer / keyboard focus enters a slice (index) or leaves the pie (`null`). */
+    /**
+     * Called when the pointer / keyboard focus enters a slice (index) or leaves the pie (`null`).
+     * On its own (without `onSliceClick`) it makes each slice a Tab stop announced as a named graphic
+     * (`role="img"`, "Name: value (pct%)"); focusing it reports the index (selection follows focus).
+     * Slices only become `role="button"` when `onSliceClick` gives Enter / Space an action.
+     */
     onActiveIndexChange?: (index: number | null) => void;
     /**
      * How the active slice is drawn: `"expand"` grows its outer radius, `"offset"` pulls it out

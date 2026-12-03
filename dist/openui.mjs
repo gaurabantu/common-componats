@@ -3,9 +3,9 @@ import {
 } from "./chunk-G5IZT4H2.mjs";
 import {
   DataTable_default
-} from "./chunk-AEAMXUGV.mjs";
-import "./chunk-2UEEGNXO.mjs";
-import "./chunk-WQFF77HQ.mjs";
+} from "./chunk-WZCQHPKJ.mjs";
+import "./chunk-SSMLKFKN.mjs";
+import "./chunk-YCWKBZKN.mjs";
 import "./chunk-DLON4M3W.mjs";
 import {
   Badge_default
@@ -19,7 +19,19 @@ import {
 } from "./chunk-KTZ2QCMF.mjs";
 import {
   PieChart_default
-} from "./chunk-L5MCRCWF.mjs";
+} from "./chunk-6WBO5P5C.mjs";
+import {
+  RadarChart_default
+} from "./chunk-RZGPGIFX.mjs";
+import {
+  ScatterChart_default
+} from "./chunk-7ZKA7GYV.mjs";
+import {
+  WaterfallChart_default
+} from "./chunk-QQS4B26S.mjs";
+import {
+  AreaChart_default
+} from "./chunk-DEBSOKB6.mjs";
 import {
   BarChart_default
 } from "./chunk-OBIKFXM3.mjs";
@@ -32,15 +44,15 @@ import "./chunk-3R3T3GO2.mjs";
 import "./chunk-X2ZUPQUX.mjs";
 import "./chunk-6TRDREND.mjs";
 import "./chunk-T2LAONFI.mjs";
-import "./chunk-UP5YH5MZ.mjs";
+import "./chunk-PTVIEBEL.mjs";
 import "./chunk-KILC4OUR.mjs";
-import "./chunk-EBYTM5J7.mjs";
+import "./chunk-SNTFBZEE.mjs";
 import "./chunk-NLYKQY6U.mjs";
 import "./chunk-3P5PIN4K.mjs";
 import "./chunk-KH6ZV3W2.mjs";
 import "./chunk-EZBNIZ3O.mjs";
 import "./chunk-GJBU4OKB.mjs";
-import "./chunk-ZSF56B3K.mjs";
+import "./chunk-GKU3FKGN.mjs";
 import "./chunk-P7CURWJ4.mjs";
 import "./chunk-7Q43KPIX.mjs";
 import "./chunk-G5E52JQY.mjs";
@@ -51,9 +63,9 @@ import {
 import "./chunk-E3YWTVAO.mjs";
 import {
   Button_default
-} from "./chunk-XIOFTDBU.mjs";
+} from "./chunk-UEQSIVO6.mjs";
 import "./chunk-6JJMOGWW.mjs";
-import "./chunk-55QUGZRT.mjs";
+import "./chunk-MRHAYWOB.mjs";
 import "./chunk-2SUDH5VN.mjs";
 import "./chunk-M6JALQW7.mjs";
 
@@ -70,6 +82,7 @@ var tone = z.enum(["neutral", "primary", "success", "warning", "danger", "info"]
 var cell = z.union([z.string(), z.number(), z.null()]);
 var row = z.record(z.string(), cell);
 var series = z.array(z.object({ dataKey: z.string(), name: z.string().optional() }));
+var numeric = z.union([z.number(), z.string()]);
 var StatCard = defineComponent({
   name: "StatCard",
   description: "One KPI figure: label, formatted value, optional change vs a prior period.",
@@ -158,7 +171,134 @@ var PieChart = defineComponent({
   props: z.object({ data: z.array(z.object({ name: z.string(), value: z.number() })), donut: z.boolean().optional() }),
   component: ({ props }) => {
     var _a;
-    return /* @__PURE__ */ jsx(PieChart_default, { data: (_a = props.data) != null ? _a : [], innerRadius: props.donut ? "55%" : 0, height: 280, showLegend: true });
+    return (
+      // minSize below the library default (280) + legend underneath: fits a half-width card or a phone.
+      /* @__PURE__ */ jsx(
+        PieChart_default,
+        {
+          data: (_a = props.data) != null ? _a : [],
+          innerRadius: props.donut ? "55%" : 0,
+          height: 280,
+          minSize: PIE_MIN_SIZE,
+          legendPosition: "bottom",
+          showLegend: true
+        }
+      )
+    );
+  }
+});
+var AreaChart = defineComponent({
+  name: "AreaChart",
+  description: "Volume or cumulative trend over time. data: one object per period; xKey names the period field; stacked adds series up.",
+  props: z.object({
+    data: z.array(row),
+    xKey: z.string(),
+    series,
+    stacked: z.boolean().optional(),
+    label: z.string().optional()
+  }),
+  component: ({ props }) => {
+    var _a, _b, _c, _d;
+    return /* @__PURE__ */ jsx(
+      AreaChart_default,
+      {
+        data: toChartData(props.data),
+        xAxisKey: props.xKey,
+        series: (_a = props.series) != null ? _a : [],
+        stacked: (_b = props.stacked) != null ? _b : false,
+        height: 280,
+        showLegend: ((_d = (_c = props.series) == null ? void 0 : _c.length) != null ? _d : 0) > 1,
+        ariaLabel: props.label
+      }
+    );
+  }
+});
+var RadarChart = defineComponent({
+  name: "RadarChart",
+  description: "Compare a few series across several dimensions (3-8 spokes). data: one object per dimension; angleKey names the dimension field.",
+  props: z.object({
+    data: z.array(row),
+    angleKey: z.string(),
+    series,
+    label: z.string().optional()
+  }),
+  component: ({ props }) => {
+    var _a, _b, _c;
+    return /* @__PURE__ */ jsx(
+      RadarChart_default,
+      {
+        data: toChartData(props.data),
+        angleKey: props.angleKey,
+        series: (_a = props.series) != null ? _a : [],
+        height: 280,
+        showLegend: ((_c = (_b = props.series) == null ? void 0 : _b.length) != null ? _c : 0) > 1,
+        ariaLabel: props.label
+      }
+    );
+  }
+});
+var WaterfallChart = defineComponent({
+  name: "WaterfallChart",
+  description: "A bridge from an opening to a closing figure: signed changes step by step. data: name + value (+/-); isTotal marks a total bar.",
+  props: z.object({
+    data: z.array(z.object({ name: z.string(), value: numeric, isTotal: z.boolean().optional() })),
+    label: z.string().optional()
+  }),
+  component: ({ props }) => {
+    var _a;
+    return /* @__PURE__ */ jsx(
+      WaterfallChart_default,
+      {
+        data: ((_a = props.data) != null ? _a : []).map((d) => ({ name: d.name, value: toNumber(d.value), isTotal: d.isTotal })),
+        height: 280,
+        ariaLabel: props.label
+      }
+    );
+  }
+});
+var ScatterChart = defineComponent({
+  name: "ScatterChart",
+  description: "Correlation between two numeric measures. series: name + points {x, y, size?, name?}; size turns it into a bubble chart.",
+  props: z.object({
+    series: z.array(
+      z.object({
+        name: z.string(),
+        data: z.array(z.object({ x: numeric, y: numeric, size: numeric.optional(), name: z.string().optional() }))
+      })
+    ),
+    xName: z.string().optional(),
+    yName: z.string().optional(),
+    label: z.string().optional()
+  }),
+  component: ({ props }) => {
+    var _a;
+    const seriesData = ((_a = props.series) != null ? _a : []).map((s) => {
+      var _a2;
+      return {
+        name: s.name,
+        data: ((_a2 = s.data) != null ? _a2 : []).map((p) => ({
+          x: toNumber(p.x),
+          y: toNumber(p.y),
+          size: p.size == null ? void 0 : toNumber(p.size),
+          name: p.name
+        })).filter((p) => Number.isFinite(p.x) && Number.isFinite(p.y))
+      };
+    });
+    const bubble = seriesData.some((s) => s.data.some((p) => p.size != null && Number.isFinite(p.size)));
+    return /* @__PURE__ */ jsx(
+      ScatterChart_default,
+      {
+        series: seriesData,
+        bubble,
+        xName: props.xName,
+        yName: props.yName,
+        xAxisLabel: props.xName,
+        yAxisLabel: props.yName,
+        height: 280,
+        showLegend: seriesData.length > 1,
+        ariaLabel: props.label
+      }
+    );
   }
 });
 var Alert = defineComponent({
@@ -175,7 +315,10 @@ var Badge = defineComponent({
   name: "Badge",
   description: "A small status label, e.g. Open / Locked / Approved.",
   props: z.object({ text: z.string(), variant: tone.optional() }),
-  component: ({ props }) => /* @__PURE__ */ jsx(Badge_default, { variant: props.variant, children: props.text })
+  component: ({ props }) => (
+    // Stack/Card are flex columns: keep the badge its own width instead of stretching.
+    /* @__PURE__ */ jsx("span", { style: { alignSelf: "flex-start", display: "inline-flex" }, children: /* @__PURE__ */ jsx(Badge_default, { variant: props.variant, children: props.text }) })
+  )
 });
 var ActionButton = defineComponent({
   name: "ActionButton",
@@ -191,7 +334,20 @@ var ActionButton = defineComponent({
     return /* @__PURE__ */ jsx(Button_default, { type: "button", size: "sm", variant: (_a = props.variant) != null ? _a : "outlineSecondary", onClick: () => trigger(props.message), children: props.label });
   }
 });
-var leaves = [StatCard, DataTable, BarChart, LineChart, PieChart, Alert, Badge, ActionButton];
+var leaves = [
+  StatCard,
+  DataTable,
+  BarChart,
+  LineChart,
+  PieChart,
+  AreaChart,
+  RadarChart,
+  WaterfallChart,
+  ScatterChart,
+  Alert,
+  Badge,
+  ActionButton
+];
 var leafRef = z.union(leaves.map((c) => c.ref));
 var Card = defineComponent({
   name: "Card",
@@ -204,9 +360,11 @@ var Grid2 = defineComponent({
   name: "Grid",
   description: "Side-by-side layout: `columns` equal columns (2\u20134), e.g. a row of StatCards.",
   props: z.object({ columns: z.number().int().min(1).max(4), children: z.array(panelRef) }),
+  // `columns` is the MAXIMUM: the grid wraps to fewer columns when its own container is narrow
+  // (a phone, a side panel, a half-width card) instead of squeezing every item to N columns.
   component: ({ props, renderNode }) => {
     var _a;
-    return /* @__PURE__ */ jsx(Grid, { columns: (_a = props.columns) != null ? _a : 2, gap: "var(--space-4)", children: renderChildren(props.children, renderNode) });
+    return /* @__PURE__ */ jsx(Grid, { autoFit: true, minItemWidth: gridTrackMin((_a = props.columns) != null ? _a : 2), gap: GRID_GAP, children: renderChildren(props.children, renderNode) });
   }
 });
 var Stack = defineComponent({
@@ -217,10 +375,21 @@ var Stack = defineComponent({
   }),
   component: ({ props, renderNode }) => /* @__PURE__ */ jsx("div", { style: { display: "flex", flexDirection: "column", gap: "var(--space-4)", minWidth: 0 }, children: renderChildren(props.children, renderNode) })
 });
+var GRID_GAP = "var(--space-4)";
+var GRID_ITEM_MIN = "15rem";
+var PIE_MIN_SIZE = 160;
+function gridTrackMin(columns) {
+  const n = Math.max(1, Math.min(4, Math.round(columns) || 1));
+  const cap = n === 1 ? "100%" : `calc((100% - ${n - 1} * ${GRID_GAP}) / ${n})`;
+  return `max(min(100%, ${GRID_ITEM_MIN}), ${cap})`;
+}
 function renderChildren(children, renderNode) {
   if (!Array.isArray(children))
     return renderNode(children);
   return children.map((child, i) => /* @__PURE__ */ jsx(React.Fragment, { children: renderNode(child) }, i));
+}
+function toNumber(v) {
+  return typeof v === "number" ? v : Number(v.replace(/,/g, "").trim() || NaN);
 }
 function toChartData(rows) {
   return (rows != null ? rows : []).map((r) => {
@@ -240,17 +409,38 @@ var openuiComponents = { Stack, Grid: Grid2, Card, ...Object.fromEntries(leaves.
 var designSystemLibrary = createLibrary({
   id: "ui-common-components",
   root: "Stack",
-  components: [Stack, Grid2, Card, StatCard, DataTable, BarChart, LineChart, PieChart, Alert, Badge, ActionButton],
+  components: [
+    Stack,
+    Grid2,
+    Card,
+    StatCard,
+    DataTable,
+    BarChart,
+    LineChart,
+    PieChart,
+    AreaChart,
+    RadarChart,
+    WaterfallChart,
+    ScatterChart,
+    Alert,
+    Badge,
+    ActionButton
+  ],
   componentGroups: [
     { name: "Layout", components: ["Stack", "Grid", "Card"], notes: ["Stack is the root. Grid for side-by-side KPIs or charts."] },
     { name: "Figures", components: ["StatCard", "DataTable"] },
-    { name: "Charts", components: ["BarChart", "LineChart", "PieChart"] },
+    {
+      name: "Charts",
+      components: ["BarChart", "LineChart", "PieChart", "AreaChart", "RadarChart", "WaterfallChart", "ScatterChart"],
+      notes: ["Pass numbers as numbers. Put one chart per Card with a title saying what it shows."]
+    },
     { name: "Status & actions", components: ["Alert", "Badge", "ActionButton"] }
   ]
 });
 export {
   ActionButton,
   Alert,
+  AreaChart,
   Badge,
   BarChart,
   Card,
@@ -258,9 +448,12 @@ export {
   Grid2 as Grid,
   LineChart,
   PieChart,
+  RadarChart,
   Renderer,
+  ScatterChart,
   Stack,
   StatCard,
+  WaterfallChart,
   designSystemLibrary,
   openuiComponents
 };

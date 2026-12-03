@@ -32,6 +32,7 @@ var openui_exports = {};
 __export(openui_exports, {
   ActionButton: () => ActionButton,
   Alert: () => Alert3,
+  AreaChart: () => AreaChart,
   Badge: () => Badge3,
   BarChart: () => BarChart,
   Card: () => Card3,
@@ -39,9 +40,12 @@ __export(openui_exports, {
   Grid: () => Grid2,
   LineChart: () => LineChart,
   PieChart: () => PieChart,
+  RadarChart: () => RadarChart2,
   Renderer: () => import_react_lang3.Renderer,
+  ScatterChart: () => ScatterChart2,
   Stack: () => Stack,
   StatCard: () => StatCard3,
+  WaterfallChart: () => WaterfallChart2,
   designSystemLibrary: () => designSystemLibrary,
   openuiComponents: () => openuiComponents
 });
@@ -50,7 +54,7 @@ var import_react_lang2 = require("@openuidev/react-lang");
 var import_react_lang3 = require("@openuidev/react-lang");
 
 // src/openui/components.tsx
-var import_react34 = __toESM(require("react"));
+var import_react38 = __toESM(require("react"));
 var import_v4 = require("zod/v4");
 var import_react_lang = require("@openuidev/react-lang");
 
@@ -2349,7 +2353,7 @@ function useRipple(enabled) {
       const x = e.clientX - rect.left;
       const y = e.clientY - rect.top;
       setBursts((b) => [...b, { id, x, y }]);
-      const t = window.setTimeout(() => {
+      const t = setTimeout(() => {
         setBursts((b) => b.filter((k) => k.id !== id));
       }, 550);
       timersRef.current.push(t);
@@ -2716,7 +2720,7 @@ function railKey(inputSize) {
 }
 var SEARCH_SHELL_ROUNDED = "3";
 var TextInputSearch = import_react11.default.forwardRef(function TextInputSearch2({
-  id = "search",
+  id: idProp,
   leftIcon = search_default,
   leftIconHeight,
   leftIconWidth,
@@ -2750,6 +2754,8 @@ var TextInputSearch = import_react11.default.forwardRef(function TextInputSearch
   autoComplete = "off"
 }, ref) {
   var _a, _b, _c, _d, _e;
+  const autoId = import_react11.default.useId();
+  const id = idProp != null ? idProp : `search-${autoId.replace(/[^A-Za-z0-9_-]/g, "")}`;
   const errorId = `${id}-error`;
   const labelId = `${id}-label`;
   const resolvedSize = size || "sm";
@@ -3122,7 +3128,7 @@ function TableHeader({
   className
 }) {
   return /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("thead", { className, children: /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("tr", { children: [
-    expandable && /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("th", { scope: "col", style: { width: 40 }, "aria-label": "Expand" }),
+    expandable && /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("th", { scope: "col", style: { width: 40 }, children: /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("span", { className: "visually-hidden", children: "Expand" }) }),
     selectionMode === "multiple" && /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("th", { scope: "col", style: { width: 48 }, "aria-label": "Select all", children: /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(
       Checkbox_default,
       {
@@ -3134,7 +3140,7 @@ function TableHeader({
         onChange: (e) => onSelectAll(e.target.checked)
       }
     ) }),
-    selectionMode === "single" && /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("th", { scope: "col", style: { width: 48 }, "aria-label": "Select" }),
+    selectionMode === "single" && /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("th", { scope: "col", style: { width: 48 }, children: /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("span", { className: "visually-hidden", children: "Select" }) }),
     visibleColumns.map((col) => /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)(
       "th",
       {
@@ -3663,6 +3669,7 @@ function TableInner({
             options: pageSizeOptions.map((n) => ({ label: String(n), value: String(n) })),
             value: String(itemsPerPage),
             size: "sm",
+            "aria-label": "Show items per page",
             onValueChange: (v) => {
               setItemsPerPage(Number(v));
               setCurrentPage(1);
@@ -6016,8 +6023,8 @@ function compareValues(a, b, sortType = "auto") {
     return 1;
   if (b == null)
     return -1;
-  const numeric = sortType === "number" || sortType === "auto" && isNumericLike2(a) && isNumericLike2(b);
-  if (numeric)
+  const numeric2 = sortType === "number" || sortType === "auto" && isNumericLike2(a) && isNumericLike2(b);
+  if (numeric2)
     return toNumber2(a) - toNumber2(b);
   return String(a).localeCompare(String(b));
 }
@@ -6791,6 +6798,16 @@ var CHART_THEME_COLORS = {
     gridColor: "var(--color-border-subtle)"
   }
 };
+var CHART_COLORS = [
+  "var(--button-primary-default-bg)",
+  "var(--color-state-success)",
+  "var(--color-state-warning)",
+  "var(--color-state-error)",
+  "var(--color-accent-lavender-40)",
+  "var(--color-accent-sky-10)",
+  "var(--color-accent-mint-10)",
+  "var(--color-accent-amber-10)"
+];
 
 // src/components/charts/ChartTooltip.tsx
 var import_react28 = __toESM(require("react"));
@@ -7997,6 +8014,13 @@ function linePath(points, curve) {
   }
   return d.join(" ");
 }
+function areaPath(points, baseY, curve) {
+  if (points.length === 0)
+    return "";
+  const line = linePath(points, curve);
+  const close = `L ${points[points.length - 1].x} ${baseY} L ${points[0].x} ${baseY} Z`;
+  return line + " " + close;
+}
 function degToRad(deg) {
   return deg * Math.PI / 180;
 }
@@ -8510,6 +8534,7 @@ var PieChartComponent = ({
   const controlled = activeIndex !== void 0;
   const active = controlled ? activeIndex != null ? activeIndex : null : activeOnHover ? hovered : null;
   const interactive = Boolean(onSliceClick || onActiveIndexChange);
+  const clickable = Boolean(onSliceClick);
   const lastNotified = (0, import_react33.useRef)(null);
   const notify = (0, import_react33.useCallback)(
     (i) => {
@@ -8590,7 +8615,7 @@ var PieChartComponent = ({
               viewBox: `0 0 ${chartW} ${chartH}`,
               preserveAspectRatio: "xMidYMid meet",
               style: { overflow: "visible" },
-              role: ariaLabel ? "img" : void 0,
+              role: ariaLabel ? interactive ? "group" : "img" : void 0,
               "aria-label": ariaLabel,
               onMouseLeave: handleMouseLeave,
               children: /* @__PURE__ */ (0, import_jsx_runtime33.jsxs)("g", { transform: `translate(${cx} ${cy}) scale(${scaleFactor}) translate(${-cx} ${-cy})`, children: [
@@ -8611,7 +8636,7 @@ var PieChartComponent = ({
                       onMouseMove: (e) => handleSlicePointer(e, i),
                       onClick: onSliceClick ? () => onSliceClick(data[i], i) : void 0,
                       tabIndex: interactive ? 0 : void 0,
-                      role: interactive ? "button" : void 0,
+                      role: clickable ? "button" : interactive ? "img" : void 0,
                       "aria-label": interactive ? `${slice.name}: ${fmtValue(slice.value, slice.name)} (${pct}%)` : void 0,
                       onFocus: interactive ? () => {
                         setHovered(i);
@@ -8758,12 +8783,1320 @@ var PieChartComponent = ({
 };
 var PieChart_default = import_react33.default.memo(PieChartComponent);
 
-// src/openui/components.tsx
+// src/components/charts/AreaChart.tsx
+var import_react34 = __toESM(require("react"));
 var import_jsx_runtime34 = require("react/jsx-runtime");
+var DEFAULT_COLORS4 = [
+  "var(--button-primary-default-bg)",
+  "var(--color-state-success)",
+  "var(--color-state-warning)",
+  "var(--color-state-error)",
+  "var(--color-accent-lavender-40)"
+];
+var AreaChartComponent = (props) => {
+  var _a, _b, _c, _d;
+  const {
+    data,
+    xAxisKey = "name",
+    series: series2,
+    colors = DEFAULT_COLORS4,
+    stacked = false,
+    curve = "monotone",
+    strokeWidth = 2,
+    showDots = false,
+    dotSize = 3,
+    fillOpacity,
+    missingValues = "zero",
+    connectNulls = false,
+    showXAxis = true,
+    xAxisLabel,
+    yAxisLabel,
+    rightYAxisLabel,
+    yDomain,
+    rightYDomain,
+    gridLines,
+    showDataLabels,
+    ariaLabel,
+    width = "100%",
+    height = 300,
+    margin,
+    showGrid = true,
+    gridColor,
+    showTooltip = true,
+    showLegend = true,
+    legendPosition = "bottom",
+    theme = "light",
+    tooltipFollowPointer = true,
+    tooltipAnimation = true,
+    showCrosshair = true,
+    chartAnimation = true,
+    className = "",
+    style = {},
+    xTickAngle = 0,
+    xTickInterval = 0,
+    yTickCount = 5,
+    xTickFormatter
+  } = props;
+  const axisSeries = stacked ? series2.map((s) => ({ ...s, yAxis: "left" })) : series2;
+  const axes = resolveAxes(props, axisSeries);
+  const animCfg = resolveChartAnimation(chartAnimation, "area");
+  const animKey = (0, import_react34.useMemo)(
+    () => `${data.length}-${series2.map((s) => s.dataKey).join(",")}-${xAxisKey}-${stacked}-${curve}`,
+    [data.length, series2, xAxisKey, stacked, curve]
+  );
+  const animProgress = useChartAnimationProgress(animCfg.enabled, animCfg.durationMs, animCfg.easing, animKey);
+  const themeColors = CHART_THEME_COLORS[theme];
+  const gridStroke = gridColor != null ? gridColor : themeColors.gridColor;
+  const [tooltip, setTooltip] = (0, import_react34.useState)(null);
+  const w = typeof width === "number" ? width : 400;
+  const h2 = typeof height === "number" ? height : 300;
+  const rightTitle = axes.hasRight ? rightYAxisLabel : void 0;
+  const m = {
+    top: (_a = margin == null ? void 0 : margin.top) != null ? _a : 10,
+    right: (_b = margin == null ? void 0 : margin.right) != null ? _b : (axes.hasRight && axes.showYAxis ? 48 : 20) + (rightTitle ? AXIS_TITLE_PAD : 0),
+    bottom: (_c = margin == null ? void 0 : margin.bottom) != null ? _c : 30 + (xAxisLabel ? AXIS_TITLE_PAD : 0),
+    left: (_d = margin == null ? void 0 : margin.left) != null ? _d : 40 + (yAxisLabel ? AXIS_TITLE_PAD : 0)
+  };
+  const innerW = w - m.left - m.right;
+  const innerH = h2 - m.top - m.bottom;
+  const colorOf = (s, i) => {
+    var _a2;
+    return (_a2 = s.color) != null ? _a2 : colors[i % colors.length];
+  };
+  const xLabels = (0, import_react34.useMemo)(
+    () => data.map((d, i) => {
+      var _a2;
+      return xTickFormatter ? xTickFormatter(d[xAxisKey], i) : String((_a2 = d[xAxisKey]) != null ? _a2 : "");
+    }),
+    [data, xAxisKey, xTickFormatter]
+  );
+  const leftSeries = axes.hasRight ? seriesOnSide(axisSeries, "left") : series2;
+  const rightSeries = axes.hasRight ? seriesOnSide(axisSeries, "right") : [];
+  const leftAxis = buildValueAxis(getValueExtent(data, leftSeries, stacked), [innerH, 0], axes.showYAxis, yTickCount, yDomain);
+  const rightAxis = axes.hasRight ? buildValueAxis(getValueExtent(data, rightSeries), [innerH, 0], axes.showYAxis, yTickCount, rightYDomain) : leftAxis;
+  const yScaleFor = (s) => !stacked && s.yAxis === "right" && axes.hasRight ? rightAxis.scale : leftAxis.scale;
+  const skipMissing = missingValues === "skip" && !stacked;
+  const gone = (row2, key) => skipMissing && isMissing(row2, key);
+  const xScale = (i) => i / Math.max(1, data.length - 1) * innerW;
+  const xPositions = data.map((_, i) => m.left + xScale(i));
+  const finalPaths = (() => {
+    if (stacked) {
+      const cum = new Array(data.length).fill(0);
+      return series2.map((s, si) => {
+        const basePoints = data.map((_, i) => ({
+          x: m.left + xScale(i),
+          y: si === 0 ? m.top + innerH : m.top + leftAxis.scale(cum[i])
+        }));
+        const topPoints = data.map((row2, i) => {
+          cum[i] += num(row2, s.dataKey);
+          return { x: m.left + xScale(i), y: m.top + leftAxis.scale(cum[i]) };
+        });
+        const areaD = "M " + topPoints.map((p) => `${p.x} ${p.y}`).join(" L ") + " L " + [...basePoints].reverse().map((p) => `${p.x} ${p.y}`).join(" L ") + " Z";
+        return { key: s.dataKey, areaPath: areaD, linePath: linePath(topPoints, curve), points: topPoints, color: colorOf(s, si) };
+      });
+    }
+    return series2.map((s, si) => {
+      const ys = yScaleFor(s);
+      const points = data.map((d, i) => ({ x: m.left + xScale(i), y: m.top + ys(num(d, s.dataKey)) }));
+      const baseY = m.top + innerH;
+      if (skipMissing) {
+        const runs = [];
+        let run = [];
+        points.forEach((p, i) => {
+          if (isMissing(data[i], s.dataKey)) {
+            if (!connectNulls && run.length) {
+              runs.push(run);
+              run = [];
+            }
+          } else
+            run.push(p);
+        });
+        if (run.length)
+          runs.push(run);
+        return {
+          key: s.dataKey,
+          areaPath: runs.map((r) => areaPath(r, baseY, curve)).join(" "),
+          linePath: runs.map((r) => linePath(r, curve)).join(" "),
+          points,
+          color: colorOf(s, si)
+        };
+      }
+      return {
+        key: s.dataKey,
+        areaPath: areaPath(points, baseY, curve),
+        linePath: linePath(points, curve),
+        points,
+        color: colorOf(s, si)
+      };
+    });
+  })();
+  const { valueFormatter, labelFormat, tooltipFormatter } = axes;
+  const labels = series2.map(
+    (s) => resolveDataLabel(s.dataLabels, showDataLabels, s.dataKey, {
+      position: "top",
+      format: (v, k) => valueFormatter ? valueFormatter(v, k) : defaultFormatNumber(v)
+    })
+  );
+  const handleMouseMove = (0, import_react34.useCallback)(
+    (e) => {
+      if (!showTooltip || data.length === 0)
+        return;
+      const rect = e.currentTarget.getBoundingClientRect();
+      const scaleX = rect.width > 0 ? w / rect.width : 1;
+      const x = (e.clientX - rect.left) * scaleX - m.left;
+      const idx = Math.round(x / innerW * (data.length - 1));
+      const clamped = Math.max(0, Math.min(idx, data.length - 1));
+      const row2 = data[clamped];
+      const items = [];
+      series2.forEach((s, i) => {
+        var _a2, _b2;
+        if (gone(row2, s.dataKey))
+          return;
+        const v = num(row2, s.dataKey);
+        items.push({
+          name: (_a2 = s.name) != null ? _a2 : s.dataKey,
+          value: v,
+          color: (_b2 = s.color) != null ? _b2 : colors[i % colors.length],
+          displayValue: tooltipValue(valueFormatter, v, s.dataKey, tooltipFormatter, row2, clamped)
+        });
+      });
+      setTooltip({
+        pointerX: e.clientX - rect.left,
+        pointerY: e.clientY - rect.top,
+        cw: rect.width,
+        ch: rect.height,
+        label: tooltipLabel(row2, clamped, xAxisKey, labelFormat),
+        items,
+        activeIndex: clamped
+      });
+    },
+    // gone() derives from skipMissing
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [showTooltip, data, series2, xAxisKey, colors, innerW, m.left, w, valueFormatter, labelFormat, tooltipFormatter, skipMissing]
+  );
+  const handleMouseLeave = (0, import_react34.useCallback)(() => setTooltip(null), []);
+  const gridYs = axes.showYAxis ? leftAxis.ticks.map((t) => leftAxis.scale(t)) : [0.25, 0.5, 0.75].map((t) => innerH * t);
+  const tickIdx = xTickIndices(xLabels, xTickInterval, innerW / Math.max(1, data.length - 1), xTickAngle);
+  const grid = gridFlags(gridLines, { horizontal: true, vertical: false });
+  const plotBox = { left: m.left, top: m.top, width: innerW, height: innerH };
+  return /* @__PURE__ */ (0, import_jsx_runtime34.jsxs)(
+    "div",
+    {
+      className,
+      style: {
+        width: typeof width === "string" ? width : w,
+        height: typeof height === "string" ? height : h2,
+        position: "relative",
+        ...style
+      },
+      children: [
+        /* @__PURE__ */ (0, import_jsx_runtime34.jsxs)(
+          "svg",
+          {
+            width: "100%",
+            height: "100%",
+            viewBox: `0 0 ${w} ${h2}`,
+            preserveAspectRatio: "xMidYMid meet",
+            role: ariaLabel ? "img" : void 0,
+            "aria-label": ariaLabel,
+            onMouseMove: handleMouseMove,
+            onMouseLeave: handleMouseLeave,
+            children: [
+              showGrid && /* @__PURE__ */ (0, import_jsx_runtime34.jsxs)("g", { stroke: gridStroke, strokeDasharray: "3 3", strokeOpacity: 0.6, children: [
+                grid.horizontal && gridYs.map((gy) => /* @__PURE__ */ (0, import_jsx_runtime34.jsx)("line", { x1: m.left, y1: m.top + gy, x2: m.left + innerW, y2: m.top + gy }, gy)),
+                grid.vertical && tickIdx.map((idx) => /* @__PURE__ */ (0, import_jsx_runtime34.jsx)("line", { x1: m.left + xScale(idx), y1: m.top, x2: m.left + xScale(idx), y2: m.top + innerH }, `v${idx}`))
+              ] }),
+              finalPaths.map(({ key, areaPath: ap, linePath: lp, color }) => /* @__PURE__ */ (0, import_jsx_runtime34.jsxs)("g", { children: [
+                /* @__PURE__ */ (0, import_jsx_runtime34.jsx)("path", { d: ap, fill: color, fillOpacity: (fillOpacity != null ? fillOpacity : stacked ? 0.8 : 0.3) * animProgress, stroke: "none" }),
+                /* @__PURE__ */ (0, import_jsx_runtime34.jsx)(AnimatedLineStroke, { pathD: lp, progress: animProgress, color, strokeWidth })
+              ] }, key)),
+              showDots && finalPaths.map(({ key, points, color }, si) => /* @__PURE__ */ (0, import_jsx_runtime34.jsx)("g", { className: "ds-chart-area-dots", opacity: Math.min(1, animProgress * 2.5), children: points.map((p, i) => {
+                var _a2, _b2, _c2, _d2;
+                return gone(data[i], key) ? null : /* @__PURE__ */ (0, import_jsx_runtime34.jsx)(
+                  ChartSymbol,
+                  {
+                    shape: (_b2 = (_a2 = series2[si]) == null ? void 0 : _a2.dotShape) != null ? _b2 : "circle",
+                    cx: p.x,
+                    cy: p.y,
+                    size: (_d2 = (_c2 = series2[si]) == null ? void 0 : _c2.dotSize) != null ? _d2 : dotSize,
+                    fill: color,
+                    stroke: themeColors.tooltipBg,
+                    strokeWidth: 1
+                  },
+                  i
+                );
+              }) }, `dots-${key}`)),
+              labels.some(Boolean) && /* @__PURE__ */ (0, import_jsx_runtime34.jsx)("g", { className: "ds-chart-data-labels", opacity: Math.min(1, animProgress * 1.5), children: finalPaths.map(({ key, points }, si) => {
+                const label = labels[si];
+                if (!label)
+                  return null;
+                return points.map((p, i) => {
+                  const row2 = data[i];
+                  if (gone(row2, key))
+                    return null;
+                  const v = num(row2, key);
+                  return /* @__PURE__ */ (0, import_jsx_runtime34.jsx)(
+                    DataLabelText,
+                    {
+                      text: label.text(v, row2, i),
+                      placement: pointLabelPlacement(p.x, p.y, label.position, label.offset),
+                      fontSize: label.fontSize,
+                      fontWeight: label.fontWeight,
+                      color: label.color(v, row2, i)
+                    },
+                    `l-${key}-${i}`
+                  );
+                });
+              }) }),
+              showTooltip && showCrosshair && tooltip !== null && data.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime34.jsxs)("g", { className: "ds-chart-crosshair", pointerEvents: "none", children: [
+                /* @__PURE__ */ (0, import_jsx_runtime34.jsx)(
+                  "line",
+                  {
+                    x1: m.left + xScale(tooltip.activeIndex),
+                    y1: m.top,
+                    x2: m.left + xScale(tooltip.activeIndex),
+                    y2: m.top + innerH,
+                    stroke: themeColors.gridColor,
+                    strokeWidth: 1,
+                    strokeDasharray: "4 6",
+                    opacity: 0.85
+                  }
+                ),
+                finalPaths.map(({ key, points, color }) => {
+                  const p = points[tooltip.activeIndex];
+                  if (!p || gone(data[tooltip.activeIndex], key))
+                    return null;
+                  return /* @__PURE__ */ (0, import_jsx_runtime34.jsx)(
+                    "circle",
+                    {
+                      cx: p.x,
+                      cy: p.y,
+                      r: 6,
+                      fill: color,
+                      stroke: themeColors.tooltipBg,
+                      strokeWidth: 2,
+                      opacity: 0.92 * animProgress
+                    },
+                    `hit-${key}`
+                  );
+                })
+              ] }),
+              axes.showYAxis && /* @__PURE__ */ (0, import_jsx_runtime34.jsx)(
+                YAxisLabels,
+                {
+                  ticks: leftAxis.ticks,
+                  scale: (v) => m.top + leftAxis.scale(v),
+                  x: m.left,
+                  side: "left",
+                  format: axes.leftTickFormat,
+                  color: themeColors.axisText
+                }
+              ),
+              axes.showYAxis && axes.hasRight && /* @__PURE__ */ (0, import_jsx_runtime34.jsx)(
+                YAxisLabels,
+                {
+                  ticks: rightAxis.ticks,
+                  scale: (v) => m.top + rightAxis.scale(v),
+                  x: m.left + innerW,
+                  side: "right",
+                  format: axes.rightTickFormat,
+                  color: themeColors.axisText
+                }
+              ),
+              showXAxis && /* @__PURE__ */ (0, import_jsx_runtime34.jsx)(
+                XAxisLabels,
+                {
+                  positions: xPositions,
+                  labels: xLabels,
+                  indices: tickIdx,
+                  y: m.top + innerH + 16,
+                  angle: xTickAngle,
+                  color: themeColors.axisText
+                }
+              ),
+              /* @__PURE__ */ (0, import_jsx_runtime34.jsx)(AxisTitle, { text: xAxisLabel, side: "bottom", plot: plotBox, width: w, height: h2, color: themeColors.axisText }),
+              /* @__PURE__ */ (0, import_jsx_runtime34.jsx)(AxisTitle, { text: yAxisLabel, side: "left", plot: plotBox, width: w, height: h2, color: themeColors.axisText }),
+              /* @__PURE__ */ (0, import_jsx_runtime34.jsx)(AxisTitle, { text: rightTitle, side: "right", plot: plotBox, width: w, height: h2, color: themeColors.axisText })
+            ]
+          }
+        ),
+        showTooltip && tooltip && /* @__PURE__ */ (0, import_jsx_runtime34.jsx)(
+          ChartTooltip,
+          {
+            theme,
+            open: true,
+            pointerX: tooltip.pointerX,
+            pointerY: tooltip.pointerY,
+            containerWidth: tooltip.cw,
+            containerHeight: tooltip.ch,
+            label: tooltip.label,
+            items: tooltip.items,
+            animation: tooltipAnimation,
+            followPointer: tooltipFollowPointer
+          }
+        ),
+        showLegend && /* @__PURE__ */ (0, import_jsx_runtime34.jsx)(
+          ChartLegend,
+          {
+            position: legendPosition,
+            textColor: themeColors.legendText,
+            items: series2.map((s, i) => {
+              var _a2;
+              return { key: s.dataKey, label: (_a2 = s.name) != null ? _a2 : s.dataKey, color: colorOf(s, i), shape: "square" };
+            })
+          }
+        )
+      ]
+    }
+  );
+};
+var AreaChart_default = import_react34.default.memo(AreaChartComponent);
+
+// src/components/charts/RadarChart.tsx
+var import_react35 = __toESM(require("react"));
+var import_jsx_runtime35 = require("react/jsx-runtime");
+var RadarChartComponent = ({
+  data,
+  angleKey = "name",
+  series: series2,
+  colors = CHART_COLORS,
+  gridType = "polygon",
+  showSpokes = true,
+  fillOpacity = 0.25,
+  showDots = true,
+  dotSize = 3,
+  strokeWidth = 2,
+  outerRadius = "75%",
+  startAngle = 0,
+  radiusDomain,
+  radiusTickCount = 5,
+  radiusTickFormatter,
+  showRadiusAxis = true,
+  showAngleAxis = true,
+  angleTickFormatter,
+  valueFormatter,
+  labelFormatter,
+  showDataLabels,
+  width = "100%",
+  height = 300,
+  margin,
+  showGrid = true,
+  gridColor,
+  showTooltip = true,
+  showLegend = true,
+  legendPosition = "bottom",
+  theme = "light",
+  tooltipFollowPointer = true,
+  tooltipAnimation = true,
+  chartAnimation = true,
+  ariaLabel,
+  className = "",
+  style = {}
+}) => {
+  var _a, _b, _c, _d;
+  const animCfg = resolveChartAnimation(chartAnimation, "pie");
+  const animKey = (0, import_react35.useMemo)(
+    () => `${data.length}-${series2.map((s) => s.dataKey).join(",")}-${angleKey}`,
+    [data.length, series2, angleKey]
+  );
+  const progress = useChartAnimationProgress(animCfg.enabled, animCfg.durationMs, animCfg.easing, animKey);
+  const themeColors = CHART_THEME_COLORS[theme];
+  const gridStroke = gridColor != null ? gridColor : themeColors.gridColor;
+  const containerRef = (0, import_react35.useRef)(null);
+  const [tooltip, setTooltip] = (0, import_react35.useState)(null);
+  const w = typeof width === "number" ? width : 400;
+  const h2 = typeof height === "number" ? height : 300;
+  const m = {
+    top: (_a = margin == null ? void 0 : margin.top) != null ? _a : 20,
+    right: (_b = margin == null ? void 0 : margin.right) != null ? _b : 30,
+    bottom: (_c = margin == null ? void 0 : margin.bottom) != null ? _c : 20,
+    left: (_d = margin == null ? void 0 : margin.left) != null ? _d : 30
+  };
+  const cx = m.left + (w - m.left - m.right) / 2;
+  const cy = m.top + (h2 - m.top - m.bottom) / 2;
+  const half = Math.max(10, Math.min(w - m.left - m.right, h2 - m.top - m.bottom) / 2);
+  const R = typeof outerRadius === "string" && outerRadius.endsWith("%") ? half * (parseFloat(outerRadius) / 100) : typeof outerRadius === "number" ? outerRadius : half * 0.75;
+  const n = Math.max(1, data.length);
+  const angleOf = (i) => startAngle + 360 / n * i;
+  const colorOf = (s, i) => {
+    var _a2;
+    return (_a2 = s.color) != null ? _a2 : colors[i % colors.length];
+  };
+  let lo = 0;
+  let hi = -Infinity;
+  data.forEach(
+    (row2) => series2.forEach((s) => {
+      const v = num(row2, s.dataKey);
+      lo = Math.min(lo, v);
+      hi = Math.max(hi, v);
+    })
+  );
+  if (!Number.isFinite(hi) || hi <= lo)
+    hi = lo + 1;
+  const radial = buildValueAxis([lo, hi], [0, R], true, radiusTickCount, radiusDomain);
+  const rOf = (v) => Math.max(0, radial.scale(v));
+  const rings = radial.ticks.filter((t) => rOf(t) > 0.5);
+  const tickFmt = radiusTickFormatter != null ? radiusTickFormatter : valueFormatter ? (v) => valueFormatter(v) : defaultFormatNumber;
+  const polys = series2.map((s, si) => {
+    const pts = data.map((row2, i) => {
+      const r = rOf(num(row2, s.dataKey)) * progress;
+      return { ...polarToCartesian(cx, cy, r, angleOf(i)), i };
+    });
+    const d = pts.length ? pts.map((p, k) => `${k === 0 ? "M" : "L"} ${p.x} ${p.y}`).join(" ") + " Z" : "";
+    return {
+      s,
+      si,
+      pts,
+      d,
+      color: colorOf(s, si),
+      label: resolveDataLabel(s.dataLabels, showDataLabels, s.dataKey, {
+        position: "top",
+        format: (v, k) => valueFormatter ? valueFormatter(v, k) : defaultFormatNumber(v)
+      })
+    };
+  });
+  const ringPath = (r) => {
+    if (gridType === "circle")
+      return `M ${cx - r} ${cy} a ${r} ${r} 0 1 0 ${2 * r} 0 a ${r} ${r} 0 1 0 ${-2 * r} 0 Z`;
+    return data.map((_, i) => {
+      const p = polarToCartesian(cx, cy, r, angleOf(i));
+      return `${i === 0 ? "M" : "L"} ${p.x} ${p.y}`;
+    }).join(" ") + " Z";
+  };
+  const angleLabels = (0, import_react35.useMemo)(
+    () => data.map((d, i) => {
+      var _a2;
+      return angleTickFormatter ? angleTickFormatter(d[angleKey], i) : String((_a2 = d[angleKey]) != null ? _a2 : "");
+    }),
+    [data, angleKey, angleTickFormatter]
+  );
+  const handleMove = (0, import_react35.useCallback)(
+    (e) => {
+      if (!showTooltip || data.length === 0)
+        return;
+      const box = e.currentTarget.getBoundingClientRect();
+      const sx = box.width > 0 ? w / box.width : 1;
+      const sy = box.height > 0 ? h2 / box.height : 1;
+      const px = (e.clientX - box.left) * sx - cx;
+      const py = (e.clientY - box.top) * sy - cy;
+      const deg = (Math.atan2(px, -py) * 180 / Math.PI - startAngle + 720) % 360;
+      const idx = Math.round(deg / (360 / n)) % n;
+      const row2 = data[idx];
+      const items = series2.map((s, i) => {
+        var _a2;
+        const v = num(row2, s.dataKey);
+        return { name: (_a2 = s.name) != null ? _a2 : s.dataKey, value: v, color: colorOf(s, i), displayValue: tooltipValue(valueFormatter, v, s.dataKey) };
+      });
+      setTooltip({
+        pointerX: e.clientX - box.left,
+        pointerY: e.clientY - box.top,
+        cw: box.width,
+        ch: box.height,
+        label: tooltipLabel(row2, idx, angleKey, labelFormatter),
+        items,
+        activeIndex: idx
+      });
+    },
+    // colorOf derives from series / colors
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [showTooltip, data, series2, colors, w, h2, cx, cy, startAngle, n, valueFormatter, labelFormatter, angleKey]
+  );
+  return /* @__PURE__ */ (0, import_jsx_runtime35.jsxs)(
+    "div",
+    {
+      ref: containerRef,
+      className,
+      style: {
+        width: typeof width === "string" ? width : w,
+        height: typeof height === "string" ? height : h2,
+        position: "relative",
+        ...style
+      },
+      children: [
+        /* @__PURE__ */ (0, import_jsx_runtime35.jsxs)(
+          "svg",
+          {
+            width: "100%",
+            height: "100%",
+            viewBox: `0 0 ${w} ${h2}`,
+            preserveAspectRatio: "xMidYMid meet",
+            role: ariaLabel ? "img" : void 0,
+            "aria-label": ariaLabel,
+            onMouseMove: handleMove,
+            onMouseLeave: () => setTooltip(null),
+            children: [
+              showGrid && /* @__PURE__ */ (0, import_jsx_runtime35.jsxs)("g", { className: "ds-chart-polar-grid", "data-grid-type": gridType, stroke: gridStroke, fill: "none", strokeOpacity: 0.8, children: [
+                rings.map((t) => /* @__PURE__ */ (0, import_jsx_runtime35.jsx)("path", { d: ringPath(rOf(t)) }, t)),
+                showSpokes && data.map((_, i) => {
+                  const p = polarToCartesian(cx, cy, R, angleOf(i));
+                  return /* @__PURE__ */ (0, import_jsx_runtime35.jsx)("line", { x1: cx, y1: cy, x2: p.x, y2: p.y }, i);
+                })
+              ] }),
+              polys.map(({ s, si, d, color }) => {
+                var _a2, _b2, _c2, _d2;
+                return /* @__PURE__ */ (0, import_jsx_runtime35.jsx)(
+                  "path",
+                  {
+                    "data-testid": "ds-chart-radar-series",
+                    d,
+                    fill: (_a2 = s.fill) != null ? _a2 : color,
+                    fillOpacity: (_b2 = s.fillOpacity) != null ? _b2 : fillOpacity,
+                    stroke: (_c2 = s.stroke) != null ? _c2 : color,
+                    strokeWidth: (_d2 = s.strokeWidth) != null ? _d2 : strokeWidth,
+                    strokeDasharray: s.strokeDasharray,
+                    strokeLinejoin: "round",
+                    pointerEvents: "none",
+                    "data-series-index": si
+                  },
+                  s.dataKey
+                );
+              }),
+              polys.map(
+                ({ s, pts, color }) => {
+                  var _a2;
+                  return ((_a2 = s.showDots) != null ? _a2 : showDots) ? /* @__PURE__ */ (0, import_jsx_runtime35.jsx)("g", { className: "ds-chart-radar-dots", pointerEvents: "none", children: pts.map((p) => {
+                    var _a3, _b2, _c2;
+                    return /* @__PURE__ */ (0, import_jsx_runtime35.jsx)(
+                      ChartSymbol,
+                      {
+                        shape: (_a3 = s.dotShape) != null ? _a3 : "circle",
+                        cx: p.x,
+                        cy: p.y,
+                        size: (tooltip == null ? void 0 : tooltip.activeIndex) === p.i ? ((_b2 = s.dotSize) != null ? _b2 : dotSize) + 2 : (_c2 = s.dotSize) != null ? _c2 : dotSize,
+                        fill: color,
+                        stroke: themeColors.tooltipBg,
+                        strokeWidth: 1
+                      },
+                      p.i
+                    );
+                  }) }, `dots-${s.dataKey}`) : null;
+                }
+              ),
+              polys.some((p) => p.label) && /* @__PURE__ */ (0, import_jsx_runtime35.jsx)("g", { className: "ds-chart-data-labels", opacity: progress, children: polys.map(
+                ({ s, pts, label }) => label ? pts.map((p) => {
+                  var _a2;
+                  const row2 = data[p.i];
+                  const v = num(row2, s.dataKey);
+                  return /* @__PURE__ */ (0, import_jsx_runtime35.jsx)(
+                    DataLabelText,
+                    {
+                      text: label.text(v, row2, p.i),
+                      placement: pointLabelPlacement(p.x, p.y, label.position, label.offset + ((_a2 = s.dotSize) != null ? _a2 : dotSize)),
+                      fontSize: label.fontSize,
+                      fontWeight: label.fontWeight,
+                      color: label.color(v, row2, p.i)
+                    },
+                    `l-${s.dataKey}-${p.i}`
+                  );
+                }) : null
+              ) }),
+              showAngleAxis && /* @__PURE__ */ (0, import_jsx_runtime35.jsx)("g", { className: "ds-chart-angle-axis", fill: themeColors.axisText, fontSize: 11, children: data.map((_, i) => {
+                const a = angleOf(i);
+                const p = polarToCartesian(cx, cy, R + 10, a);
+                const norm = (a % 360 + 360) % 360;
+                const anchor = norm > 5 && norm < 175 ? "start" : norm > 185 && norm < 355 ? "end" : "middle";
+                const baseline = norm < 5 || norm > 355 ? "auto" : norm > 175 && norm < 185 ? "hanging" : "middle";
+                return /* @__PURE__ */ (0, import_jsx_runtime35.jsx)("text", { x: p.x, y: p.y, textAnchor: anchor, dominantBaseline: baseline, children: angleLabels[i] }, i);
+              }) }),
+              showRadiusAxis && /* @__PURE__ */ (0, import_jsx_runtime35.jsx)("g", { className: "ds-chart-radius-axis", fill: themeColors.axisText, fontSize: 10, textAnchor: "start", children: radial.ticks.map((t) => {
+                const p = polarToCartesian(cx, cy, rOf(t), startAngle);
+                return /* @__PURE__ */ (0, import_jsx_runtime35.jsx)("text", { x: p.x + 4, y: p.y, dominantBaseline: "middle", children: tickFmt(t) }, t);
+              }) })
+            ]
+          }
+        ),
+        showTooltip && tooltip && /* @__PURE__ */ (0, import_jsx_runtime35.jsx)(
+          ChartTooltip,
+          {
+            theme,
+            open: true,
+            pointerX: tooltip.pointerX,
+            pointerY: tooltip.pointerY,
+            containerWidth: tooltip.cw,
+            containerHeight: tooltip.ch,
+            label: tooltip.label,
+            items: tooltip.items,
+            animation: tooltipAnimation,
+            followPointer: tooltipFollowPointer
+          }
+        ),
+        showLegend && /* @__PURE__ */ (0, import_jsx_runtime35.jsx)(
+          ChartLegend,
+          {
+            position: legendPosition,
+            textColor: themeColors.legendText,
+            items: series2.map((s, i) => {
+              var _a2, _b2;
+              return {
+                key: s.dataKey,
+                label: (_a2 = s.name) != null ? _a2 : s.dataKey,
+                color: colorOf(s, i),
+                shape: ((_b2 = s.fillOpacity) != null ? _b2 : fillOpacity) > 0 ? "square" : "line"
+              };
+            })
+          }
+        )
+      ]
+    }
+  );
+};
+var RadarChart = import_react35.default.memo(RadarChartComponent);
+RadarChart.displayName = "RadarChart";
+var RadarChart_default = RadarChart;
+
+// src/components/charts/WaterfallChart.tsx
+var import_react36 = __toESM(require("react"));
+var import_jsx_runtime36 = require("react/jsx-runtime");
+function toNumber3(v) {
+  if (typeof v === "number")
+    return Number.isFinite(v) ? v : null;
+  if (typeof v === "string" && v.trim() !== "") {
+    const n = Number(v);
+    return Number.isFinite(n) ? n : null;
+  }
+  return null;
+}
+function computeWaterfallSteps(data, { xAxisKey = "name", valueKey = "value", totalKey = "isTotal", subtotalKey = "isSubtotal" } = {}) {
+  let running = 0;
+  const steps = [];
+  data.forEach((datum, index) => {
+    var _a;
+    const label = String((_a = datum[xAxisKey]) != null ? _a : "");
+    const v = toNumber3(datum[valueKey]);
+    const isTotal = Boolean(datum[totalKey]);
+    const isSub = !isTotal && Boolean(datum[subtotalKey]);
+    if (isTotal || isSub) {
+      const value = v != null ? v : running;
+      running = value;
+      steps.push({ index, label, value, kind: isTotal ? "total" : "subtotal", start: 0, end: value, running, datum });
+      return;
+    }
+    if (v === null)
+      return;
+    const start = running;
+    running += v;
+    steps.push({ index, label, value: v, kind: v < 0 ? "decrease" : "increase", start, end: running, running, datum });
+  });
+  return steps;
+}
+var DEFAULT_KIND_COLORS = {
+  increase: "var(--color-state-success)",
+  decrease: "var(--color-state-error)",
+  total: "var(--button-primary-default-bg)",
+  subtotal: "var(--color-accent-lavender-40)"
+};
+var DEFAULT_KIND_LABELS = {
+  increase: "Increase",
+  decrease: "Decrease",
+  total: "Total",
+  subtotal: "Subtotal"
+};
+var WaterfallChartComponent = (props) => {
+  var _a, _b, _c, _d, _e;
+  const {
+    data,
+    xAxisKey = "name",
+    valueKey = "value",
+    totalKey = "isTotal",
+    subtotalKey = "isSubtotal",
+    orientation = "vertical",
+    increaseColor,
+    decreaseColor,
+    totalColor,
+    subtotalColor,
+    getBarColor,
+    colorKey = "color",
+    showConnectors = true,
+    connectorColor = "var(--color-border-strong)",
+    connectorDasharray,
+    connectorWidth = 1,
+    barSize = 40,
+    barCategoryGap = "20%",
+    radius = 2,
+    barStroke,
+    categoryAxisWidth = 80,
+    dataLabelFormatter,
+    dataLabelColor,
+    kindLabels,
+    showRunningTotal = true,
+    runningTotalLabel = "Running total",
+    tooltipFormatter,
+    showDataLabels,
+    showXAxis = true,
+    xAxisLabel,
+    yAxisLabel,
+    yDomain,
+    gridLines,
+    width = "100%",
+    height = 300,
+    margin,
+    showGrid = true,
+    gridColor,
+    showTooltip = true,
+    showLegend = true,
+    legendPosition = "bottom",
+    theme = "light",
+    tooltipFollowPointer = true,
+    tooltipAnimation = true,
+    chartAnimation = true,
+    ariaLabel,
+    className = "",
+    style = {},
+    xTickAngle = 0,
+    xTickInterval = 0,
+    yTickCount = 5,
+    xTickFormatter
+  } = props;
+  const horizontal = orientation === "horizontal";
+  const axes = resolveAxes({ ...props, tooltipFormatter: void 0 }, []);
+  const steps = (0, import_react36.useMemo)(
+    () => computeWaterfallSteps(data, { xAxisKey, valueKey, totalKey, subtotalKey }),
+    [data, xAxisKey, valueKey, totalKey, subtotalKey]
+  );
+  const animCfg = resolveChartAnimation(chartAnimation, "bar");
+  const animKey = (0, import_react36.useMemo)(
+    () => `${steps.length}-${steps.map((s) => `${s.kind}:${s.value}`).join(",")}-${horizontal}`,
+    [steps, horizontal]
+  );
+  const progress = useChartAnimationProgress(animCfg.enabled, animCfg.durationMs, animCfg.easing, animKey);
+  const themeColors = CHART_THEME_COLORS[theme];
+  const gridStroke = gridColor != null ? gridColor : themeColors.gridColor;
+  const containerRef = (0, import_react36.useRef)(null);
+  const [tooltip, setTooltip] = (0, import_react36.useState)(null);
+  const kindColor = {
+    increase: increaseColor != null ? increaseColor : DEFAULT_KIND_COLORS.increase,
+    decrease: decreaseColor != null ? decreaseColor : DEFAULT_KIND_COLORS.decrease,
+    total: totalColor != null ? totalColor : DEFAULT_KIND_COLORS.total,
+    subtotal: (_a = subtotalColor != null ? subtotalColor : totalColor) != null ? _a : DEFAULT_KIND_COLORS.subtotal
+  };
+  const kindLabel = (k) => {
+    var _a2;
+    return (_a2 = kindLabels == null ? void 0 : kindLabels[k]) != null ? _a2 : DEFAULT_KIND_LABELS[k];
+  };
+  const colorOf = (st, i) => {
+    const custom = getBarColor == null ? void 0 : getBarColor(st, i);
+    if (custom)
+      return custom;
+    const keyed = st.datum[colorKey];
+    if (typeof keyed === "string" && keyed)
+      return keyed;
+    return kindColor[st.kind];
+  };
+  const w = typeof width === "number" ? width : 400;
+  const h2 = typeof height === "number" ? height : 300;
+  const leftTitle = horizontal ? xAxisLabel : yAxisLabel;
+  const bottomTitle = horizontal ? yAxisLabel : xAxisLabel;
+  const m = {
+    top: (_b = margin == null ? void 0 : margin.top) != null ? _b : showDataLabels && !horizontal ? 20 : 10,
+    right: (_c = margin == null ? void 0 : margin.right) != null ? _c : showDataLabels && horizontal ? 48 : 20,
+    bottom: (_d = margin == null ? void 0 : margin.bottom) != null ? _d : 30 + (bottomTitle ? AXIS_TITLE_PAD : 0),
+    left: (_e = margin == null ? void 0 : margin.left) != null ? _e : (horizontal ? categoryAxisWidth : 40) + (leftTitle ? AXIS_TITLE_PAD : 0)
+  };
+  const innerW = w - m.left - m.right;
+  const innerH = h2 - m.top - m.bottom;
+  const n = Math.max(1, steps.length);
+  let lo = 0;
+  let hi = 0;
+  steps.forEach((st) => {
+    lo = Math.min(lo, st.start, st.end);
+    hi = Math.max(hi, st.start, st.end);
+  });
+  if (lo === hi)
+    hi = lo + 1;
+  const valueRange = horizontal ? [0, innerW] : [innerH, 0];
+  const axis = buildValueAxis([lo, hi], valueRange, axes.showYAxis, yTickCount, yDomain);
+  const bandLen = horizontal ? innerH : innerW;
+  const slot = bandLen / n;
+  const catGap = typeof barCategoryGap === "string" && barCategoryGap.endsWith("%") ? slot * (parseFloat(barCategoryGap) / 100) : typeof barCategoryGap === "number" ? barCategoryGap : 8;
+  const bw = Math.max(2, Math.min(barSize, slot - catGap));
+  const label = resolveDataLabel(void 0, showDataLabels, valueKey, {
+    position: horizontal ? "right" : "top",
+    format: (v, k) => axes.valueFormatter ? axes.valueFormatter(v, k) : defaultFormatNumber(v)
+  });
+  const bars = steps.map((st, i) => {
+    const growth = animCfg.barStagger ? barProgressForIndex(progress, i, n, true) : progress;
+    const a = axis.scale(st.start);
+    const b = axis.scale(st.start + (st.end - st.start) * growth);
+    const bandStart = (horizontal ? m.top : m.left) + i * slot + (slot - bw) / 2;
+    const rect = horizontal ? { x: m.left + Math.min(a, b), y: bandStart, w: Math.abs(b - a), h: bw } : { x: bandStart, y: m.top + Math.min(a, b), w: bw, h: Math.abs(b - a) };
+    return { st, i, rect, fill: colorOf(st, i) };
+  });
+  const centers = steps.map((_, i) => (horizontal ? m.top : m.left) + (i + 0.5) * slot);
+  const categoryLabels = (0, import_react36.useMemo)(
+    () => steps.map((st, i) => xTickFormatter ? xTickFormatter(st.datum[xAxisKey], i) : st.label),
+    [steps, xAxisKey, xTickFormatter]
+  );
+  const { valueFormatter, labelFormat } = axes;
+  const fmtStep = (0, import_react36.useCallback)(
+    (st) => tooltipFormatter ? tooltipFormatter(st) : valueFormatter ? valueFormatter(st.value, valueKey) : defaultFormatNumber(st.value),
+    [tooltipFormatter, valueFormatter, valueKey]
+  );
+  const handleMove = (0, import_react36.useCallback)(
+    (e, i) => {
+      var _a2;
+      if (!showTooltip || !containerRef.current)
+        return;
+      const box = containerRef.current.getBoundingClientRect();
+      const st = steps[i];
+      if (!st)
+        return;
+      const items = [
+        { name: (_a2 = kindLabels == null ? void 0 : kindLabels[st.kind]) != null ? _a2 : DEFAULT_KIND_LABELS[st.kind], value: st.value, color: colorOf(st, i), displayValue: fmtStep(st) }
+      ];
+      if (showRunningTotal && (st.kind === "increase" || st.kind === "decrease")) {
+        items.push({
+          name: runningTotalLabel,
+          value: st.running,
+          color: kindColor.total,
+          displayValue: valueFormatter ? valueFormatter(st.running, valueKey) : defaultFormatNumber(st.running)
+        });
+      }
+      setTooltip({
+        pointerX: e.clientX - box.left,
+        pointerY: e.clientY - box.top,
+        cw: box.width,
+        ch: box.height,
+        label: labelFormat ? labelFormat(st.datum[xAxisKey], st.datum, st.index) : st.label,
+        items
+      });
+    },
+    // colorOf / kindColor derive from the colour props listed here
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [showTooltip, steps, kindLabels, fmtStep, showRunningTotal, runningTotalLabel, valueFormatter, valueKey, labelFormat, xAxisKey, getBarColor, colorKey, increaseColor, decreaseColor, totalColor, subtotalColor]
+  );
+  const valueGrid = axes.showYAxis ? axis.ticks.map((t) => axis.scale(t)) : [0.25, 0.5, 0.75].map((t) => (horizontal ? innerW : innerH) * t);
+  const grid = gridFlags(gridLines, { horizontal: !horizontal, vertical: horizontal });
+  const showValueGrid = horizontal ? grid.vertical : grid.horizontal;
+  const showCategoryGrid = horizontal ? grid.horizontal : grid.vertical;
+  const tickIdx = horizontal ? steps.map((_, i) => i) : xTickIndices(categoryLabels, xTickInterval, slot, xTickAngle);
+  const plotBox = { left: m.left, top: m.top, width: innerW, height: innerH };
+  const kindsPresent = new Set(steps.map((s) => s.kind));
+  const legendKinds = ["increase", "decrease", "total", ...kindsPresent.has("subtotal") ? ["subtotal"] : []];
+  return /* @__PURE__ */ (0, import_jsx_runtime36.jsxs)(
+    "div",
+    {
+      ref: containerRef,
+      className,
+      style: {
+        width: typeof width === "string" ? width : w,
+        height: typeof height === "string" ? height : h2,
+        position: "relative",
+        ...style
+      },
+      children: [
+        /* @__PURE__ */ (0, import_jsx_runtime36.jsxs)(
+          "svg",
+          {
+            width: "100%",
+            height: "100%",
+            viewBox: `0 0 ${w} ${h2}`,
+            preserveAspectRatio: "xMidYMid meet",
+            role: ariaLabel ? "img" : void 0,
+            "aria-label": ariaLabel,
+            onMouseLeave: () => setTooltip(null),
+            children: [
+              showGrid && /* @__PURE__ */ (0, import_jsx_runtime36.jsxs)("g", { stroke: gridStroke, strokeDasharray: "3 3", strokeOpacity: 0.6, children: [
+                showValueGrid && valueGrid.map(
+                  (g) => horizontal ? /* @__PURE__ */ (0, import_jsx_runtime36.jsx)("line", { x1: m.left + g, y1: m.top, x2: m.left + g, y2: m.top + innerH }, g) : /* @__PURE__ */ (0, import_jsx_runtime36.jsx)("line", { x1: m.left, y1: m.top + g, x2: m.left + innerW, y2: m.top + g }, g)
+                ),
+                showCategoryGrid && centers.map(
+                  (c, i) => horizontal ? /* @__PURE__ */ (0, import_jsx_runtime36.jsx)("line", { x1: m.left, y1: c, x2: m.left + innerW, y2: c }, `c${i}`) : /* @__PURE__ */ (0, import_jsx_runtime36.jsx)("line", { x1: c, y1: m.top, x2: c, y2: m.top + innerH }, `c${i}`)
+                )
+              ] }),
+              showTooltip && /* @__PURE__ */ (0, import_jsx_runtime36.jsx)("g", { className: "ds-chart-waterfall-bands", fill: "transparent", children: steps.map(
+                (_, i) => horizontal ? /* @__PURE__ */ (0, import_jsx_runtime36.jsx)("rect", { x: m.left, y: m.top + i * slot, width: innerW, height: slot, onMouseMove: (e) => handleMove(e, i) }, i) : /* @__PURE__ */ (0, import_jsx_runtime36.jsx)("rect", { x: m.left + i * slot, y: m.top, width: slot, height: innerH, onMouseMove: (e) => handleMove(e, i) }, i)
+              ) }),
+              bars.map(({ st, i, rect, fill }) => /* @__PURE__ */ (0, import_jsx_runtime36.jsx)(
+                "rect",
+                {
+                  "data-testid": "ds-chart-waterfall-bar",
+                  "data-kind": st.kind,
+                  x: rect.x,
+                  y: rect.y,
+                  width: Math.max(0, rect.w),
+                  height: Math.max(0, rect.h),
+                  rx: radius,
+                  ry: radius,
+                  fill,
+                  stroke: barStroke,
+                  onMouseMove: (e) => handleMove(e, i)
+                },
+                i
+              )),
+              showConnectors && steps.length > 1 && /* @__PURE__ */ (0, import_jsx_runtime36.jsx)(
+                "g",
+                {
+                  className: "ds-chart-waterfall-connectors",
+                  stroke: connectorColor,
+                  strokeWidth: connectorWidth,
+                  strokeDasharray: connectorDasharray,
+                  opacity: progress,
+                  pointerEvents: "none",
+                  children: bars.slice(0, -1).map(({ st, rect }, k) => {
+                    const next = bars[k + 1].rect;
+                    const level = axis.scale(st.running);
+                    return horizontal ? /* @__PURE__ */ (0, import_jsx_runtime36.jsx)("line", { "data-testid": "ds-chart-waterfall-connector", x1: m.left + level, y1: rect.y + rect.h, x2: m.left + level, y2: next.y }, k) : /* @__PURE__ */ (0, import_jsx_runtime36.jsx)("line", { "data-testid": "ds-chart-waterfall-connector", x1: rect.x + rect.w, y1: m.top + level, x2: next.x, y2: m.top + level }, k);
+                  })
+                }
+              ),
+              label && /* @__PURE__ */ (0, import_jsx_runtime36.jsx)("g", { className: "ds-chart-data-labels", opacity: Math.min(1, progress * 1.5), children: bars.map(({ st, i, rect }) => {
+                var _a2;
+                const datum = st.datum;
+                const text = dataLabelFormatter ? dataLabelFormatter(st) : label.text(st.value, datum, st.index);
+                return /* @__PURE__ */ (0, import_jsx_runtime36.jsx)(
+                  DataLabelText,
+                  {
+                    text,
+                    placement: barLabelPlacement(rect, label.position, label.offset, horizontal, st.end < st.start),
+                    fontSize: label.fontSize,
+                    fontWeight: label.fontWeight,
+                    color: (_a2 = dataLabelColor == null ? void 0 : dataLabelColor(st)) != null ? _a2 : label.color(st.value, datum, st.index)
+                  },
+                  `l-${i}`
+                );
+              }) }),
+              horizontal ? /* @__PURE__ */ (0, import_jsx_runtime36.jsxs)(import_jsx_runtime36.Fragment, { children: [
+                showXAxis && /* @__PURE__ */ (0, import_jsx_runtime36.jsx)("g", { className: "ds-chart-category-axis", fill: themeColors.axisText, fontSize: 11, textAnchor: "end", children: steps.map((_, i) => /* @__PURE__ */ (0, import_jsx_runtime36.jsx)("text", { x: m.left - 6, y: centers[i], dominantBaseline: "middle", children: categoryLabels[i] }, i)) }),
+                axes.showYAxis && /* @__PURE__ */ (0, import_jsx_runtime36.jsx)("g", { className: "ds-chart-value-axis", fill: themeColors.axisText, fontSize: 11, textAnchor: "middle", children: axis.ticks.map((t) => /* @__PURE__ */ (0, import_jsx_runtime36.jsx)("text", { x: m.left + axis.scale(t), y: m.top + innerH + 16, children: axes.leftTickFormat(t) }, t)) })
+              ] }) : /* @__PURE__ */ (0, import_jsx_runtime36.jsxs)(import_jsx_runtime36.Fragment, { children: [
+                axes.showYAxis && /* @__PURE__ */ (0, import_jsx_runtime36.jsx)(
+                  YAxisLabels,
+                  {
+                    ticks: axis.ticks,
+                    scale: (v) => m.top + axis.scale(v),
+                    x: m.left,
+                    side: "left",
+                    format: axes.leftTickFormat,
+                    color: themeColors.axisText
+                  }
+                ),
+                showXAxis && /* @__PURE__ */ (0, import_jsx_runtime36.jsx)(
+                  XAxisLabels,
+                  {
+                    positions: centers,
+                    labels: categoryLabels,
+                    indices: tickIdx,
+                    y: m.top + innerH + 16,
+                    angle: xTickAngle,
+                    color: themeColors.axisText
+                  }
+                )
+              ] }),
+              /* @__PURE__ */ (0, import_jsx_runtime36.jsx)(AxisTitle, { text: bottomTitle, side: "bottom", plot: plotBox, width: w, height: h2, color: themeColors.axisText }),
+              /* @__PURE__ */ (0, import_jsx_runtime36.jsx)(AxisTitle, { text: leftTitle, side: "left", plot: plotBox, width: w, height: h2, color: themeColors.axisText })
+            ]
+          }
+        ),
+        showTooltip && tooltip && /* @__PURE__ */ (0, import_jsx_runtime36.jsx)(
+          ChartTooltip,
+          {
+            theme,
+            open: true,
+            pointerX: tooltip.pointerX,
+            pointerY: tooltip.pointerY,
+            containerWidth: tooltip.cw,
+            containerHeight: tooltip.ch,
+            label: tooltip.label,
+            items: tooltip.items,
+            animation: tooltipAnimation,
+            followPointer: tooltipFollowPointer
+          }
+        ),
+        showLegend && /* @__PURE__ */ (0, import_jsx_runtime36.jsx)(
+          ChartLegend,
+          {
+            position: legendPosition,
+            textColor: themeColors.legendText,
+            items: legendKinds.map((k) => ({ key: k, label: kindLabel(k), color: kindColor[k], shape: "square" }))
+          }
+        )
+      ]
+    }
+  );
+};
+var WaterfallChart = import_react36.default.memo(WaterfallChartComponent);
+WaterfallChart.displayName = "WaterfallChart";
+var WaterfallChart_default = WaterfallChart;
+
+// src/components/charts/ScatterChart.tsx
+var import_react37 = __toESM(require("react"));
+var import_jsx_runtime37 = require("react/jsx-runtime");
+var ScatterChartComponent = ({
+  series: series2,
+  colors = CHART_COLORS,
+  bubble = false,
+  sizeRange = [8, 40],
+  sizeDomain,
+  shape = "circle",
+  markerSize = 10,
+  markerStroke,
+  fillOpacity,
+  getPointColor,
+  xDomain,
+  yDomain,
+  xTickCount = 5,
+  yTickCount = 5,
+  xTickFormatter,
+  yTickFormatter,
+  showXAxis = true,
+  showYAxis = true,
+  xAxisLabel,
+  yAxisLabel,
+  xName,
+  yName,
+  sizeName = "Size",
+  tooltipLabelFormatter,
+  tooltipValueFormatter,
+  gridLines = "both",
+  showDataLabels,
+  width = "100%",
+  height = 300,
+  margin,
+  showGrid = true,
+  gridColor,
+  showTooltip = true,
+  showLegend = true,
+  legendPosition = "bottom",
+  theme = "light",
+  tooltipFollowPointer = true,
+  tooltipAnimation = true,
+  chartAnimation = true,
+  ariaLabel,
+  className = "",
+  style = {}
+}) => {
+  var _a, _b, _c, _d;
+  const animCfg = resolveChartAnimation(chartAnimation, "pie");
+  const animKey = (0, import_react37.useMemo)(() => series2.map((s) => {
+    var _a2;
+    return `${(_a2 = s.key) != null ? _a2 : s.name}:${s.data.length}`;
+  }).join(","), [series2]);
+  const progress = useChartAnimationProgress(animCfg.enabled, animCfg.durationMs, animCfg.easing, animKey);
+  const themeColors = CHART_THEME_COLORS[theme];
+  const gridStroke = gridColor != null ? gridColor : themeColors.gridColor;
+  const containerRef = (0, import_react37.useRef)(null);
+  const [active, setActive] = (0, import_react37.useState)(null);
+  const [tooltip, setTooltip] = (0, import_react37.useState)(null);
+  const w = typeof width === "number" ? width : 400;
+  const h2 = typeof height === "number" ? height : 300;
+  const m = {
+    top: (_a = margin == null ? void 0 : margin.top) != null ? _a : 10,
+    right: (_b = margin == null ? void 0 : margin.right) != null ? _b : 20,
+    bottom: (_c = margin == null ? void 0 : margin.bottom) != null ? _c : 30 + (xAxisLabel ? AXIS_TITLE_PAD : 0),
+    left: (_d = margin == null ? void 0 : margin.left) != null ? _d : 48 + (yAxisLabel ? AXIS_TITLE_PAD : 0)
+  };
+  const innerW = w - m.left - m.right;
+  const innerH = h2 - m.top - m.bottom;
+  const all = series2.flatMap((s) => s.data).filter((p) => Number.isFinite(p.x) && Number.isFinite(p.y));
+  const ext = (vals) => {
+    if (vals.length === 0)
+      return [0, 1];
+    let lo = Math.min(...vals);
+    let hi = Math.max(...vals);
+    if (lo === hi) {
+      lo -= 1;
+      hi += 1;
+    }
+    return [lo, hi];
+  };
+  const xAxis = buildValueAxis(ext(all.map((p) => p.x)), [0, innerW], true, xTickCount, xDomain);
+  const yAxis = buildValueAxis(ext(all.map((p) => p.y)), [innerH, 0], true, yTickCount, yDomain);
+  const sizes = all.map((p) => p.size).filter((v) => typeof v === "number" && Number.isFinite(v));
+  const [z0, z1] = sizeDomain != null ? sizeDomain : sizes.length ? [Math.min(...sizes), Math.max(...sizes)] : [0, 1];
+  const [d0, d1] = sizeRange;
+  const bubbleDiameter = (z2) => {
+    if (typeof z2 !== "number" || !Number.isFinite(z2))
+      return (d0 + d1) / 2;
+    const t = z1 === z0 ? 0.5 : Math.min(1, Math.max(0, (z2 - z0) / (z1 - z0)));
+    const a0 = d0 * d0;
+    const a1 = d1 * d1;
+    return Math.sqrt(a0 + (a1 - a0) * t);
+  };
+  const xFmt = xTickFormatter != null ? xTickFormatter : defaultFormatNumber;
+  const yFmt = yTickFormatter != null ? yTickFormatter : defaultFormatNumber;
+  const valueText = (v, field, p) => tooltipValueFormatter ? tooltipValueFormatter(v, field, p) : field === "x" ? xFmt(v) : field === "y" ? yFmt(v) : defaultFormatNumber(v);
+  const seriesColor = (s, si) => {
+    var _a2;
+    return (_a2 = s.color) != null ? _a2 : colors[si % colors.length];
+  };
+  const markers = series2.flatMap(
+    (s, si) => s.data.map((p, i) => ({ p, i })).filter(({ p }) => Number.isFinite(p.x) && Number.isFinite(p.y)).map(({ p, i }) => {
+      var _a2, _b2, _c2, _d2, _e;
+      const diameter = bubble ? bubbleDiameter(p.size) : (_a2 = s.markerSize) != null ? _a2 : markerSize;
+      return {
+        id: `${si}-${i}`,
+        s,
+        si,
+        p,
+        i,
+        x: m.left + xAxis.scale(p.x),
+        y: m.top + yAxis.scale(p.y),
+        r: diameter / 2 * progress,
+        shape: (_c2 = (_b2 = p.shape) != null ? _b2 : s.shape) != null ? _c2 : shape,
+        fill: (_e = (_d2 = getPointColor == null ? void 0 : getPointColor(p, i, si)) != null ? _d2 : p.color) != null ? _e : seriesColor(s, si)
+      };
+    })
+  );
+  const drawOrder = bubble ? [...markers].sort((a, b) => b.r - a.r) : markers;
+  const showTip = (0, import_react37.useCallback)(
+    (e, mk) => {
+      var _a2, _b2, _c2, _d2;
+      setActive(mk.id);
+      if (!showTooltip || !containerRef.current)
+        return;
+      const box = containerRef.current.getBoundingClientRect();
+      const { p, s } = mk;
+      const items = [
+        { name: (_a2 = xName != null ? xName : xAxisLabel) != null ? _a2 : "X", value: p.x, color: mk.fill, displayValue: valueText(p.x, "x", p) },
+        { name: (_b2 = yName != null ? yName : yAxisLabel) != null ? _b2 : "Y", value: p.y, color: mk.fill, displayValue: valueText(p.y, "y", p) }
+      ];
+      if (bubble && typeof p.size === "number") {
+        items.push({ name: sizeName, value: p.size, color: mk.fill, displayValue: valueText(p.size, "size", p) });
+      }
+      setTooltip({
+        pointerX: e.clientX - box.left,
+        pointerY: e.clientY - box.top,
+        cw: box.width,
+        ch: box.height,
+        label: tooltipLabelFormatter ? tooltipLabelFormatter(p, s) : (_d2 = (_c2 = p.name) != null ? _c2 : s.name) != null ? _d2 : "",
+        items
+      });
+    },
+    // valueText derives from the formatter props listed here
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [showTooltip, xName, yName, xAxisLabel, yAxisLabel, bubble, sizeName, tooltipLabelFormatter, tooltipValueFormatter, xTickFormatter, yTickFormatter]
+  );
+  const grid = gridFlags(gridLines, { horizontal: true, vertical: true });
+  const plotBox = { left: m.left, top: m.top, width: innerW, height: innerH };
+  const labelCfgs = series2.map(
+    (s) => resolveDataLabel(s.dataLabels, showDataLabels, "y", { position: "top", format: (v) => yFmt(v) })
+  );
+  return /* @__PURE__ */ (0, import_jsx_runtime37.jsxs)(
+    "div",
+    {
+      ref: containerRef,
+      className,
+      style: {
+        width: typeof width === "string" ? width : w,
+        height: typeof height === "string" ? height : h2,
+        position: "relative",
+        ...style
+      },
+      children: [
+        /* @__PURE__ */ (0, import_jsx_runtime37.jsxs)(
+          "svg",
+          {
+            width: "100%",
+            height: "100%",
+            viewBox: `0 0 ${w} ${h2}`,
+            preserveAspectRatio: "xMidYMid meet",
+            role: ariaLabel ? "img" : void 0,
+            "aria-label": ariaLabel,
+            onMouseLeave: () => {
+              setTooltip(null);
+              setActive(null);
+            },
+            children: [
+              showGrid && /* @__PURE__ */ (0, import_jsx_runtime37.jsxs)("g", { stroke: gridStroke, strokeDasharray: "3 3", strokeOpacity: 0.6, children: [
+                grid.horizontal && yAxis.ticks.map((t) => /* @__PURE__ */ (0, import_jsx_runtime37.jsx)("line", { x1: m.left, y1: m.top + yAxis.scale(t), x2: m.left + innerW, y2: m.top + yAxis.scale(t) }, `h${t}`)),
+                grid.vertical && xAxis.ticks.map((t) => /* @__PURE__ */ (0, import_jsx_runtime37.jsx)("line", { x1: m.left + xAxis.scale(t), y1: m.top, x2: m.left + xAxis.scale(t), y2: m.top + innerH }, `v${t}`))
+              ] }),
+              /* @__PURE__ */ (0, import_jsx_runtime37.jsx)("g", { className: "ds-chart-scatter-markers", children: drawOrder.map((mk) => {
+                var _a2, _b2, _c2, _d2, _e, _f;
+                return /* @__PURE__ */ (0, import_jsx_runtime37.jsx)(
+                  ChartSymbol,
+                  {
+                    "data-testid": "ds-chart-scatter-point",
+                    "data-size": (mk.r * 2).toFixed(2),
+                    shape: mk.shape,
+                    cx: mk.x,
+                    cy: mk.y,
+                    size: active === mk.id ? mk.r + 2 : mk.r,
+                    fill: mk.fill,
+                    fillOpacity: (_b2 = (_a2 = mk.s.fillOpacity) != null ? _a2 : fillOpacity) != null ? _b2 : bubble ? 0.6 : 0.85,
+                    stroke: (_d2 = (_c2 = mk.s.stroke) != null ? _c2 : markerStroke) != null ? _d2 : active === mk.id ? themeColors.tooltipText : void 0,
+                    strokeWidth: 1,
+                    style: { cursor: "pointer" },
+                    onMouseEnter: (e) => showTip(e, mk),
+                    onMouseMove: (e) => showTip(e, mk),
+                    children: !showTooltip && /* @__PURE__ */ (0, import_jsx_runtime37.jsx)("title", { children: `${(_f = (_e = mk.p.name) != null ? _e : mk.s.name) != null ? _f : ""} (${xFmt(mk.p.x)}, ${yFmt(mk.p.y)})` })
+                  },
+                  mk.id
+                );
+              }) }),
+              labelCfgs.some(Boolean) && /* @__PURE__ */ (0, import_jsx_runtime37.jsx)("g", { className: "ds-chart-data-labels", opacity: progress, children: markers.map((mk) => {
+                var _a2;
+                const cfg = labelCfgs[mk.si];
+                if (!cfg)
+                  return null;
+                const datum = mk.p;
+                const text = typeof showDataLabels === "object" && showDataLabels.formatter ? cfg.text(mk.p.y, datum, mk.i) : typeof mk.s.dataLabels === "object" && mk.s.dataLabels.formatter ? cfg.text(mk.p.y, datum, mk.i) : (_a2 = mk.p.name) != null ? _a2 : cfg.text(mk.p.y, datum, mk.i);
+                return /* @__PURE__ */ (0, import_jsx_runtime37.jsx)(
+                  DataLabelText,
+                  {
+                    text,
+                    placement: pointLabelPlacement(mk.x, mk.y, cfg.position, cfg.offset + mk.r),
+                    fontSize: cfg.fontSize,
+                    fontWeight: cfg.fontWeight,
+                    color: cfg.color(mk.p.y, datum, mk.i)
+                  },
+                  `l-${mk.id}`
+                );
+              }) }),
+              showYAxis && /* @__PURE__ */ (0, import_jsx_runtime37.jsx)(YAxisLabels, { ticks: yAxis.ticks, scale: (v) => m.top + yAxis.scale(v), x: m.left, side: "left", format: yFmt, color: themeColors.axisText }),
+              showXAxis && /* @__PURE__ */ (0, import_jsx_runtime37.jsx)("g", { className: "ds-chart-x-axis", fill: themeColors.axisText, fontSize: 11, textAnchor: "middle", children: xAxis.ticks.map((t) => /* @__PURE__ */ (0, import_jsx_runtime37.jsx)("text", { x: m.left + xAxis.scale(t), y: m.top + innerH + 16, children: xFmt(t) }, t)) }),
+              /* @__PURE__ */ (0, import_jsx_runtime37.jsx)(AxisTitle, { text: xAxisLabel, side: "bottom", plot: plotBox, width: w, height: h2, color: themeColors.axisText }),
+              /* @__PURE__ */ (0, import_jsx_runtime37.jsx)(AxisTitle, { text: yAxisLabel, side: "left", plot: plotBox, width: w, height: h2, color: themeColors.axisText })
+            ]
+          }
+        ),
+        showTooltip && tooltip && /* @__PURE__ */ (0, import_jsx_runtime37.jsx)(
+          ChartTooltip,
+          {
+            theme,
+            open: true,
+            pointerX: tooltip.pointerX,
+            pointerY: tooltip.pointerY,
+            containerWidth: tooltip.cw,
+            containerHeight: tooltip.ch,
+            label: tooltip.label,
+            items: tooltip.items,
+            animation: tooltipAnimation,
+            followPointer: tooltipFollowPointer
+          }
+        ),
+        showLegend && /* @__PURE__ */ (0, import_jsx_runtime37.jsx)(
+          ChartLegend,
+          {
+            position: legendPosition,
+            textColor: themeColors.legendText,
+            items: series2.map((s, si) => {
+              var _a2, _b2, _c2;
+              return {
+                key: (_a2 = s.key) != null ? _a2 : `${si}`,
+                label: (_b2 = s.name) != null ? _b2 : `Series ${si + 1}`,
+                color: seriesColor(s, si),
+                shape: "square",
+                marker: (_c2 = s.shape) != null ? _c2 : shape
+              };
+            })
+          }
+        )
+      ]
+    }
+  );
+};
+var ScatterChart = import_react37.default.memo(ScatterChartComponent);
+ScatterChart.displayName = "ScatterChart";
+var ScatterChart_default = ScatterChart;
+
+// src/openui/components.tsx
+var import_jsx_runtime38 = require("react/jsx-runtime");
 var tone = import_v4.z.enum(["neutral", "primary", "success", "warning", "danger", "info"]);
 var cell = import_v4.z.union([import_v4.z.string(), import_v4.z.number(), import_v4.z.null()]);
 var row = import_v4.z.record(import_v4.z.string(), cell);
 var series = import_v4.z.array(import_v4.z.object({ dataKey: import_v4.z.string(), name: import_v4.z.string().optional() }));
+var numeric = import_v4.z.union([import_v4.z.number(), import_v4.z.string()]);
 var StatCard3 = (0, import_react_lang.defineComponent)({
   name: "StatCard",
   description: "One KPI figure: label, formatted value, optional change vs a prior period.",
@@ -8776,7 +10109,7 @@ var StatCard3 = (0, import_react_lang.defineComponent)({
     changeLabel: import_v4.z.string().optional(),
     description: import_v4.z.string().optional()
   }),
-  component: ({ props }) => /* @__PURE__ */ (0, import_jsx_runtime34.jsx)(
+  component: ({ props }) => /* @__PURE__ */ (0, import_jsx_runtime38.jsx)(
     StatCard_default,
     {
       label: props.label,
@@ -8801,7 +10134,7 @@ var DataTable2 = (0, import_react_lang.defineComponent)({
     var _a, _b;
     const data = ((_a = props.rows) != null ? _a : []).map((r, i) => ({ ...r, __rowKey: String(i) }));
     const columns = ((_b = props.columns) != null ? _b : []).map((c) => ({ ...c, sortable: true }));
-    return /* @__PURE__ */ (0, import_jsx_runtime34.jsx)(DataTable_default, { caption: props.caption, columns, data, rowKey: "__rowKey" });
+    return /* @__PURE__ */ (0, import_jsx_runtime38.jsx)(DataTable_default, { caption: props.caption, columns, data, rowKey: "__rowKey" });
   }
 });
 var BarChart = (0, import_react_lang.defineComponent)({
@@ -8815,7 +10148,7 @@ var BarChart = (0, import_react_lang.defineComponent)({
   }),
   component: ({ props }) => {
     var _a, _b, _c;
-    return /* @__PURE__ */ (0, import_jsx_runtime34.jsx)(
+    return /* @__PURE__ */ (0, import_jsx_runtime38.jsx)(
       BarChart_default,
       {
         data: toChartData(props.data),
@@ -8834,7 +10167,7 @@ var LineChart = (0, import_react_lang.defineComponent)({
   props: import_v4.z.object({ data: import_v4.z.array(row), xKey: import_v4.z.string(), series }),
   component: ({ props }) => {
     var _a, _b, _c;
-    return /* @__PURE__ */ (0, import_jsx_runtime34.jsx)(
+    return /* @__PURE__ */ (0, import_jsx_runtime38.jsx)(
       LineChart_default,
       {
         data: toChartData(props.data),
@@ -8852,7 +10185,134 @@ var PieChart = (0, import_react_lang.defineComponent)({
   props: import_v4.z.object({ data: import_v4.z.array(import_v4.z.object({ name: import_v4.z.string(), value: import_v4.z.number() })), donut: import_v4.z.boolean().optional() }),
   component: ({ props }) => {
     var _a;
-    return /* @__PURE__ */ (0, import_jsx_runtime34.jsx)(PieChart_default, { data: (_a = props.data) != null ? _a : [], innerRadius: props.donut ? "55%" : 0, height: 280, showLegend: true });
+    return (
+      // minSize below the library default (280) + legend underneath: fits a half-width card or a phone.
+      /* @__PURE__ */ (0, import_jsx_runtime38.jsx)(
+        PieChart_default,
+        {
+          data: (_a = props.data) != null ? _a : [],
+          innerRadius: props.donut ? "55%" : 0,
+          height: 280,
+          minSize: PIE_MIN_SIZE,
+          legendPosition: "bottom",
+          showLegend: true
+        }
+      )
+    );
+  }
+});
+var AreaChart = (0, import_react_lang.defineComponent)({
+  name: "AreaChart",
+  description: "Volume or cumulative trend over time. data: one object per period; xKey names the period field; stacked adds series up.",
+  props: import_v4.z.object({
+    data: import_v4.z.array(row),
+    xKey: import_v4.z.string(),
+    series,
+    stacked: import_v4.z.boolean().optional(),
+    label: import_v4.z.string().optional()
+  }),
+  component: ({ props }) => {
+    var _a, _b, _c, _d;
+    return /* @__PURE__ */ (0, import_jsx_runtime38.jsx)(
+      AreaChart_default,
+      {
+        data: toChartData(props.data),
+        xAxisKey: props.xKey,
+        series: (_a = props.series) != null ? _a : [],
+        stacked: (_b = props.stacked) != null ? _b : false,
+        height: 280,
+        showLegend: ((_d = (_c = props.series) == null ? void 0 : _c.length) != null ? _d : 0) > 1,
+        ariaLabel: props.label
+      }
+    );
+  }
+});
+var RadarChart2 = (0, import_react_lang.defineComponent)({
+  name: "RadarChart",
+  description: "Compare a few series across several dimensions (3-8 spokes). data: one object per dimension; angleKey names the dimension field.",
+  props: import_v4.z.object({
+    data: import_v4.z.array(row),
+    angleKey: import_v4.z.string(),
+    series,
+    label: import_v4.z.string().optional()
+  }),
+  component: ({ props }) => {
+    var _a, _b, _c;
+    return /* @__PURE__ */ (0, import_jsx_runtime38.jsx)(
+      RadarChart_default,
+      {
+        data: toChartData(props.data),
+        angleKey: props.angleKey,
+        series: (_a = props.series) != null ? _a : [],
+        height: 280,
+        showLegend: ((_c = (_b = props.series) == null ? void 0 : _b.length) != null ? _c : 0) > 1,
+        ariaLabel: props.label
+      }
+    );
+  }
+});
+var WaterfallChart2 = (0, import_react_lang.defineComponent)({
+  name: "WaterfallChart",
+  description: "A bridge from an opening to a closing figure: signed changes step by step. data: name + value (+/-); isTotal marks a total bar.",
+  props: import_v4.z.object({
+    data: import_v4.z.array(import_v4.z.object({ name: import_v4.z.string(), value: numeric, isTotal: import_v4.z.boolean().optional() })),
+    label: import_v4.z.string().optional()
+  }),
+  component: ({ props }) => {
+    var _a;
+    return /* @__PURE__ */ (0, import_jsx_runtime38.jsx)(
+      WaterfallChart_default,
+      {
+        data: ((_a = props.data) != null ? _a : []).map((d) => ({ name: d.name, value: toNumber4(d.value), isTotal: d.isTotal })),
+        height: 280,
+        ariaLabel: props.label
+      }
+    );
+  }
+});
+var ScatterChart2 = (0, import_react_lang.defineComponent)({
+  name: "ScatterChart",
+  description: "Correlation between two numeric measures. series: name + points {x, y, size?, name?}; size turns it into a bubble chart.",
+  props: import_v4.z.object({
+    series: import_v4.z.array(
+      import_v4.z.object({
+        name: import_v4.z.string(),
+        data: import_v4.z.array(import_v4.z.object({ x: numeric, y: numeric, size: numeric.optional(), name: import_v4.z.string().optional() }))
+      })
+    ),
+    xName: import_v4.z.string().optional(),
+    yName: import_v4.z.string().optional(),
+    label: import_v4.z.string().optional()
+  }),
+  component: ({ props }) => {
+    var _a;
+    const seriesData = ((_a = props.series) != null ? _a : []).map((s) => {
+      var _a2;
+      return {
+        name: s.name,
+        data: ((_a2 = s.data) != null ? _a2 : []).map((p) => ({
+          x: toNumber4(p.x),
+          y: toNumber4(p.y),
+          size: p.size == null ? void 0 : toNumber4(p.size),
+          name: p.name
+        })).filter((p) => Number.isFinite(p.x) && Number.isFinite(p.y))
+      };
+    });
+    const bubble = seriesData.some((s) => s.data.some((p) => p.size != null && Number.isFinite(p.size)));
+    return /* @__PURE__ */ (0, import_jsx_runtime38.jsx)(
+      ScatterChart_default,
+      {
+        series: seriesData,
+        bubble,
+        xName: props.xName,
+        yName: props.yName,
+        xAxisLabel: props.xName,
+        yAxisLabel: props.yName,
+        height: 280,
+        showLegend: seriesData.length > 1,
+        ariaLabel: props.label
+      }
+    );
   }
 });
 var Alert3 = (0, import_react_lang.defineComponent)({
@@ -8863,13 +10323,16 @@ var Alert3 = (0, import_react_lang.defineComponent)({
     message: import_v4.z.string(),
     title: import_v4.z.string().optional()
   }),
-  component: ({ props }) => /* @__PURE__ */ (0, import_jsx_runtime34.jsx)(Alert_default, { variant: props.variant, title: props.title, children: props.message })
+  component: ({ props }) => /* @__PURE__ */ (0, import_jsx_runtime38.jsx)(Alert_default, { variant: props.variant, title: props.title, children: props.message })
 });
 var Badge3 = (0, import_react_lang.defineComponent)({
   name: "Badge",
   description: "A small status label, e.g. Open / Locked / Approved.",
   props: import_v4.z.object({ text: import_v4.z.string(), variant: tone.optional() }),
-  component: ({ props }) => /* @__PURE__ */ (0, import_jsx_runtime34.jsx)(Badge_default, { variant: props.variant, children: props.text })
+  component: ({ props }) => (
+    // Stack/Card are flex columns: keep the badge its own width instead of stretching.
+    /* @__PURE__ */ (0, import_jsx_runtime38.jsx)("span", { style: { alignSelf: "flex-start", display: "inline-flex" }, children: /* @__PURE__ */ (0, import_jsx_runtime38.jsx)(Badge_default, { variant: props.variant, children: props.text }) })
+  )
 });
 var ActionButton = (0, import_react_lang.defineComponent)({
   name: "ActionButton",
@@ -8882,25 +10345,40 @@ var ActionButton = (0, import_react_lang.defineComponent)({
   component: function ActionButtonRenderer({ props }) {
     var _a;
     const trigger = (0, import_react_lang.useTriggerAction)();
-    return /* @__PURE__ */ (0, import_jsx_runtime34.jsx)(Button_default, { type: "button", size: "sm", variant: (_a = props.variant) != null ? _a : "outlineSecondary", onClick: () => trigger(props.message), children: props.label });
+    return /* @__PURE__ */ (0, import_jsx_runtime38.jsx)(Button_default, { type: "button", size: "sm", variant: (_a = props.variant) != null ? _a : "outlineSecondary", onClick: () => trigger(props.message), children: props.label });
   }
 });
-var leaves = [StatCard3, DataTable2, BarChart, LineChart, PieChart, Alert3, Badge3, ActionButton];
+var leaves = [
+  StatCard3,
+  DataTable2,
+  BarChart,
+  LineChart,
+  PieChart,
+  AreaChart,
+  RadarChart2,
+  WaterfallChart2,
+  ScatterChart2,
+  Alert3,
+  Badge3,
+  ActionButton
+];
 var leafRef = import_v4.z.union(leaves.map((c) => c.ref));
 var Card3 = (0, import_react_lang.defineComponent)({
   name: "Card",
   description: "A titled panel grouping related content (a KPI set, a table, a chart and its note).",
   props: import_v4.z.object({ children: import_v4.z.array(leafRef), title: import_v4.z.string().optional(), subtitle: import_v4.z.string().optional() }),
-  component: ({ props, renderNode }) => /* @__PURE__ */ (0, import_jsx_runtime34.jsx)(Card_default, { title: props.title, subtitle: props.subtitle, children: /* @__PURE__ */ (0, import_jsx_runtime34.jsx)("div", { style: { display: "flex", flexDirection: "column", gap: "var(--space-3)" }, children: renderChildren(props.children, renderNode) }) })
+  component: ({ props, renderNode }) => /* @__PURE__ */ (0, import_jsx_runtime38.jsx)(Card_default, { title: props.title, subtitle: props.subtitle, children: /* @__PURE__ */ (0, import_jsx_runtime38.jsx)("div", { style: { display: "flex", flexDirection: "column", gap: "var(--space-3)" }, children: renderChildren(props.children, renderNode) }) })
 });
 var panelRef = import_v4.z.union([...leaves.map((c) => c.ref), Card3.ref]);
 var Grid2 = (0, import_react_lang.defineComponent)({
   name: "Grid",
   description: "Side-by-side layout: `columns` equal columns (2\u20134), e.g. a row of StatCards.",
   props: import_v4.z.object({ columns: import_v4.z.number().int().min(1).max(4), children: import_v4.z.array(panelRef) }),
+  // `columns` is the MAXIMUM: the grid wraps to fewer columns when its own container is narrow
+  // (a phone, a side panel, a half-width card) instead of squeezing every item to N columns.
   component: ({ props, renderNode }) => {
     var _a;
-    return /* @__PURE__ */ (0, import_jsx_runtime34.jsx)(Grid, { columns: (_a = props.columns) != null ? _a : 2, gap: "var(--space-4)", children: renderChildren(props.children, renderNode) });
+    return /* @__PURE__ */ (0, import_jsx_runtime38.jsx)(Grid, { autoFit: true, minItemWidth: gridTrackMin((_a = props.columns) != null ? _a : 2), gap: GRID_GAP, children: renderChildren(props.children, renderNode) });
   }
 });
 var Stack = (0, import_react_lang.defineComponent)({
@@ -8909,12 +10387,23 @@ var Stack = (0, import_react_lang.defineComponent)({
   props: import_v4.z.object({
     children: import_v4.z.array(import_v4.z.union([...leaves.map((c) => c.ref), Card3.ref, Grid2.ref]))
   }),
-  component: ({ props, renderNode }) => /* @__PURE__ */ (0, import_jsx_runtime34.jsx)("div", { style: { display: "flex", flexDirection: "column", gap: "var(--space-4)", minWidth: 0 }, children: renderChildren(props.children, renderNode) })
+  component: ({ props, renderNode }) => /* @__PURE__ */ (0, import_jsx_runtime38.jsx)("div", { style: { display: "flex", flexDirection: "column", gap: "var(--space-4)", minWidth: 0 }, children: renderChildren(props.children, renderNode) })
 });
+var GRID_GAP = "var(--space-4)";
+var GRID_ITEM_MIN = "15rem";
+var PIE_MIN_SIZE = 160;
+function gridTrackMin(columns) {
+  const n = Math.max(1, Math.min(4, Math.round(columns) || 1));
+  const cap = n === 1 ? "100%" : `calc((100% - ${n - 1} * ${GRID_GAP}) / ${n})`;
+  return `max(min(100%, ${GRID_ITEM_MIN}), ${cap})`;
+}
 function renderChildren(children, renderNode) {
   if (!Array.isArray(children))
     return renderNode(children);
-  return children.map((child, i) => /* @__PURE__ */ (0, import_jsx_runtime34.jsx)(import_react34.default.Fragment, { children: renderNode(child) }, i));
+  return children.map((child, i) => /* @__PURE__ */ (0, import_jsx_runtime38.jsx)(import_react38.default.Fragment, { children: renderNode(child) }, i));
+}
+function toNumber4(v) {
+  return typeof v === "number" ? v : Number(v.replace(/,/g, "").trim() || NaN);
 }
 function toChartData(rows) {
   return (rows != null ? rows : []).map((r) => {
@@ -8934,11 +10423,31 @@ var openuiComponents = { Stack, Grid: Grid2, Card: Card3, ...Object.fromEntries(
 var designSystemLibrary = (0, import_react_lang2.createLibrary)({
   id: "ui-common-components",
   root: "Stack",
-  components: [Stack, Grid2, Card3, StatCard3, DataTable2, BarChart, LineChart, PieChart, Alert3, Badge3, ActionButton],
+  components: [
+    Stack,
+    Grid2,
+    Card3,
+    StatCard3,
+    DataTable2,
+    BarChart,
+    LineChart,
+    PieChart,
+    AreaChart,
+    RadarChart2,
+    WaterfallChart2,
+    ScatterChart2,
+    Alert3,
+    Badge3,
+    ActionButton
+  ],
   componentGroups: [
     { name: "Layout", components: ["Stack", "Grid", "Card"], notes: ["Stack is the root. Grid for side-by-side KPIs or charts."] },
     { name: "Figures", components: ["StatCard", "DataTable"] },
-    { name: "Charts", components: ["BarChart", "LineChart", "PieChart"] },
+    {
+      name: "Charts",
+      components: ["BarChart", "LineChart", "PieChart", "AreaChart", "RadarChart", "WaterfallChart", "ScatterChart"],
+      notes: ["Pass numbers as numbers. Put one chart per Card with a title saying what it shows."]
+    },
     { name: "Status & actions", components: ["Alert", "Badge", "ActionButton"] }
   ]
 });
@@ -8946,6 +10455,7 @@ var designSystemLibrary = (0, import_react_lang2.createLibrary)({
 0 && (module.exports = {
   ActionButton,
   Alert,
+  AreaChart,
   Badge,
   BarChart,
   Card,
@@ -8953,9 +10463,12 @@ var designSystemLibrary = (0, import_react_lang2.createLibrary)({
   Grid,
   LineChart,
   PieChart,
+  RadarChart,
   Renderer,
+  ScatterChart,
   Stack,
   StatCard,
+  WaterfallChart,
   designSystemLibrary,
   openuiComponents
 });

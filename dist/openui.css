@@ -2853,6 +2853,10 @@
     animation: none !important;
   }
 }
+.ds-feedback-actions,
+.ds-offline-banner__actions {
+  --button-outline-rest-bg: var(--color-fill-surface);
+}
 
 /* src/components/molecules/DataTable/DataTable.css */
 .ds-data-table {
@@ -3282,6 +3286,20 @@
     animation: none;
     opacity: 1;
     transform: none;
+  }
+}
+
+/* src/components/charts/PieChart.css */
+.ds-chart-pie-slice:focus {
+  outline: none;
+}
+.ds-chart-pie-slice:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 2px;
+}
+@media (forced-colors: active) {
+  .ds-chart-pie-slice:focus-visible {
+    outline-color: Highlight;
   }
 }
 /*# sourceMappingURL=openui.css.map */

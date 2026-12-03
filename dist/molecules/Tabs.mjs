@@ -5,7 +5,7 @@ import {
   TabsList,
   TabsTrigger,
   Tabs_default
-} from "../chunk-36TE4JY5.mjs";
+} from "../chunk-KHTUJ7RA.mjs";
 export {
   Tabs,
   TabsContent,

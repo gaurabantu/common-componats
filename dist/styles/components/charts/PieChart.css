@@ -1,0 +1,19 @@
+/*
+ * PieChart slice focus indicator (WCAG 2.4.7). Slices are SVG <path>s that are Tab stops when the
+ * chart is interactive (onSliceClick / onActiveIndexChange). Use the design-system focus ring token
+ * instead of the browser default outline so the ring is consistent across themes.
+ */
+.ds-chart-pie-slice:focus {
+  outline: none;
+}
+
+.ds-chart-pie-slice:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 2px;
+}
+
+@media (forced-colors: active) {
+  .ds-chart-pie-slice:focus-visible {
+    outline-color: Highlight;
+  }
+}

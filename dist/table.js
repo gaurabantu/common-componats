@@ -1876,7 +1876,7 @@ function useRipple(enabled) {
       const x = e.clientX - rect.left;
       const y = e.clientY - rect.top;
       setBursts((b) => [...b, { id, x, y }]);
-      const t = window.setTimeout(() => {
+      const t = setTimeout(() => {
         setBursts((b) => b.filter((k) => k.id !== id));
       }, 550);
       timersRef.current.push(t);
@@ -2243,7 +2243,7 @@ function railKey(inputSize) {
 }
 var SEARCH_SHELL_ROUNDED = "3";
 var TextInputSearch = import_react8.default.forwardRef(function TextInputSearch2({
-  id = "search",
+  id: idProp,
   leftIcon = search_default,
   leftIconHeight,
   leftIconWidth,
@@ -2277,6 +2277,8 @@ var TextInputSearch = import_react8.default.forwardRef(function TextInputSearch2
   autoComplete = "off"
 }, ref) {
   var _a, _b, _c, _d, _e;
+  const autoId = import_react8.default.useId();
+  const id = idProp != null ? idProp : `search-${autoId.replace(/[^A-Za-z0-9_-]/g, "")}`;
   const errorId = `${id}-error`;
   const labelId = `${id}-label`;
   const resolvedSize = size || "sm";
@@ -2649,7 +2651,7 @@ function TableHeader({
   className
 }) {
   return /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("thead", { className, children: /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("tr", { children: [
-    expandable && /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("th", { scope: "col", style: { width: 40 }, "aria-label": "Expand" }),
+    expandable && /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("th", { scope: "col", style: { width: 40 }, children: /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("span", { className: "visually-hidden", children: "Expand" }) }),
     selectionMode === "multiple" && /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("th", { scope: "col", style: { width: 48 }, "aria-label": "Select all", children: /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(
       Checkbox_default,
       {
@@ -2661,7 +2663,7 @@ function TableHeader({
         onChange: (e) => onSelectAll(e.target.checked)
       }
     ) }),
-    selectionMode === "single" && /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("th", { scope: "col", style: { width: 48 }, "aria-label": "Select" }),
+    selectionMode === "single" && /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("th", { scope: "col", style: { width: 48 }, children: /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("span", { className: "visually-hidden", children: "Select" }) }),
     visibleColumns.map((col) => /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)(
       "th",
       {
@@ -3190,6 +3192,7 @@ function TableInner({
             options: pageSizeOptions.map((n) => ({ label: String(n), value: String(n) })),
             value: String(itemsPerPage),
             size: "sm",
+            "aria-label": "Show items per page",
             onValueChange: (v) => {
               setItemsPerPage(Number(v));
               setCurrentPage(1);

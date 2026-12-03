@@ -3,6 +3,13 @@ import {
   PolarChart_default
 } from "./chunk-MOB6IWDA.mjs";
 import {
+  ComposedChart_default
+} from "./chunk-FMHPBKQE.mjs";
+import {
+  PieChart_default,
+  pieLabelNamePercent
+} from "./chunk-6WBO5P5C.mjs";
+import {
   RadarChart_default
 } from "./chunk-RZGPGIFX.mjs";
 import {
@@ -15,13 +22,6 @@ import {
 import {
   AreaChart_default
 } from "./chunk-DEBSOKB6.mjs";
-import {
-  ComposedChart_default
-} from "./chunk-FMHPBKQE.mjs";
-import {
-  PieChart_default,
-  pieLabelNamePercent
-} from "./chunk-L5MCRCWF.mjs";
 import {
   BarChart_default
 } from "./chunk-OBIKFXM3.mjs";

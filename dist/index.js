@@ -269,7 +269,7 @@ function useRipple(enabled) {
       const x = e.clientX - rect.left;
       const y = e.clientY - rect.top;
       setBursts((b) => [...b, { id, x, y }]);
-      const t = window.setTimeout(() => {
+      const t = setTimeout(() => {
         setBursts((b) => b.filter((k) => k.id !== id));
       }, 550);
       timersRef.current.push(t);
@@ -4036,13 +4036,13 @@ var TabsList = import_react16.default.memo(function TabsList2({
     if (ctx.variant !== "segmented" || !listRef.current)
       return;
     const list = listRef.current;
-    const ro = new ResizeObserver(() => updateSegmentPill());
-    ro.observe(list);
+    const ro = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(() => updateSegmentPill());
+    ro == null ? void 0 : ro.observe(list);
     const onScrollOrResize = () => updateSegmentPill();
     list.addEventListener("scroll", onScrollOrResize, { passive: true });
     window.addEventListener("resize", onScrollOrResize);
     return () => {
-      ro.disconnect();
+      ro == null ? void 0 : ro.disconnect();
       list.removeEventListener("scroll", onScrollOrResize);
       window.removeEventListener("resize", onScrollOrResize);
     };
@@ -11329,7 +11329,7 @@ function OfflineBanner({
     );
   }
   return /* @__PURE__ */ (0, import_jsx_runtime37.jsxs)(
-    "aside",
+    "div",
     {
       className: feedbackCls(
         "ds-offline-banner",
@@ -13250,7 +13250,7 @@ function railKey(inputSize) {
 }
 var SEARCH_SHELL_ROUNDED = "3";
 var TextInputSearch = import_react43.default.forwardRef(function TextInputSearch2({
-  id = "search",
+  id: idProp,
   leftIcon = search_default,
   leftIconHeight,
   leftIconWidth,
@@ -13284,6 +13284,8 @@ var TextInputSearch = import_react43.default.forwardRef(function TextInputSearch
   autoComplete = "off"
 }, ref) {
   var _a, _b, _c, _d, _e;
+  const autoId = import_react43.default.useId();
+  const id = idProp != null ? idProp : `search-${autoId.replace(/[^A-Za-z0-9_-]/g, "")}`;
   const errorId = `${id}-error`;
   const labelId = `${id}-label`;
   const resolvedSize = size || "sm";
@@ -13473,7 +13475,7 @@ function TableHeader({
   className
 }) {
   return /* @__PURE__ */ (0, import_jsx_runtime46.jsx)("thead", { className, children: /* @__PURE__ */ (0, import_jsx_runtime46.jsxs)("tr", { children: [
-    expandable && /* @__PURE__ */ (0, import_jsx_runtime46.jsx)("th", { scope: "col", style: { width: 40 }, "aria-label": "Expand" }),
+    expandable && /* @__PURE__ */ (0, import_jsx_runtime46.jsx)("th", { scope: "col", style: { width: 40 }, children: /* @__PURE__ */ (0, import_jsx_runtime46.jsx)("span", { className: "visually-hidden", children: "Expand" }) }),
     selectionMode === "multiple" && /* @__PURE__ */ (0, import_jsx_runtime46.jsx)("th", { scope: "col", style: { width: 48 }, "aria-label": "Select all", children: /* @__PURE__ */ (0, import_jsx_runtime46.jsx)(
       Checkbox_default,
       {
@@ -13485,7 +13487,7 @@ function TableHeader({
         onChange: (e) => onSelectAll(e.target.checked)
       }
     ) }),
-    selectionMode === "single" && /* @__PURE__ */ (0, import_jsx_runtime46.jsx)("th", { scope: "col", style: { width: 48 }, "aria-label": "Select" }),
+    selectionMode === "single" && /* @__PURE__ */ (0, import_jsx_runtime46.jsx)("th", { scope: "col", style: { width: 48 }, children: /* @__PURE__ */ (0, import_jsx_runtime46.jsx)("span", { className: "visually-hidden", children: "Select" }) }),
     visibleColumns.map((col) => /* @__PURE__ */ (0, import_jsx_runtime46.jsxs)(
       "th",
       {
@@ -14014,6 +14016,7 @@ function TableInner({
             options: pageSizeOptions.map((n) => ({ label: String(n), value: String(n) })),
             value: String(itemsPerPage),
             size: "sm",
+            "aria-label": "Show items per page",
             onValueChange: (v) => {
               setItemsPerPage(Number(v));
               setCurrentPage(1);
@@ -14442,6 +14445,9 @@ function AppSidebar({
   const navRef = (0, import_react50.useRef)(null);
   const drawerFocusSentinel = (0, import_react50.useRef)(false);
   const prevNarrowRef = (0, import_react50.useRef)(null);
+  const railFocusItemIdRef = (0, import_react50.useRef)(null);
+  const skipDrawerAutofocusRef = (0, import_react50.useRef)(false);
+  const [, setRailActivation] = (0, import_react50.useState)(0);
   const isNarrow = useBelowWidth(collapseBelowWidth, responsive);
   const isMobileDrawerViewport = useBelowWidth(drawerOverlayBelowWidth, responsive);
   const sections = (0, import_react50.useMemo)(
@@ -14614,6 +14620,10 @@ function AppSidebar({
     drawerFocusSentinel.current = true;
     const id = window.requestAnimationFrame(() => {
       var _a2;
+      if (skipDrawerAutofocusRef.current) {
+        skipDrawerAutofocusRef.current = false;
+        return;
+      }
       const panel = (_a2 = navRef.current) == null ? void 0 : _a2.closest(".app-sidebar");
       if (!panel)
         return;
@@ -14645,6 +14655,56 @@ function AppSidebar({
     },
     [expandedIdsProp, onExpandedChange, internalExpanded]
   );
+  const ensureExpanded = (0, import_react50.useCallback)(
+    (id) => {
+      if (expandedIdsProp != null) {
+        if (expandedIdsProp.includes(id))
+          return;
+        onExpandedChange == null ? void 0 : onExpandedChange([...expandedIdsProp, id]);
+        return;
+      }
+      if (internalExpanded.has(id))
+        return;
+      const n = new Set(internalExpanded);
+      n.add(id);
+      setInternalExpanded(n);
+      onExpandedChange == null ? void 0 : onExpandedChange([...n]);
+    },
+    [expandedIdsProp, onExpandedChange, internalExpanded]
+  );
+  const activateParent = (0, import_react50.useCallback)(
+    (item) => {
+      if (item.disabled)
+        return;
+      if (!collapsed) {
+        toggleExpand(item.id);
+        return;
+      }
+      railFocusItemIdRef.current = item.id;
+      ensureExpanded(item.id);
+      setCollapsed(false);
+      setRailActivation((n) => n + 1);
+    },
+    [collapsed, toggleExpand, ensureExpanded, setCollapsed]
+  );
+  (0, import_react50.useLayoutEffect)(() => {
+    var _a2, _b2;
+    const id = railFocusItemIdRef.current;
+    if (id == null)
+      return;
+    railFocusItemIdRef.current = null;
+    if (collapsed)
+      return;
+    const btn = Array.from(
+      (_b2 = (_a2 = navRef.current) == null ? void 0 : _a2.querySelectorAll("button.app-sidebar__parent")) != null ? _b2 : []
+    ).find((b) => b.dataset.itemId === id);
+    if (!btn)
+      return;
+    if (document.activeElement !== btn)
+      btn.focus({ preventScroll: true });
+    if (showDrawerOverlay)
+      skipDrawerAutofocusRef.current = true;
+  });
   const handleSelect = (0, import_react50.useCallback)(
     (item) => {
       var _a2;
@@ -14716,6 +14776,7 @@ function AppSidebar({
     const hasChildren = !!(item.children && item.children.length > 0);
     const submenuId = `sb-${baseId}-sub-${item.id}`;
     const isOpen = expandedSet.has(item.id);
+    const submenuShown = isOpen && !collapsed;
     const isActive = activeItemId === item.id;
     if (!hasChildren) {
       return renderLeaf(item, level, { nested: level > 0 });
@@ -14750,20 +14811,17 @@ function AppSidebar({
           level > 0 && "app-sidebar__link--nested",
           isActive && "app-sidebar__parent--active"
         ),
-        "aria-expanded": isOpen,
-        "aria-controls": submenuId,
+        "aria-expanded": submenuShown,
+        "aria-controls": submenuShown ? submenuId : void 0,
+        "data-item-id": item.id,
         disabled: item.disabled,
-        onClick: () => {
-          if (item.disabled)
-            return;
-          toggleExpand(item.id);
-        },
+        onClick: () => activateParent(item),
         children: parentInner
       }
     );
     return /* @__PURE__ */ (0, import_jsx_runtime53.jsxs)(import_jsx_runtime53.Fragment, { children: [
       /* @__PURE__ */ (0, import_jsx_runtime53.jsx)(AppSidebarTooltipHost, { collapsed, label: item.label, children: parentBtn }),
-      isOpen && !collapsed ? /* @__PURE__ */ (0, import_jsx_runtime53.jsxs)("ul", { id: submenuId, className: "app-sidebar__list app-sidebar__list--nested", role: "list", children: [
+      submenuShown ? /* @__PURE__ */ (0, import_jsx_runtime53.jsxs)("ul", { id: submenuId, className: "app-sidebar__list app-sidebar__list--nested", role: "list", children: [
         item.children.map((child) => {
           var _a2;
           return /* @__PURE__ */ (0, import_jsx_runtime53.jsx)("li", { className: "app-sidebar__item", children: !((_a2 = child.children) == null ? void 0 : _a2.length) ? renderLeaf(child, level + 1, { nested: true }) : renderBranch(child, level + 1) }, child.id);
@@ -25693,6 +25751,7 @@ var PieChartComponent = ({
   const controlled = activeIndex !== void 0;
   const active2 = controlled ? activeIndex != null ? activeIndex : null : activeOnHover ? hovered : null;
   const interactive = Boolean(onSliceClick || onActiveIndexChange);
+  const clickable = Boolean(onSliceClick);
   const lastNotified = (0, import_react89.useRef)(null);
   const notify = (0, import_react89.useCallback)(
     (i) => {
@@ -25773,7 +25832,7 @@ var PieChartComponent = ({
               viewBox: `0 0 ${chartW} ${chartH}`,
               preserveAspectRatio: "xMidYMid meet",
               style: { overflow: "visible" },
-              role: ariaLabel ? "img" : void 0,
+              role: ariaLabel ? interactive ? "group" : "img" : void 0,
               "aria-label": ariaLabel,
               onMouseLeave: handleMouseLeave,
               children: /* @__PURE__ */ (0, import_jsx_runtime90.jsxs)("g", { transform: `translate(${cx2} ${cy}) scale(${scaleFactor}) translate(${-cx2} ${-cy})`, children: [
@@ -25794,7 +25853,7 @@ var PieChartComponent = ({
                       onMouseMove: (e) => handleSlicePointer(e, i),
                       onClick: onSliceClick ? () => onSliceClick(data[i], i) : void 0,
                       tabIndex: interactive ? 0 : void 0,
-                      role: interactive ? "button" : void 0,
+                      role: clickable ? "button" : interactive ? "img" : void 0,
                       "aria-label": interactive ? `${slice.name}: ${fmtValue(slice.value, slice.name)} (${pct}%)` : void 0,
                       onFocus: interactive ? () => {
                         setHovered(i);

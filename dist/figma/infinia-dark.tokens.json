@@ -1,5 +1,5 @@
 {
-  "$description": "ui-common-components 0.0.19 — generated from src/design-system/tokens.css. Do not edit; regenerate with scripts/export-figma-tokens.mjs.",
+  "$description": "ui-common-components 1.0.0 — generated from src/design-system/tokens.css. Do not edit; regenerate with scripts/export-figma-tokens.mjs.",
   "app-shell": {
     "topbar-active-bg": {
       "$type": "color",

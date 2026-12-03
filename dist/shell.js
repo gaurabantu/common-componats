@@ -630,6 +630,9 @@ function AppSidebar({
   const navRef = (0, import_react6.useRef)(null);
   const drawerFocusSentinel = (0, import_react6.useRef)(false);
   const prevNarrowRef = (0, import_react6.useRef)(null);
+  const railFocusItemIdRef = (0, import_react6.useRef)(null);
+  const skipDrawerAutofocusRef = (0, import_react6.useRef)(false);
+  const [, setRailActivation] = (0, import_react6.useState)(0);
   const isNarrow = useBelowWidth(collapseBelowWidth, responsive);
   const isMobileDrawerViewport = useBelowWidth(drawerOverlayBelowWidth, responsive);
   const sections = (0, import_react6.useMemo)(
@@ -802,6 +805,10 @@ function AppSidebar({
     drawerFocusSentinel.current = true;
     const id = window.requestAnimationFrame(() => {
       var _a2;
+      if (skipDrawerAutofocusRef.current) {
+        skipDrawerAutofocusRef.current = false;
+        return;
+      }
       const panel = (_a2 = navRef.current) == null ? void 0 : _a2.closest(".app-sidebar");
       if (!panel)
         return;
@@ -833,6 +840,56 @@ function AppSidebar({
     },
     [expandedIdsProp, onExpandedChange, internalExpanded]
   );
+  const ensureExpanded = (0, import_react6.useCallback)(
+    (id) => {
+      if (expandedIdsProp != null) {
+        if (expandedIdsProp.includes(id))
+          return;
+        onExpandedChange == null ? void 0 : onExpandedChange([...expandedIdsProp, id]);
+        return;
+      }
+      if (internalExpanded.has(id))
+        return;
+      const n = new Set(internalExpanded);
+      n.add(id);
+      setInternalExpanded(n);
+      onExpandedChange == null ? void 0 : onExpandedChange([...n]);
+    },
+    [expandedIdsProp, onExpandedChange, internalExpanded]
+  );
+  const activateParent = (0, import_react6.useCallback)(
+    (item) => {
+      if (item.disabled)
+        return;
+      if (!collapsed) {
+        toggleExpand(item.id);
+        return;
+      }
+      railFocusItemIdRef.current = item.id;
+      ensureExpanded(item.id);
+      setCollapsed(false);
+      setRailActivation((n) => n + 1);
+    },
+    [collapsed, toggleExpand, ensureExpanded, setCollapsed]
+  );
+  (0, import_react6.useLayoutEffect)(() => {
+    var _a2, _b2;
+    const id = railFocusItemIdRef.current;
+    if (id == null)
+      return;
+    railFocusItemIdRef.current = null;
+    if (collapsed)
+      return;
+    const btn = Array.from(
+      (_b2 = (_a2 = navRef.current) == null ? void 0 : _a2.querySelectorAll("button.app-sidebar__parent")) != null ? _b2 : []
+    ).find((b) => b.dataset.itemId === id);
+    if (!btn)
+      return;
+    if (document.activeElement !== btn)
+      btn.focus({ preventScroll: true });
+    if (showDrawerOverlay)
+      skipDrawerAutofocusRef.current = true;
+  });
   const handleSelect = (0, import_react6.useCallback)(
     (item) => {
       var _a2;
@@ -904,6 +961,7 @@ function AppSidebar({
     const hasChildren = !!(item.children && item.children.length > 0);
     const submenuId = `sb-${baseId}-sub-${item.id}`;
     const isOpen = expandedSet.has(item.id);
+    const submenuShown = isOpen && !collapsed;
     const isActive = activeItemId === item.id;
     if (!hasChildren) {
       return renderLeaf(item, level, { nested: level > 0 });
@@ -938,20 +996,17 @@ function AppSidebar({
           level > 0 && "app-sidebar__link--nested",
           isActive && "app-sidebar__parent--active"
         ),
-        "aria-expanded": isOpen,
-        "aria-controls": submenuId,
+        "aria-expanded": submenuShown,
+        "aria-controls": submenuShown ? submenuId : void 0,
+        "data-item-id": item.id,
         disabled: item.disabled,
-        onClick: () => {
-          if (item.disabled)
-            return;
-          toggleExpand(item.id);
-        },
+        onClick: () => activateParent(item),
         children: parentInner
       }
     );
     return /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)(import_jsx_runtime5.Fragment, { children: [
       /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(AppSidebarTooltipHost, { collapsed, label: item.label, children: parentBtn }),
-      isOpen && !collapsed ? /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("ul", { id: submenuId, className: "app-sidebar__list app-sidebar__list--nested", role: "list", children: [
+      submenuShown ? /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("ul", { id: submenuId, className: "app-sidebar__list app-sidebar__list--nested", role: "list", children: [
         item.children.map((child) => {
           var _a2;
           return /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("li", { className: "app-sidebar__item", children: !((_a2 = child.children) == null ? void 0 : _a2.length) ? renderLeaf(child, level + 1, { nested: true }) : renderBranch(child, level + 1) }, child.id);
@@ -1191,7 +1246,7 @@ function useRipple(enabled) {
       const x = e.clientX - rect.left;
       const y = e.clientY - rect.top;
       setBursts((b) => [...b, { id, x, y }]);
-      const t = window.setTimeout(() => {
+      const t = setTimeout(() => {
         setBursts((b) => b.filter((k) => k.id !== id));
       }, 550);
       timersRef.current.push(t);
@@ -2612,7 +2667,7 @@ function railKey(inputSize) {
 }
 var SEARCH_SHELL_ROUNDED = "3";
 var TextInputSearch = import_react10.default.forwardRef(function TextInputSearch2({
-  id = "search",
+  id: idProp,
   leftIcon = search_default,
   leftIconHeight,
   leftIconWidth,
@@ -2646,6 +2701,8 @@ var TextInputSearch = import_react10.default.forwardRef(function TextInputSearch
   autoComplete = "off"
 }, ref) {
   var _a, _b, _c, _d, _e;
+  const autoId = import_react10.default.useId();
+  const id = idProp != null ? idProp : `search-${autoId.replace(/[^A-Za-z0-9_-]/g, "")}`;
   const errorId = `${id}-error`;
   const labelId = `${id}-label`;
   const resolvedSize = size || "sm";

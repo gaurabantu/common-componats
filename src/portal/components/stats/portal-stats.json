@@ -3,8 +3,8 @@
  "generatedAt": "2026-12-03",
  "tests": {
   "files": 95,
-  "total": 2751,
-  "passed": 2751,
+  "total": 2765,
+  "passed": 2765,
   "failed": 0,
   "runAt": "2026-12-03",
   "command": "npx vitest run"
@@ -144,6 +144,17 @@
    "version": "0.0.19",
    "date": "2026-12-03",
    "commit": "55eeb33",
+   "components": {
+    "atoms": 28,
+    "molecules": 43,
+    "charts": 8
+   },
+   "runtimeExports": 211
+  },
+  {
+   "version": "1.0.0",
+   "date": "2026-12-03",
+   "commit": "working tree",
    "components": {
     "atoms": 28,
     "molecules": 43,
@@ -8111,7 +8122,8 @@
     {
      "name": "collapsed",
      "type": "boolean",
-     "required": false
+     "required": false,
+     "doc": "Controlled collapsed (rail) state."
     },
     {
      "name": "defaultCollapsed",
@@ -8121,7 +8133,8 @@
     {
      "name": "onCollapsedChange",
      "type": "(collapsed: boolean) => void",
-     "required": false
+     "required": false,
+     "doc": "Fires on every collapse/expand request: the toggle button, the drawer backdrop/Escape, and activating a parent item in the collapsed rail (false)."
     },
     {
      "name": "showCollapseToggle",
