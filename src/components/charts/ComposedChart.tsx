@@ -8,15 +8,28 @@ import { ChartTooltip } from "./ChartTooltip";
 import { resolveChartAnimation, useChartAnimationProgress } from "./useChartAnimation";
 import { linePath } from "./utils";
 import {
+  AXIS_TITLE_PAD,
+  AxisTitle,
   ChartLegend,
   XAxisLabels,
   YAxisLabels,
   buildValueAxis,
+  defaultFormatNumber,
+  gridFlags,
+  isMissing,
   num,
   resolveAxes,
   tooltipLabel,
   xTickIndices,
 } from "./cartesian";
+import {
+  ChartSymbol,
+  DataLabelText,
+  barLabelPlacement,
+  pointLabelPlacement,
+  resolveDataLabel,
+  type ResolvedDataLabel,
+} from "./chartMarks";
 
 type Curve = "linear" | "monotone" | "step" | "stepBefore" | "stepAfter";
 
@@ -57,6 +70,24 @@ export interface ComposedChartProps extends ChartLayoutProps, CartesianAxisProps
   radius?: number;
   /** Stack all `bar` series that share an axis. */
   stackedBars?: boolean;
+  /**
+   * Per-bar colour for `bar` series (recharts `<Cell>`). Return `undefined` to fall back to
+   * `colorKey` → `series.color` → `colors`.
+   */
+  getBarColor?: (datum: ChartDataPoint, index: number, dataKey: string) => string | undefined;
+  /** Datum field holding a per-bar colour (used when `getBarColor` is unset / returns undefined). */
+  colorKey?: string;
+  /** Outline colour for every bar. */
+  barStroke?: string;
+  /** Radius of the highlighted line / area dot at the hovered x. @default dotSize + 3 */
+  activeDotSize?: number;
+  /**
+   * How missing / null / non-numeric values are drawn: `"zero"` (default) plots 0; `"skip"` draws
+   * no bar, breaks lines (see `connectNulls`) and omits the tooltip row.
+   */
+  missingValues?: "zero" | "skip";
+  /** With `missingValues="skip"`, join lines across gaps. @default false */
+  connectNulls?: boolean;
 }
 
 const ComposedChartComponent: React.FC<ComposedChartProps> = (props) => {
@@ -74,6 +105,21 @@ const ComposedChartComponent: React.FC<ComposedChartProps> = (props) => {
     barCategoryGap = "10%",
     radius = 4,
     stackedBars = false,
+    getBarColor,
+    colorKey,
+    barStroke,
+    activeDotSize,
+    missingValues = "zero",
+    connectNulls = false,
+    showXAxis = true,
+    xAxisLabel,
+    yAxisLabel,
+    rightYAxisLabel,
+    yDomain,
+    rightYDomain,
+    gridLines,
+    showDataLabels,
+    ariaLabel,
     width = "100%",
     height = 300,
     margin,
@@ -118,12 +164,15 @@ const ComposedChartComponent: React.FC<ComposedChartProps> = (props) => {
 
   const w = typeof width === "number" ? width : 400;
   const h = typeof height === "number" ? height : 300;
+  const rightTitle = axes.hasRight ? rightYAxisLabel : undefined;
   const m = {
     top: margin?.top ?? 10,
-    right: margin?.right ?? (axes.hasRight && axes.showYAxis ? 48 : 20),
-    bottom: margin?.bottom ?? 30,
-    left: margin?.left ?? 40,
+    right: margin?.right ?? (axes.hasRight && axes.showYAxis ? 48 : 20) + (rightTitle ? AXIS_TITLE_PAD : 0),
+    bottom: margin?.bottom ?? 30 + (xAxisLabel ? AXIS_TITLE_PAD : 0),
+    left: margin?.left ?? 40 + (yAxisLabel ? AXIS_TITLE_PAD : 0),
   };
+  const skipMissing = missingValues === "skip";
+  const missing = (row: ChartDataPoint, key: string) => skipMissing && isMissing(row, key);
   const innerW = w - m.left - m.right;
   const innerH = h - m.top - m.bottom;
   const n = Math.max(1, data.length);
@@ -164,8 +213,18 @@ const ComposedChartComponent: React.FC<ComposedChartProps> = (props) => {
     return [lo, hi];
   };
 
-  const leftAxis = buildValueAxis(extentFor("left"), [innerH, 0], axes.showYAxis, yTickCount);
-  const rightAxis = axes.hasRight ? buildValueAxis(extentFor("right"), [innerH, 0], axes.showYAxis, yTickCount) : leftAxis;
+  const leftAxis = buildValueAxis(extentFor("left"), [innerH, 0], axes.showYAxis, yTickCount, yDomain);
+  const rightAxis = axes.hasRight
+    ? buildValueAxis(extentFor("right"), [innerH, 0], axes.showYAxis, yTickCount, rightYDomain)
+    : leftAxis;
+  const labelOf = series.map((s) =>
+    s.type === "range"
+      ? null
+      : resolveDataLabel(s.dataLabels, showDataLabels, s.dataKey, {
+          position: s.type === "bar" ? (stackedBars ? "center" : "outside") : "top",
+          format: (v, k) => (axes.valueFormatter ? axes.valueFormatter(v, k) : defaultFormatNumber(v)),
+        }),
+  );
   const axisOf = (s: ComposedChartSeries) => (sideOf(s) === "right" ? rightAxis : leftAxis);
   const yOf = (s: ComposedChartSeries, v: number) => m.top + axisOf(s).scale(v);
   const zeroY = (s: ComposedChartSeries) => {
@@ -185,11 +244,31 @@ const ComposedChartComponent: React.FC<ComposedChartProps> = (props) => {
         : 8;
   const barWidth = Math.min(barSize, Math.max(2, (slot - catGap - (barsPerGroup - 1) * barGap) / Math.max(1, barsPerGroup)));
   const totalBarWidth = barsPerGroup * barWidth + Math.max(0, barsPerGroup - 1) * barGap;
-  const bars: { key: string; idx: number; x: number; y: number; w: number; h: number; fill: string }[] = [];
+  const barFill = (row: ChartDataPoint, idx: number, s: ComposedChartSeries, i: number): string => {
+    const custom = getBarColor?.(row, idx, s.dataKey);
+    if (custom) return custom;
+    if (colorKey) {
+      const c = row[colorKey];
+      if (typeof c === "string" && c) return c;
+    }
+    return colorOf(s, i);
+  };
+  const bars: {
+    key: string;
+    idx: number;
+    x: number;
+    y: number;
+    w: number;
+    h: number;
+    fill: string;
+    value: number;
+    label: ResolvedDataLabel | null;
+  }[] = [];
   data.forEach((row, idx) => {
     const cumPos: Record<string, number> = {};
     const cumNeg: Record<string, number> = {};
     barSeries.forEach(({ s, i }, bi) => {
+      if (missing(row, s.dataKey)) return;
       const v = num(row, s.dataKey);
       const side = sideOf(s);
       let v0 = 0;
@@ -213,19 +292,37 @@ const ComposedChartComponent: React.FC<ComposedChartProps> = (props) => {
         y: Math.min(a, b),
         w: barWidth,
         h: Math.abs(b - a),
-        fill: colorOf(s, i),
+        fill: barFill(row, idx, s, i),
+        value: v,
+        label: labelOf[i],
       });
     });
   });
 
-  const pts = (s: ComposedChartSeries, key: string) => data.map((row, i) => ({ x: centers[i], y: yOf(s, num(row, key)) }));
+  const pts = (s: ComposedChartSeries, key: string) =>
+    data.map((row, i) => ({ x: centers[i], y: yOf(s, num(row, key)), i, missing: missing(row, key) }));
+  /** Line path honouring missing values: runs broken at gaps, or joined with `connectNulls`. */
+  const gappedPath = (p: ReturnType<typeof pts>, c: Curve) => {
+    if (!skipMissing) return linePath(p, c);
+    if (connectNulls) return linePath(p.filter((q) => !q.missing), c);
+    const runs: ReturnType<typeof pts>[] = [];
+    let run: ReturnType<typeof pts> = [];
+    p.forEach((q) => {
+      if (q.missing) {
+        if (run.length) runs.push(run);
+        run = [];
+      } else run.push(q);
+    });
+    if (run.length) runs.push(run);
+    return runs.map((r) => linePath(r, c)).join(" ");
+  };
 
   const xLabels = useMemo(
     () => data.map((d, i) => (xTickFormatter ? xTickFormatter(d[xAxisKey], i) : String(d[xAxisKey] ?? ""))),
     [data, xAxisKey, xTickFormatter],
   );
 
-  const { valueFormatter, labelFormat } = axes;
+  const { valueFormatter, labelFormat, tooltipFormatter } = axes;
   const fmt = useCallback(
     (v: number, key: string) => (valueFormatter ? valueFormatter(v, key) : undefined),
     [valueFormatter],
@@ -236,18 +333,26 @@ const ComposedChartComponent: React.FC<ComposedChartProps> = (props) => {
       if (!showTooltip || !containerRef.current) return;
       const rect = containerRef.current.getBoundingClientRect();
       const row = data[idx];
-      const items: ChartTooltipItem[] = series.map((s, i) => {
+      const items: ChartTooltipItem[] = [];
+      series.forEach((s, i) => {
+        if (missing(row, s.dataKey)) return;
         const v = num(row, s.dataKey);
         if (s.type === "range" && s.upperDataKey) {
           const hi = num(row, s.upperDataKey);
-          return {
+          items.push({
             name: s.name ?? `${s.dataKey}–${s.upperDataKey}`,
             value: v,
             color: colorOf(s, i),
             displayValue: `${fmt(v, s.dataKey) ?? v} – ${fmt(hi, s.upperDataKey) ?? hi}`,
-          };
+          });
+          return;
         }
-        return { name: s.name ?? s.dataKey, value: v, color: colorOf(s, i), displayValue: fmt(v, s.dataKey) };
+        items.push({
+          name: s.name ?? s.dataKey,
+          value: v,
+          color: s.type === "bar" ? barFill(row, idx, s, i) : colorOf(s, i),
+          displayValue: tooltipFormatter ? tooltipFormatter(v, s.dataKey, row, idx) : fmt(v, s.dataKey),
+        });
       });
       setTooltip({
         pointerX: e.clientX - rect.left,
@@ -261,11 +366,13 @@ const ComposedChartComponent: React.FC<ComposedChartProps> = (props) => {
     },
     // colorOf is derived from series/colors
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [showTooltip, data, series, colors, xAxisKey, labelFormat, fmt],
+    [showTooltip, data, series, colors, xAxisKey, labelFormat, fmt, tooltipFormatter, skipMissing, getBarColor, colorKey],
   );
 
   const gridYs = axes.showYAxis ? leftAxis.ticks.map((t) => leftAxis.scale(t)) : [0.25, 0.5, 0.75].map((t) => innerH * t);
   const tickIdx = xTickIndices(xLabels, xTickInterval, slot, xTickAngle);
+  const grid = gridFlags(gridLines, { horizontal: true, vertical: false });
+  const plotBox = { left: m.left, top: m.top, width: innerW, height: innerH };
 
   const ordered = (type: ComposedSeriesType) => series.map((s, i) => ({ s, i })).filter(({ s }) => s.type === type);
 
@@ -280,12 +387,20 @@ const ComposedChartComponent: React.FC<ComposedChartProps> = (props) => {
         ...style,
       }}
     >
-      <svg width="100%" height="100%" viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="xMidYMid meet" onMouseLeave={() => setTooltip(null)}>
+      <svg
+        width="100%"
+        height="100%"
+        viewBox={`0 0 ${w} ${h}`}
+        preserveAspectRatio="xMidYMid meet"
+        role={ariaLabel ? "img" : undefined}
+        aria-label={ariaLabel}
+        onMouseLeave={() => setTooltip(null)}
+      >
         {showGrid && (
           <g stroke={gridStroke} strokeDasharray="3 3" strokeOpacity={0.6}>
-            {gridYs.map((gy) => (
-              <line key={gy} x1={m.left} y1={m.top + gy} x2={m.left + innerW} y2={m.top + gy} />
-            ))}
+            {grid.horizontal &&
+              gridYs.map((gy) => <line key={gy} x1={m.left} y1={m.top + gy} x2={m.left + innerW} y2={m.top + gy} />)}
+            {grid.vertical && centers.map((c, i) => <line key={`v${i}`} x1={c} y1={m.top} x2={c} y2={m.top + innerH} />)}
           </g>
         )}
         {showTooltip && (
@@ -298,8 +413,10 @@ const ComposedChartComponent: React.FC<ComposedChartProps> = (props) => {
         {ordered("range").map(({ s, i }) => {
           if (!s.upperDataKey) return null;
           const c = s.curve ?? curve;
-          const upper = pts(s, s.upperDataKey);
-          const lower = pts(s, s.dataKey);
+          const keep = (_: unknown, k: number) => !missing(data[k], s.dataKey) && !missing(data[k], s.upperDataKey!);
+          const upper = pts(s, s.upperDataKey).filter(keep);
+          const lower = pts(s, s.dataKey).filter(keep);
+          if (upper.length === 0) return null;
           const upperD = linePath(upper, c);
           const lowerRev = linePath([...lower].reverse(), c).replace(/^M/, "L");
           return (
@@ -316,7 +433,7 @@ const ComposedChartComponent: React.FC<ComposedChartProps> = (props) => {
         })}
         {ordered("area").map(({ s, i }) => {
           const c = s.curve ?? curve;
-          const p = pts(s, s.dataKey);
+          const p = pts(s, s.dataKey).filter((q) => !q.missing);
           if (p.length === 0) return null;
           const base = zeroY(s);
           const d = `${linePath(p, c)} L ${p[p.length - 1].x} ${base} L ${p[0].x} ${base} Z`;
@@ -336,6 +453,7 @@ const ComposedChartComponent: React.FC<ComposedChartProps> = (props) => {
               width={b.w}
               height={Math.max(0, b.h)}
               fill={b.fill}
+              stroke={barStroke}
               rx={radius}
               ry={radius}
               onMouseMove={(e) => handleMove(e, b.idx)}
@@ -343,9 +461,10 @@ const ComposedChartComponent: React.FC<ComposedChartProps> = (props) => {
         ))}
         {ordered("line").map(({ s, i }) => {
           const p = pts(s, s.dataKey);
-          const d = linePath(p, s.curve ?? curve);
+          const d = gappedPath(p, s.curve ?? curve);
           const color = colorOf(s, i);
           const sw = s.strokeWidth ?? strokeWidth;
+          const r = s.dotSize ?? dotSize;
           return (
             <g key={`line-${s.dataKey}`} data-series-type="line" pointerEvents="none">
               {s.strokeDasharray ? (
@@ -354,12 +473,64 @@ const ComposedChartComponent: React.FC<ComposedChartProps> = (props) => {
                 <AnimatedLineStroke pathD={d} progress={progress} color={color} strokeWidth={sw} />
               )}
               {(s.showDots ?? showDots) &&
-                p.map((pt, k) => (
-                  <circle key={k} cx={pt.x} cy={pt.y} r={dotSize} fill={color} stroke={themeColors.tooltipBg} strokeWidth={1} opacity={Math.min(1, progress * 2.5)} />
-                ))}
+                p.map((pt, k) =>
+                  pt.missing ? null : s.dotShape && s.dotShape !== "circle" ? (
+                    <ChartSymbol
+                      key={k}
+                      shape={s.dotShape}
+                      cx={pt.x}
+                      cy={pt.y}
+                      size={r}
+                      fill={color}
+                      stroke={themeColors.tooltipBg}
+                      strokeWidth={1}
+                      opacity={Math.min(1, progress * 2.5)}
+                    />
+                  ) : (
+                    <circle key={k} cx={pt.x} cy={pt.y} r={r} fill={color} stroke={themeColors.tooltipBg} strokeWidth={1} opacity={Math.min(1, progress * 2.5)} />
+                  ),
+                )}
             </g>
           );
         })}
+        {labelOf.some(Boolean) && (
+          <g className="ds-chart-data-labels" opacity={Math.min(1, progress * 1.5)}>
+            {bars.map((b) => {
+              if (!b.label) return null;
+              const row = data[b.idx];
+              return (
+                <DataLabelText
+                  key={`l-${b.key}`}
+                  text={b.label.text(b.value, row, b.idx)}
+                  placement={barLabelPlacement(b, b.label.position, b.label.offset, false, b.value < 0)}
+                  fontSize={b.label.fontSize}
+                  fontWeight={b.label.fontWeight}
+                  color={b.label.color(b.value, row, b.idx)}
+                />
+              );
+            })}
+            {series.map((s, i) => {
+              const label = labelOf[i];
+              if (!label || s.type === "bar") return null;
+              const lift = s.type === "line" && (s.showDots ?? showDots) ? (s.dotSize ?? dotSize) : 0;
+              return pts(s, s.dataKey).map((pt) => {
+                if (pt.missing) return null;
+                const row = data[pt.i];
+                const v = num(row, s.dataKey);
+                return (
+                  <DataLabelText
+                    key={`l-${s.type}-${s.dataKey}-${pt.i}`}
+                    text={label.text(v, row, pt.i)}
+                    placement={pointLabelPlacement(pt.x, pt.y, label.position, label.offset + lift)}
+                    fontSize={label.fontSize}
+                    fontWeight={label.fontWeight}
+                    color={label.color(v, row, pt.i)}
+                  />
+                );
+              });
+            })}
+          </g>
+        )}
         {showTooltip && showCrosshair && tooltip !== null && data.length > 0 && (
           <g className="ds-chart-crosshair" pointerEvents="none">
             <line
@@ -373,12 +544,12 @@ const ComposedChartComponent: React.FC<ComposedChartProps> = (props) => {
               opacity={0.85}
             />
             {series.map((s, i) =>
-              s.type === "line" || s.type === "area" ? (
+              (s.type === "line" || s.type === "area") && !missing(data[tooltip.activeIndex], s.dataKey) ? (
                 <circle
                   key={`hit-${s.dataKey}`}
                   cx={centers[tooltip.activeIndex]}
                   cy={yOf(s, num(data[tooltip.activeIndex], s.dataKey))}
-                  r={dotSize + 3}
+                  r={activeDotSize ?? (s.dotSize ?? dotSize) + 3}
                   fill={colorOf(s, i)}
                   stroke={themeColors.tooltipBg}
                   strokeWidth={2}
@@ -400,7 +571,12 @@ const ComposedChartComponent: React.FC<ComposedChartProps> = (props) => {
             color={themeColors.axisText}
           />
         )}
-        <XAxisLabels positions={centers} labels={xLabels} indices={tickIdx} y={m.top + innerH + 16} angle={xTickAngle} color={themeColors.axisText} />
+        {showXAxis && (
+          <XAxisLabels positions={centers} labels={xLabels} indices={tickIdx} y={m.top + innerH + 16} angle={xTickAngle} color={themeColors.axisText} />
+        )}
+        <AxisTitle text={xAxisLabel} side="bottom" plot={plotBox} width={w} height={h} color={themeColors.axisText} />
+        <AxisTitle text={yAxisLabel} side="left" plot={plotBox} width={w} height={h} color={themeColors.axisText} />
+        <AxisTitle text={rightTitle} side="right" plot={plotBox} width={w} height={h} color={themeColors.axisText} />
       </svg>
       {showTooltip && tooltip && (
         <ChartTooltip

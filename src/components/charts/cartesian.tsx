@@ -7,11 +7,15 @@
 import React from "react";
 import type {
   CartesianAxisProps,
+  ChartAxisDomain,
   ChartDataPoint,
   ChartDataSeries,
   ChartLabelFormatter,
+  ChartMarkerShape,
+  ChartTooltipFormatter,
   ChartValueFormatter,
 } from "./Chart.types";
+import { symbolPath } from "./chartMarks";
 
 const AXIS_FONT_SIZE = 11;
 /** Rough glyph width for 11px UI text — used only for auto tick skipping. */
@@ -23,6 +27,14 @@ const defaultNumberFormat =
 export function defaultFormatNumber(v: number): string {
   if (!Number.isFinite(v)) return "";
   return defaultNumberFormat ? defaultNumberFormat.format(v) : String(Math.round(v * 100) / 100);
+}
+
+/** True when a datum field has no plottable number (missing, null, empty or non-numeric). */
+export function isMissing(row: ChartDataPoint | undefined, key: string): boolean {
+  const v = row?.[key] as unknown;
+  if (typeof v === "number") return !Number.isFinite(v);
+  if (typeof v === "string") return v.trim() === "" || !Number.isFinite(Number(v));
+  return true;
 }
 
 /** Numeric value of a datum field (non-numbers → 0). */
@@ -74,6 +86,8 @@ export interface ResolvedAxes {
   rightTickFormat: (v: number) => string;
   labelFormat: ChartLabelFormatter | undefined;
   valueFormatter: ChartValueFormatter | undefined;
+  /** Datum-aware tooltip value formatter (`tooltipFormatter` prop). */
+  tooltipFormatter: ChartTooltipFormatter | undefined;
 }
 
 export function resolveAxes(props: CartesianAxisProps, series: ChartDataSeries[]): ResolvedAxes {
@@ -89,6 +103,7 @@ export function resolveAxes(props: CartesianAxisProps, series: ChartDataSeries[]
     rightTickFormat,
     labelFormat: props.labelFormatter ?? props.tooltipLabelFormatter,
     valueFormatter: vf,
+    tooltipFormatter: props.tooltipFormatter,
   };
 }
 
@@ -103,12 +118,19 @@ export function tooltipLabel(
   return labelFormat ? labelFormat(raw, row, index) : String(raw ?? "");
 }
 
-/** Pre-formatted tooltip value text (undefined → tooltip prints the raw number). */
+/**
+ * Pre-formatted tooltip value text (undefined → tooltip prints the raw number).
+ * A datum-aware `tf` (`tooltipFormatter`) wins over `vf` when the datum is supplied.
+ */
 export function tooltipValue(
   vf: ChartValueFormatter | undefined,
   value: number,
   dataKey: string,
+  tf?: ChartTooltipFormatter,
+  datum?: ChartDataPoint,
+  index = 0,
 ): string | undefined {
+  if (tf && datum) return tf(value, dataKey, datum, index);
   return vf ? vf(value, dataKey) : undefined;
 }
 
@@ -223,7 +245,7 @@ export function ChartLegend({
   position,
   textColor,
 }: {
-  items: { key: string; label: string; color: string; shape: "square" | "line" | "band" }[];
+  items: { key: string; label: string; color: string; shape: "square" | "line" | "band"; marker?: ChartMarkerShape }[];
   position: "top" | "bottom" | "left" | "right";
   textColor: string;
 }) {
@@ -242,16 +264,22 @@ export function ChartLegend({
     >
       {items.map((it) => (
         <div key={it.key} style={{ display: "flex", alignItems: "center", gap: 6 }}>
-          <span
-            aria-hidden
-            style={{
-              width: 12,
-              height: it.shape === "line" ? 3 : 12,
-              borderRadius: 2,
-              background: it.color,
-              opacity: it.shape === "band" ? 0.35 : 1,
-            }}
-          />
+          {it.marker ? (
+            <svg aria-hidden width={12} height={12} viewBox="0 0 12 12">
+              <path d={symbolPath(it.marker, 6, 6, 5)} fill={it.color} />
+            </svg>
+          ) : (
+            <span
+              aria-hidden
+              style={{
+                width: 12,
+                height: it.shape === "line" ? 3 : 12,
+                borderRadius: 2,
+                background: it.color,
+                opacity: it.shape === "band" ? 0.35 : 1,
+              }}
+            />
+          )}
           <span style={{ color: textColor }}>{it.label}</span>
         </div>
       ))}
@@ -270,24 +298,105 @@ export interface ValueAxis {
 /**
  * Build a value axis for `[min, max]`. When the axis is visible the domain is nice-rounded so
  * ticks land on round numbers; when hidden the raw extent is kept (pre-0.0.4 behaviour).
+ *
+ * `fixed` overrides one or both ends (`yDomain`); values outside a fixed domain are clamped to
+ * the plot edge.
  */
 export function buildValueAxis(
   extent: [number, number],
   range: [number, number],
   visible: boolean,
   tickCount = 5,
+  fixed?: ChartAxisDomain,
 ): ValueAxis {
+  const lo = fixed && typeof fixed[0] === "number" && Number.isFinite(fixed[0]) ? fixed[0] : undefined;
+  const hi = fixed && typeof fixed[1] === "number" && Number.isFinite(fixed[1]) ? fixed[1] : undefined;
   let domain: [number, number] = extent;
   let ticks: number[] = [];
-  if (visible) {
-    const nice = niceTicks(extent[0], extent[1], tickCount);
-    domain = nice.domain;
-    ticks = nice.ticks;
+  if (lo === undefined && hi === undefined) {
+    if (visible) {
+      const nice = niceTicks(extent[0], extent[1], tickCount);
+      domain = nice.domain;
+      ticks = nice.ticks;
+    }
+  } else {
+    const nice = niceTicks(lo ?? Math.min(extent[0], hi ?? extent[0]), hi ?? Math.max(extent[1], lo ?? extent[1]), tickCount);
+    let d0 = lo ?? (visible ? nice.domain[0] : extent[0]);
+    let d1 = hi ?? (visible ? nice.domain[1] : extent[1]);
+    if (d0 === d1) d1 = d0 + 1;
+    if (d0 > d1) [d0, d1] = [d1, d0];
+    domain = [d0, d1];
+    if (visible) {
+      const eps = (d1 - d0) * 1e-9;
+      ticks = niceTicks(d0, d1, tickCount).ticks.filter((t) => t >= d0 - eps && t <= d1 + eps);
+      if (ticks.length < 2) ticks = [d0, d1];
+    }
   }
   const [d0, d1] = domain;
   const span = d1 - d0 || 1;
   const k = (range[1] - range[0]) / span;
-  return { domain, ticks, scale: (v: number) => range[0] + (v - d0) * k };
+  const clamp = lo !== undefined || hi !== undefined;
+  const rMin = Math.min(range[0], range[1]);
+  const rMax = Math.max(range[0], range[1]);
+  return {
+    domain,
+    ticks,
+    scale: clamp
+      ? (v: number) => Math.min(rMax, Math.max(rMin, range[0] + (v - d0) * k))
+      : (v: number) => range[0] + (v - d0) * k,
+  };
+}
+
+/** Extra margin reserved for an axis title. */
+export const AXIS_TITLE_PAD = 18;
+
+/** Axis title text — bottom (centred under the plot), left / right (rotated). */
+export function AxisTitle({
+  text,
+  side,
+  plot,
+  width,
+  height,
+  color,
+}: {
+  text: string | undefined;
+  side: "bottom" | "left" | "right";
+  plot: { left: number; top: number; width: number; height: number };
+  width: number;
+  height: number;
+  color: string;
+}) {
+  if (!text) return null;
+  const common = { fill: color, fontSize: AXIS_FONT_SIZE, textAnchor: "middle" as const };
+  if (side === "bottom") {
+    return (
+      <text className="ds-chart-axis-title ds-chart-axis-title--bottom" x={plot.left + plot.width / 2} y={height - 4} {...common}>
+        {text}
+      </text>
+    );
+  }
+  const x = side === "left" ? 12 : width - 12;
+  const y = plot.top + plot.height / 2;
+  return (
+    <text
+      className={`ds-chart-axis-title ds-chart-axis-title--${side}`}
+      x={x}
+      y={y}
+      transform={`rotate(${side === "left" ? -90 : 90} ${x} ${y})`}
+      {...common}
+    >
+      {text}
+    </text>
+  );
+}
+
+/** Grid line flags: `undefined` mode keeps the chart's own default pair. */
+export function gridFlags(
+  mode: "horizontal" | "vertical" | "both" | undefined,
+  defaults: { horizontal: boolean; vertical: boolean },
+): { horizontal: boolean; vertical: boolean } {
+  if (!mode) return defaults;
+  return { horizontal: mode !== "vertical", vertical: mode !== "horizontal" };
 }
 
 /** Series bound to one side. */

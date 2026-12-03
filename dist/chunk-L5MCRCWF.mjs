@@ -9,7 +9,7 @@ import {
 import {
   CHART_THEME_COLORS,
   ChartTooltip
-} from "./chunk-L7FCKHCM.mjs";
+} from "./chunk-T2LAONFI.mjs";
 
 // src/components/charts/PieChart.tsx
 import React, { useCallback, useMemo, useRef, useState } from "react";
@@ -39,6 +39,16 @@ var PieChartComponent = ({
   labelFormatter,
   labelPosition = "inside",
   valueFormatter,
+  activeIndex,
+  activeOnHover = false,
+  onActiveIndexChange,
+  activeShape = "expand",
+  activeShapeSize = 8,
+  onSliceClick,
+  stroke,
+  strokeWidth = 2,
+  minSize = 280,
+  ariaLabel,
   width = "100%",
   height = 300,
   margin = { top: 10, right: 10, left: 10, bottom: 10 },
@@ -68,8 +78,9 @@ var PieChartComponent = ({
   const [tooltip, setTooltip] = useState(null);
   const w = typeof width === "number" ? width : 400;
   const h = typeof height === "number" ? height : 300;
-  const chartW = Math.max(200, typeof width === "number" ? width : 400);
-  const chartH = Math.max(200, typeof height === "number" ? height : 300);
+  const floor = Math.min(200, Math.max(0, minSize));
+  const chartW = Math.max(floor, typeof width === "number" ? width : 400);
+  const chartH = Math.max(floor, typeof height === "number" ? height : 300);
   const m = {
     top: (_a = margin == null ? void 0 : margin.top) != null ? _a : 10,
     right: (_b = margin == null ? void 0 : margin.right) != null ? _b : 10,
@@ -111,10 +122,35 @@ var PieChartComponent = ({
     return labelFormatter ? labelFormatter({ name: d.name, value: d.value, percent, index: i }) : `${percent.toFixed(0)}%`;
   };
   const fmtValue = (v, name) => valueFormatter ? valueFormatter(v, name) : String(v);
+  const controlled = activeIndex !== void 0;
+  const active = controlled ? activeIndex != null ? activeIndex : null : activeOnHover ? hovered : null;
+  const interactive = Boolean(onSliceClick || onActiveIndexChange);
+  const lastNotified = useRef(null);
+  const notify = useCallback(
+    (i) => {
+      if (lastNotified.current === i)
+        return;
+      lastNotified.current = i;
+      onActiveIndexChange == null ? void 0 : onActiveIndexChange(i);
+    },
+    [onActiveIndexChange]
+  );
+  const geometry = (i, startDeg, endDeg) => {
+    var _a2, _b2;
+    const isActive = active === i;
+    let dist = ((_b2 = (_a2 = data[i]) == null ? void 0 : _a2.explode) != null ? _b2 : 0) / 100 * or;
+    if (isActive && activeShape === "offset")
+      dist += activeShapeSize;
+    const mid = (startDeg + endDeg) / 2;
+    const off = dist > 0 ? polarToCartesian(0, 0, dist, mid) : { x: 0, y: 0 };
+    const rOut = isActive && activeShape === "expand" ? or + activeShapeSize : or;
+    return { dx: off.x, dy: off.y, rOut, isActive };
+  };
   const handleSlicePointer = useCallback(
     (e, i) => {
       var _a2, _b2;
       setHovered(i);
+      notify(i);
       if (!showTooltip || !containerRef.current)
         return;
       const rect = containerRef.current.getBoundingClientRect();
@@ -136,12 +172,13 @@ var PieChartComponent = ({
         ]
       });
     },
-    [showTooltip, data, colors, total, valueFormatter]
+    [showTooltip, data, colors, total, valueFormatter, notify]
   );
   const handleMouseLeave = useCallback(() => {
     setHovered(null);
     setTooltip(null);
-  }, []);
+    notify(null);
+  }, [notify]);
   return /* @__PURE__ */ jsxs(
     "div",
     {
@@ -150,8 +187,8 @@ var PieChartComponent = ({
       style: {
         width: typeof width === "string" ? width : w,
         height: typeof height === "string" ? height : h,
-        minWidth: 280,
-        minHeight: 280,
+        minWidth: minSize,
+        minHeight: minSize,
         position: "relative",
         display: "flex",
         flexDirection: "column",
@@ -159,7 +196,7 @@ var PieChartComponent = ({
         ...style
       },
       children: [
-        /* @__PURE__ */ jsxs("div", { style: { display: "flex", alignItems: "center", flex: 1, minHeight: 260, position: "relative" }, children: [
+        /* @__PURE__ */ jsxs("div", { style: { display: "flex", alignItems: "center", flex: 1, minHeight: Math.max(0, minSize - 20), position: "relative" }, children: [
           /* @__PURE__ */ jsx(
             "svg",
             {
@@ -168,34 +205,61 @@ var PieChartComponent = ({
               viewBox: `0 0 ${chartW} ${chartH}`,
               preserveAspectRatio: "xMidYMid meet",
               style: { overflow: "visible" },
+              role: ariaLabel ? "img" : void 0,
+              "aria-label": ariaLabel,
               onMouseLeave: handleMouseLeave,
               children: /* @__PURE__ */ jsxs("g", { transform: `translate(${cx} ${cy}) scale(${scaleFactor}) translate(${-cx} ${-cy})`, children: [
-                slices.map((slice, i) => /* @__PURE__ */ jsx(
-                  "path",
-                  {
-                    d: arcPath(cx, cy, or, slice.startDeg, slice.endDeg, ir),
-                    fill: slice.color,
-                    stroke: themeColors.tooltipBg,
-                    strokeWidth: 2,
-                    opacity: hovered !== null && hovered !== i ? 0.5 : 1,
-                    onMouseEnter: (e) => handleSlicePointer(e, i),
-                    onMouseMove: (e) => handleSlicePointer(e, i),
-                    style: { cursor: "pointer" },
-                    children: !showTooltip && /* @__PURE__ */ jsxs("title", { children: [
-                      slice.name,
-                      ": ",
-                      fmtValue(slice.value, slice.name),
-                      " (",
-                      (slice.value / total * 100).toFixed(1),
-                      "%)"
-                    ] })
-                  },
-                  i
-                )),
+                slices.map((slice, i) => {
+                  const g = geometry(i, slice.startDeg, slice.endDeg);
+                  const pct = (slice.value / total * 100).toFixed(1);
+                  return /* @__PURE__ */ jsx(
+                    "path",
+                    {
+                      d: arcPath(cx + g.dx, cy + g.dy, g.rOut, slice.startDeg, slice.endDeg, ir),
+                      fill: slice.color,
+                      stroke: stroke != null ? stroke : themeColors.tooltipBg,
+                      strokeWidth,
+                      opacity: hovered !== null && hovered !== i ? 0.5 : 1,
+                      "data-active": g.isActive ? "true" : void 0,
+                      className: "ds-chart-pie-slice",
+                      onMouseEnter: (e) => handleSlicePointer(e, i),
+                      onMouseMove: (e) => handleSlicePointer(e, i),
+                      onClick: onSliceClick ? () => onSliceClick(data[i], i) : void 0,
+                      tabIndex: interactive ? 0 : void 0,
+                      role: interactive ? "button" : void 0,
+                      "aria-label": interactive ? `${slice.name}: ${fmtValue(slice.value, slice.name)} (${pct}%)` : void 0,
+                      onFocus: interactive ? () => {
+                        setHovered(i);
+                        notify(i);
+                      } : void 0,
+                      onBlur: interactive ? () => {
+                        setHovered(null);
+                        notify(null);
+                      } : void 0,
+                      onKeyDown: onSliceClick ? (e) => {
+                        if (e.key === "Enter" || e.key === " ") {
+                          e.preventDefault();
+                          onSliceClick(data[i], i);
+                        }
+                      } : void 0,
+                      style: { cursor: "pointer" },
+                      children: !showTooltip && /* @__PURE__ */ jsxs("title", { children: [
+                        slice.name,
+                        ": ",
+                        fmtValue(slice.value, slice.name),
+                        " (",
+                        pct,
+                        "%)"
+                      ] })
+                    },
+                    i
+                  );
+                }),
                 showLabels && labelPosition === "inside" && slices.map((slice, i) => {
                   const midDeg = (slice.startDeg + slice.endDeg) / 2;
-                  const labelR = ir + (or - ir) * 0.5;
-                  const { x: lx, y: ly } = polarToCartesian(cx, cy, labelR, midDeg);
+                  const g = geometry(i, slice.startDeg, slice.endDeg);
+                  const labelR = ir + (g.rOut - ir) * 0.5;
+                  const { x: lx, y: ly } = polarToCartesian(cx + g.dx, cy + g.dy, labelR, midDeg);
                   return /* @__PURE__ */ jsx(
                     "text",
                     {
@@ -214,9 +278,10 @@ var PieChartComponent = ({
                 }),
                 showLabels && labelPosition === "outside" && slices.map((slice, i) => {
                   const midDeg = (slice.startDeg + slice.endDeg) / 2;
-                  const p0 = polarToCartesian(cx, cy, or, midDeg);
-                  const p1 = polarToCartesian(cx, cy, or + 10, midDeg);
-                  const pt = polarToCartesian(cx, cy, or + 14, midDeg);
+                  const g = geometry(i, slice.startDeg, slice.endDeg);
+                  const p0 = polarToCartesian(cx + g.dx, cy + g.dy, g.rOut, midDeg);
+                  const p1 = polarToCartesian(cx + g.dx, cy + g.dy, g.rOut + 10, midDeg);
+                  const pt = polarToCartesian(cx + g.dx, cy + g.dy, g.rOut + 14, midDeg);
                   const norm = (midDeg % 360 + 360) % 360;
                   const anchor = norm > 5 && norm < 175 ? "start" : norm > 185 && norm < 355 ? "end" : "middle";
                   return /* @__PURE__ */ jsxs("g", { opacity: animProgress, style: { pointerEvents: "none" }, children: [
@@ -312,4 +377,4 @@ export {
   pieLabelNamePercent,
   PieChart_default
 };
-//# sourceMappingURL=chunk-ZXOATXM7.mjs.map
+//# sourceMappingURL=chunk-L5MCRCWF.mjs.map

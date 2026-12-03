@@ -1,3 +1,7 @@
+import {
+  symbolPath
+} from "./chunk-6TRDREND.mjs";
+
 // src/components/charts/cartesian.tsx
 import { jsx, jsxs } from "react/jsx-runtime";
 var AXIS_FONT_SIZE = 11;
@@ -7,6 +11,14 @@ function defaultFormatNumber(v) {
   if (!Number.isFinite(v))
     return "";
   return defaultNumberFormat ? defaultNumberFormat.format(v) : String(Math.round(v * 100) / 100);
+}
+function isMissing(row, key) {
+  const v = row == null ? void 0 : row[key];
+  if (typeof v === "number")
+    return !Number.isFinite(v);
+  if (typeof v === "string")
+    return v.trim() === "" || !Number.isFinite(Number(v));
+  return true;
 }
 function num(row, key) {
   const v = row == null ? void 0 : row[key];
@@ -60,14 +72,17 @@ function resolveAxes(props, series) {
     leftTickFormat,
     rightTickFormat,
     labelFormat: (_d = props.labelFormatter) != null ? _d : props.tooltipLabelFormatter,
-    valueFormatter: vf
+    valueFormatter: vf,
+    tooltipFormatter: props.tooltipFormatter
   };
 }
 function tooltipLabel(row, index, xAxisKey, labelFormat) {
   const raw = row[xAxisKey];
   return labelFormat ? labelFormat(raw, row, index) : String(raw != null ? raw : "");
 }
-function tooltipValue(vf, value, dataKey) {
+function tooltipValue(vf, value, dataKey, tf, datum, index = 0) {
+  if (tf && datum)
+    return tf(value, dataKey, datum, index);
   return vf ? vf(value, dataKey) : void 0;
 }
 function xTickIndices(labels, interval, slotWidth, angle = 0) {
@@ -156,7 +171,7 @@ function ChartLegend({
         fontSize: 12
       },
       children: items.map((it) => /* @__PURE__ */ jsxs("div", { style: { display: "flex", alignItems: "center", gap: 6 }, children: [
-        /* @__PURE__ */ jsx(
+        it.marker ? /* @__PURE__ */ jsx("svg", { "aria-hidden": true, width: 12, height: 12, viewBox: "0 0 12 12", children: /* @__PURE__ */ jsx("path", { d: symbolPath(it.marker, 6, 6, 5), fill: it.color }) }) : /* @__PURE__ */ jsx(
           "span",
           {
             "aria-hidden": true,
@@ -174,18 +189,78 @@ function ChartLegend({
     }
   );
 }
-function buildValueAxis(extent, range, visible, tickCount = 5) {
+function buildValueAxis(extent, range, visible, tickCount = 5, fixed) {
+  const lo = fixed && typeof fixed[0] === "number" && Number.isFinite(fixed[0]) ? fixed[0] : void 0;
+  const hi = fixed && typeof fixed[1] === "number" && Number.isFinite(fixed[1]) ? fixed[1] : void 0;
   let domain = extent;
   let ticks = [];
-  if (visible) {
-    const nice = niceTicks(extent[0], extent[1], tickCount);
-    domain = nice.domain;
-    ticks = nice.ticks;
+  if (lo === void 0 && hi === void 0) {
+    if (visible) {
+      const nice = niceTicks(extent[0], extent[1], tickCount);
+      domain = nice.domain;
+      ticks = nice.ticks;
+    }
+  } else {
+    const nice = niceTicks(lo != null ? lo : Math.min(extent[0], hi != null ? hi : extent[0]), hi != null ? hi : Math.max(extent[1], lo != null ? lo : extent[1]), tickCount);
+    let d02 = lo != null ? lo : visible ? nice.domain[0] : extent[0];
+    let d12 = hi != null ? hi : visible ? nice.domain[1] : extent[1];
+    if (d02 === d12)
+      d12 = d02 + 1;
+    if (d02 > d12)
+      [d02, d12] = [d12, d02];
+    domain = [d02, d12];
+    if (visible) {
+      const eps = (d12 - d02) * 1e-9;
+      ticks = niceTicks(d02, d12, tickCount).ticks.filter((t) => t >= d02 - eps && t <= d12 + eps);
+      if (ticks.length < 2)
+        ticks = [d02, d12];
+    }
   }
   const [d0, d1] = domain;
   const span = d1 - d0 || 1;
   const k = (range[1] - range[0]) / span;
-  return { domain, ticks, scale: (v) => range[0] + (v - d0) * k };
+  const clamp = lo !== void 0 || hi !== void 0;
+  const rMin = Math.min(range[0], range[1]);
+  const rMax = Math.max(range[0], range[1]);
+  return {
+    domain,
+    ticks,
+    scale: clamp ? (v) => Math.min(rMax, Math.max(rMin, range[0] + (v - d0) * k)) : (v) => range[0] + (v - d0) * k
+  };
+}
+var AXIS_TITLE_PAD = 18;
+function AxisTitle({
+  text,
+  side,
+  plot,
+  width,
+  height,
+  color
+}) {
+  if (!text)
+    return null;
+  const common = { fill: color, fontSize: AXIS_FONT_SIZE, textAnchor: "middle" };
+  if (side === "bottom") {
+    return /* @__PURE__ */ jsx("text", { className: "ds-chart-axis-title ds-chart-axis-title--bottom", x: plot.left + plot.width / 2, y: height - 4, ...common, children: text });
+  }
+  const x = side === "left" ? 12 : width - 12;
+  const y = plot.top + plot.height / 2;
+  return /* @__PURE__ */ jsx(
+    "text",
+    {
+      className: `ds-chart-axis-title ds-chart-axis-title--${side}`,
+      x,
+      y,
+      transform: `rotate(${side === "left" ? -90 : 90} ${x} ${y})`,
+      ...common,
+      children: text
+    }
+  );
+}
+function gridFlags(mode, defaults) {
+  if (!mode)
+    return defaults;
+  return { horizontal: mode !== "vertical", vertical: mode !== "horizontal" };
 }
 function seriesOnSide(series, side) {
   return series.filter((s) => {
@@ -196,6 +271,7 @@ function seriesOnSide(series, side) {
 
 export {
   defaultFormatNumber,
+  isMissing,
   num,
   niceTicks,
   resolveAxes,
@@ -206,6 +282,9 @@ export {
   YAxisLabels,
   ChartLegend,
   buildValueAxis,
+  AXIS_TITLE_PAD,
+  AxisTitle,
+  gridFlags,
   seriesOnSide
 };
-//# sourceMappingURL=chunk-SEUD4RWC.mjs.map
+//# sourceMappingURL=chunk-X2ZUPQUX.mjs.map

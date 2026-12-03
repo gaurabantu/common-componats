@@ -14,7 +14,7 @@ Reusable React components and hooks built around the UX Governance design system
 - **feedback states:** `EmptyState`, `ErrorState`, `OfflineBanner`, `FeedbackState` (variant-driven union); animated SVG illustrations: `NoDataAnimation`, `NoSearchResultsAnimation`, `ErrorAnimation`, `OfflineAnimation`, `SuccessAnimation`, `InfoAnimation`
 - **navigation and shell:** `DashboardShell` (`AppShell` alias), `AppSidebar`, `AppTopbar`
 - **data:** `Table` (column-driven grid) and semantic primitives (`TableRoot`, `TableCaption`, `TableHeader`, `TableBody`, `TableFooter`, `TableRow`, `TableHead`, `TableCell`)
-- **charts (native SVG):** `LineChart`, `BarChart`, `PieChart`, `AreaChart`, `ChartTooltip`
+- **charts (native SVG):** `LineChart`, `BarChart`, `PieChart`, `AreaChart`, `ComposedChart`, `WaterfallChart`, `RadarChart`, `PolarChart`, `ScatterChart`, `ChartTooltip`
 - **theming helpers:** `mergeSidebarTokensStyle`, `mergeTopbarTokensStyle`
 - **companion hooks package (`ui-common-hooks`):** 25 typed hooks — gestures, async, overlay, table, selection, pagination, responsive, online status, phase machine, debounce, toggle, storage, and more
 
@@ -111,7 +111,7 @@ The package exposes a **main entry** and **focused subpaths** so apps can load l
 | Import from | Use when |
 |-------------|----------|
 | `ui-common-components` | You need components from several areas (e.g. forms + layout), or a single small example. |
-| `ui-common-components/charts` | Charts (`LineChart`, `BarChart`, `PieChart`, `AreaChart`), optional `ChartTooltip`, and chart types. |
+| `ui-common-components/charts` | Charts (`LineChart`, `BarChart`, `PieChart`, `AreaChart`, `ComposedChart`, `WaterfallChart`, `RadarChart`, `PolarChart`, `ScatterChart`), optional `ChartTooltip`, and chart types. |
 | `ui-common-components/shell` | Only `DashboardShell`, `AppShell`, `AppSidebar`, `AppTopbar`, and shell helpers/types. |
 | `ui-common-components/table` | Data `Table` (`columns` / `data`) and semantic primitives (`TableRoot`, `TableHeader`, `TableBody`, `TableRow`, `TableHead`, `TableCell`, …), plus types. |
 
@@ -332,6 +332,11 @@ Shell UX rules (dashboard / enterprise): [`docs/internal/SIDEBAR_NAVIGATION_SYST
 - `BarChart`
 - `PieChart`
 - `AreaChart`
+- `ComposedChart`
+- `WaterfallChart`
+- `RadarChart`
+- `PolarChart`
+- `ScatterChart`
 - `ChartTooltip` (optional advanced composition; charts include interactive tooltips by default)
 
 ## Recommended usage patterns

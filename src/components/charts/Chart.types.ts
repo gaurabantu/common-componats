@@ -19,7 +19,94 @@ export interface ChartDataSeries {
   yAxis?: ChartYAxisSide;
   /** SVG dash pattern for line strokes, e.g. `"5 5"` (Line / Composed line series). */
   strokeDasharray?: string;
+  /**
+   * Data labels for this series (Bar / Line / Area / Composed). Overrides the chart-level
+   * `showDataLabels`: `false` hides them for this series, `true` / an object turns them on
+   * (an object is merged over the chart-level config).
+   */
+  dataLabels?: ChartDataLabelOption;
+  /** Marker shape for line dots (Line / Composed line / Radar). @default "circle" */
+  dotShape?: ChartMarkerShape;
+  /** Marker size (radius in px) for this series' dots; falls back to the chart `dotSize`. */
+  dotSize?: number;
 }
+
+/** Marker / symbol shapes (recharts `Symbols` equivalents plus `triangleDown` / `plus`). */
+export type ChartMarkerShape =
+  | "circle"
+  | "square"
+  | "diamond"
+  | "triangle"
+  | "triangleDown"
+  | "cross"
+  | "plus"
+  | "star"
+  | "wye";
+
+/**
+ * Where a data label sits relative to its mark.
+ *
+ * Bars (orientation- and sign-aware):
+ * - `"outside"` — just beyond the data end (recharts `top` for positive columns)
+ * - `"insideEnd"` / `"inside"` — inside the bar, at the data end (recharts `insideTop`)
+ * - `"center"` — centred in the bar
+ * - `"insideBase"` — inside the bar, at the baseline
+ * - `"top"` / `"bottom"` / `"left"` / `"right"` — physical sides of the bar rectangle
+ *
+ * Points (Line / Area / Radar / Scatter): `"top"` (default), `"bottom"`, `"left"`, `"right"`,
+ * `"center"`; `"outside"` = `"top"`, the `inside*` values = `"center"`.
+ */
+export type ChartDataLabelPosition =
+  | "top"
+  | "bottom"
+  | "left"
+  | "right"
+  | "center"
+  | "inside"
+  | "insideEnd"
+  | "insideBase"
+  | "outside";
+
+/** Data label settings (chart-level `showDataLabels` or per-series `dataLabels`). */
+export interface ChartDataLabelConfig {
+  /** Default: `"outside"` for bars (`"center"` when stacked), `"top"` for points. */
+  position?: ChartDataLabelPosition;
+  /**
+   * Label text. Defaults to `valueFormatter(value, dataKey)` or a locale number.
+   * Return `""` to skip a single label.
+   */
+  formatter?: (value: number, datum: ChartDataPoint, index: number, dataKey: string) => string;
+  /** Gap between the mark and the label in px. @default 4 */
+  offset?: number;
+  /** @default 11 */
+  fontSize?: number;
+  fontWeight?: number | string;
+  /**
+   * Text colour (a design token). A function can colour per value (e.g. negatives in red);
+   * returning `undefined` falls back to the default (secondary text outside, on-primary inside bars).
+   */
+  color?: string | ((value: number, datum: ChartDataPoint, index: number) => string | undefined);
+}
+
+/** `true` = default labels, `false` = none, object = configured. */
+export type ChartDataLabelOption = boolean | ChartDataLabelConfig;
+
+/**
+ * Value-axis domain override. Each end is a number (fixed) or `"auto"` (nice-rounded from data).
+ * Values beyond a fixed end are clamped to the plot edge (recharts `allowDataOverflow`).
+ */
+export type ChartAxisDomain = [number | "auto", number | "auto"];
+
+/** Which grid lines to draw when `showGrid` is on (physical direction). */
+export type ChartGridLines = "horizontal" | "vertical" | "both";
+
+/** Datum-aware tooltip value formatter (wins over `valueFormatter` in the tooltip). */
+export type ChartTooltipFormatter = (
+  value: number,
+  dataKey: string,
+  datum: ChartDataPoint,
+  index: number,
+) => string;
 
 /** Y axis a series is bound to. */
 export type ChartYAxisSide = "left" | "right";
@@ -74,6 +161,33 @@ export interface CartesianAxisProps {
   showYAxis?: boolean;
   /** Approximate number of Y ticks (nice-rounded). @default 5 */
   yTickCount?: number;
+  /**
+   * Show the category-axis tick labels (X for columns / lines, the left edge for horizontal bars).
+   * @default true
+   */
+  showXAxis?: boolean;
+  /** Category-axis title (below the plot; left of it for horizontal bars). */
+  xAxisLabel?: string;
+  /** Value-axis title (rotated on the left; below the plot for horizontal bars). */
+  yAxisLabel?: string;
+  /** Right value-axis title (dual-axis charts). */
+  rightYAxisLabel?: string;
+  /** Fixed / partial value-axis domain, e.g. `[0, 100]` or `[0, "auto"]`. */
+  yDomain?: ChartAxisDomain;
+  /** Right value-axis domain (dual-axis charts). */
+  rightYDomain?: ChartAxisDomain;
+  /** Datum-aware tooltip value text `(value, dataKey, datum, index)`; wins over `valueFormatter`. */
+  tooltipFormatter?: ChartTooltipFormatter;
+  /**
+   * Grid line direction when `showGrid` is on. Omit to keep each chart's default
+   * (value-tick lines; LineChart also draws a few vertical guides).
+   */
+  gridLines?: ChartGridLines;
+  /**
+   * Chart-wide data labels (Bar / Line / Area / Composed). `true` = defaults; an object configures
+   * position / formatter / style. Per-series `dataLabels` wins. @default false
+   */
+  showDataLabels?: ChartDataLabelOption;
 }
 
 /** Chart theme for light/dark backgrounds */
@@ -141,6 +255,11 @@ export interface ChartLayoutProps {
    * Honors `prefers-reduced-motion`.
    */
   chartAnimation?: ChartAnimationOption;
+  /**
+   * Accessible name for the chart. When set, the SVG gets `role="img"` and this `aria-label`
+   * (pair it with a data table or summary text for screen-reader users).
+   */
+  ariaLabel?: string;
   className?: string;
   style?: React.CSSProperties;
 }

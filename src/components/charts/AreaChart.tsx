@@ -8,10 +8,15 @@ import { ChartTooltip } from "./ChartTooltip";
 import { resolveChartAnimation, useChartAnimationProgress } from "./useChartAnimation";
 import { getValueExtent, linePath, areaPath } from "./utils";
 import {
+  AXIS_TITLE_PAD,
+  AxisTitle,
   ChartLegend,
   XAxisLabels,
   YAxisLabels,
   buildValueAxis,
+  defaultFormatNumber,
+  gridFlags,
+  isMissing,
   num,
   resolveAxes,
   seriesOnSide,
@@ -19,6 +24,7 @@ import {
   tooltipValue,
   xTickIndices,
 } from "./cartesian";
+import { ChartSymbol, DataLabelText, pointLabelPlacement, resolveDataLabel } from "./chartMarks";
 
 const DEFAULT_COLORS = [
   "var(--button-primary-default-bg)",
@@ -37,6 +43,19 @@ export interface AreaChartProps extends ChartLayoutProps, CartesianAxisProps {
   stacked?: boolean;
   curve?: "linear" | "monotone" | "step" | "stepBefore" | "stepAfter";
   strokeWidth?: number;
+  /** Draw a marker at every data point (uses series `dotShape` / `dotSize`). @default false */
+  showDots?: boolean;
+  /** Marker radius when `showDots` is on. @default 3 */
+  dotSize?: number;
+  /** Fill opacity of the areas. @default 0.3 (0.8 when stacked) */
+  fillOpacity?: number;
+  /**
+   * How missing / null / non-numeric values are drawn: `"zero"` (default) plots 0; `"skip"` leaves
+   * a gap (no dot / label / tooltip row). Stacked areas always treat missing values as 0.
+   */
+  missingValues?: "zero" | "skip";
+  /** With `missingValues="skip"`, join the area across gaps instead of breaking it. @default false */
+  connectNulls?: boolean;
 }
 
 const AreaChartComponent: React.FC<AreaChartProps> = (props) => {
@@ -48,6 +67,20 @@ const AreaChartComponent: React.FC<AreaChartProps> = (props) => {
     stacked = false,
     curve = "monotone",
     strokeWidth = 2,
+    showDots = false,
+    dotSize = 3,
+    fillOpacity,
+    missingValues = "zero",
+    connectNulls = false,
+    showXAxis = true,
+    xAxisLabel,
+    yAxisLabel,
+    rightYAxisLabel,
+    yDomain,
+    rightYDomain,
+    gridLines,
+    showDataLabels,
+    ariaLabel,
     width = "100%",
     height = 300,
     margin,
@@ -94,11 +127,12 @@ const AreaChartComponent: React.FC<AreaChartProps> = (props) => {
 
   const w = typeof width === "number" ? width : 400;
   const h = typeof height === "number" ? height : 300;
+  const rightTitle = axes.hasRight ? rightYAxisLabel : undefined;
   const m = {
     top: margin?.top ?? 10,
-    right: margin?.right ?? (axes.hasRight && axes.showYAxis ? 48 : 20),
-    bottom: margin?.bottom ?? 30,
-    left: margin?.left ?? 40,
+    right: margin?.right ?? (axes.hasRight && axes.showYAxis ? 48 : 20) + (rightTitle ? AXIS_TITLE_PAD : 0),
+    bottom: margin?.bottom ?? 30 + (xAxisLabel ? AXIS_TITLE_PAD : 0),
+    left: margin?.left ?? 40 + (yAxisLabel ? AXIS_TITLE_PAD : 0),
   };
   const innerW = w - m.left - m.right;
   const innerH = h - m.top - m.bottom;
@@ -112,13 +146,15 @@ const AreaChartComponent: React.FC<AreaChartProps> = (props) => {
 
   const leftSeries = axes.hasRight ? seriesOnSide(axisSeries, "left") : series;
   const rightSeries = axes.hasRight ? seriesOnSide(axisSeries, "right") : [];
-  const leftAxis = buildValueAxis(getValueExtent(data, leftSeries, stacked), [innerH, 0], axes.showYAxis, yTickCount);
+  const leftAxis = buildValueAxis(getValueExtent(data, leftSeries, stacked), [innerH, 0], axes.showYAxis, yTickCount, yDomain);
   const rightAxis = axes.hasRight
-    ? buildValueAxis(getValueExtent(data, rightSeries), [innerH, 0], axes.showYAxis, yTickCount)
+    ? buildValueAxis(getValueExtent(data, rightSeries), [innerH, 0], axes.showYAxis, yTickCount, rightYDomain)
     : leftAxis;
   const yScaleFor = (s: ChartDataSeries) =>
     !stacked && s.yAxis === "right" && axes.hasRight ? rightAxis.scale : leftAxis.scale;
 
+  const skipMissing = missingValues === "skip" && !stacked;
+  const gone = (row: ChartDataPoint, key: string) => skipMissing && isMissing(row, key);
   const xScale = (i: number) => (i / Math.max(1, data.length - 1)) * innerW;
   const xPositions = data.map((_, i) => m.left + xScale(i));
 
@@ -147,6 +183,27 @@ const AreaChartComponent: React.FC<AreaChartProps> = (props) => {
       const ys = yScaleFor(s);
       const points = data.map((d, i) => ({ x: m.left + xScale(i), y: m.top + ys(num(d, s.dataKey)) }));
       const baseY = m.top + innerH;
+      if (skipMissing) {
+        // Runs of present values (one run when connecting across gaps).
+        const runs: (typeof points)[] = [];
+        let run: typeof points = [];
+        points.forEach((p, i) => {
+          if (isMissing(data[i], s.dataKey)) {
+            if (!connectNulls && run.length) {
+              runs.push(run);
+              run = [];
+            }
+          } else run.push(p);
+        });
+        if (run.length) runs.push(run);
+        return {
+          key: s.dataKey,
+          areaPath: runs.map((r) => areaPath(r, baseY, curve)).join(" "),
+          linePath: runs.map((r) => linePath(r, curve)).join(" "),
+          points,
+          color: colorOf(s, si),
+        };
+      }
       return {
         key: s.dataKey,
         areaPath: areaPath(points, baseY, curve),
@@ -157,7 +214,13 @@ const AreaChartComponent: React.FC<AreaChartProps> = (props) => {
     });
   })();
 
-  const { valueFormatter, labelFormat } = axes;
+  const { valueFormatter, labelFormat, tooltipFormatter } = axes;
+  const labels = series.map((s) =>
+    resolveDataLabel(s.dataLabels, showDataLabels, s.dataKey, {
+      position: "top",
+      format: (v, k) => (valueFormatter ? valueFormatter(v, k) : defaultFormatNumber(v)),
+    }),
+  );
   const handleMouseMove = useCallback(
     (e: React.MouseEvent<SVGSVGElement>) => {
       if (!showTooltip || data.length === 0) return;
@@ -167,14 +230,16 @@ const AreaChartComponent: React.FC<AreaChartProps> = (props) => {
       const idx = Math.round((x / innerW) * (data.length - 1));
       const clamped = Math.max(0, Math.min(idx, data.length - 1));
       const row = data[clamped];
-      const items = series.map((s, i) => {
+      const items: ChartTooltipItem[] = [];
+      series.forEach((s, i) => {
+        if (gone(row, s.dataKey)) return;
         const v = num(row, s.dataKey);
-        return {
+        items.push({
           name: s.name ?? s.dataKey,
           value: v,
           color: s.color ?? colors[i % colors.length],
-          displayValue: tooltipValue(valueFormatter, v, s.dataKey),
-        };
+          displayValue: tooltipValue(valueFormatter, v, s.dataKey, tooltipFormatter, row, clamped),
+        });
       });
       setTooltip({
         pointerX: e.clientX - rect.left,
@@ -186,13 +251,17 @@ const AreaChartComponent: React.FC<AreaChartProps> = (props) => {
         activeIndex: clamped,
       });
     },
-    [showTooltip, data, series, xAxisKey, colors, innerW, m.left, w, valueFormatter, labelFormat],
+    // gone() derives from skipMissing
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [showTooltip, data, series, xAxisKey, colors, innerW, m.left, w, valueFormatter, labelFormat, tooltipFormatter, skipMissing],
   );
 
   const handleMouseLeave = useCallback(() => setTooltip(null), []);
 
   const gridYs = axes.showYAxis ? leftAxis.ticks.map((t) => leftAxis.scale(t)) : [0.25, 0.5, 0.75].map((t) => innerH * t);
   const tickIdx = xTickIndices(xLabels, xTickInterval, innerW / Math.max(1, data.length - 1), xTickAngle);
+  const grid = gridFlags(gridLines, { horizontal: true, vertical: false });
+  const plotBox = { left: m.left, top: m.top, width: innerW, height: innerH };
 
   return (
     <div
@@ -209,22 +278,67 @@ const AreaChartComponent: React.FC<AreaChartProps> = (props) => {
         height="100%"
         viewBox={`0 0 ${w} ${h}`}
         preserveAspectRatio="xMidYMid meet"
+        role={ariaLabel ? "img" : undefined}
+        aria-label={ariaLabel}
         onMouseMove={handleMouseMove}
         onMouseLeave={handleMouseLeave}
       >
         {showGrid && (
           <g stroke={gridStroke} strokeDasharray="3 3" strokeOpacity={0.6}>
-            {gridYs.map((gy) => (
-              <line key={gy} x1={m.left} y1={m.top + gy} x2={m.left + innerW} y2={m.top + gy} />
-            ))}
+            {grid.horizontal &&
+              gridYs.map((gy) => <line key={gy} x1={m.left} y1={m.top + gy} x2={m.left + innerW} y2={m.top + gy} />)}
+            {grid.vertical &&
+              tickIdx.map((idx) => (
+                <line key={`v${idx}`} x1={m.left + xScale(idx)} y1={m.top} x2={m.left + xScale(idx)} y2={m.top + innerH} />
+              ))}
           </g>
         )}
         {finalPaths.map(({ key, areaPath: ap, linePath: lp, color }) => (
           <g key={key}>
-            <path d={ap} fill={color} fillOpacity={(stacked ? 0.8 : 0.3) * animProgress} stroke="none" />
+            <path d={ap} fill={color} fillOpacity={(fillOpacity ?? (stacked ? 0.8 : 0.3)) * animProgress} stroke="none" />
             <AnimatedLineStroke pathD={lp} progress={animProgress} color={color} strokeWidth={strokeWidth} />
           </g>
         ))}
+        {showDots &&
+          finalPaths.map(({ key, points, color }, si) => (
+            <g key={`dots-${key}`} className="ds-chart-area-dots" opacity={Math.min(1, animProgress * 2.5)}>
+              {points.map((p, i) => gone(data[i], key) ? null : (
+                <ChartSymbol
+                  key={i}
+                  shape={series[si]?.dotShape ?? "circle"}
+                  cx={p.x}
+                  cy={p.y}
+                  size={series[si]?.dotSize ?? dotSize}
+                  fill={color}
+                  stroke={themeColors.tooltipBg}
+                  strokeWidth={1}
+                />
+              ))}
+            </g>
+          ))}
+        {labels.some(Boolean) && (
+          <g className="ds-chart-data-labels" opacity={Math.min(1, animProgress * 1.5)}>
+            {finalPaths.map(({ key, points }, si) => {
+              const label = labels[si];
+              if (!label) return null;
+              return points.map((p, i) => {
+                const row = data[i];
+                if (gone(row, key)) return null;
+                const v = num(row, key);
+                return (
+                  <DataLabelText
+                    key={`l-${key}-${i}`}
+                    text={label.text(v, row, i)}
+                    placement={pointLabelPlacement(p.x, p.y, label.position, label.offset)}
+                    fontSize={label.fontSize}
+                    fontWeight={label.fontWeight}
+                    color={label.color(v, row, i)}
+                  />
+                );
+              });
+            })}
+          </g>
+        )}
         {showTooltip && showCrosshair && tooltip !== null && data.length > 0 && (
           <g className="ds-chart-crosshair" pointerEvents="none">
             <line
@@ -239,7 +353,7 @@ const AreaChartComponent: React.FC<AreaChartProps> = (props) => {
             />
             {finalPaths.map(({ key, points, color }) => {
               const p = points[tooltip.activeIndex];
-              if (!p) return null;
+              if (!p || gone(data[tooltip.activeIndex], key)) return null;
               return (
                 <circle
                   key={`hit-${key}`}
@@ -275,14 +389,19 @@ const AreaChartComponent: React.FC<AreaChartProps> = (props) => {
             color={themeColors.axisText}
           />
         )}
-        <XAxisLabels
-          positions={xPositions}
-          labels={xLabels}
-          indices={tickIdx}
-          y={m.top + innerH + 16}
-          angle={xTickAngle}
-          color={themeColors.axisText}
-        />
+        {showXAxis && (
+          <XAxisLabels
+            positions={xPositions}
+            labels={xLabels}
+            indices={tickIdx}
+            y={m.top + innerH + 16}
+            angle={xTickAngle}
+            color={themeColors.axisText}
+          />
+        )}
+        <AxisTitle text={xAxisLabel} side="bottom" plot={plotBox} width={w} height={h} color={themeColors.axisText} />
+        <AxisTitle text={yAxisLabel} side="left" plot={plotBox} width={w} height={h} color={themeColors.axisText} />
+        <AxisTitle text={rightTitle} side="right" plot={plotBox} width={w} height={h} color={themeColors.axisText} />
       </svg>
       {showTooltip && tooltip && (
         <ChartTooltip

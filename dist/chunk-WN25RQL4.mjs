@@ -10,21 +10,32 @@ import {
   useChartAnimationProgress
 } from "./chunk-3R3T3GO2.mjs";
 import {
+  AXIS_TITLE_PAD,
+  AxisTitle,
   ChartLegend,
   XAxisLabels,
   YAxisLabels,
   buildValueAxis,
+  defaultFormatNumber,
+  gridFlags,
+  isMissing,
   num,
   resolveAxes,
   seriesOnSide,
   tooltipLabel,
   tooltipValue,
   xTickIndices
-} from "./chunk-SEUD4RWC.mjs";
+} from "./chunk-X2ZUPQUX.mjs";
+import {
+  ChartSymbol,
+  DataLabelText,
+  pointLabelPlacement,
+  resolveDataLabel
+} from "./chunk-6TRDREND.mjs";
 import {
   CHART_THEME_COLORS,
   ChartTooltip
-} from "./chunk-L7FCKHCM.mjs";
+} from "./chunk-T2LAONFI.mjs";
 
 // src/components/charts/LineChart.tsx
 import React, { useCallback, useMemo, useState } from "react";
@@ -47,6 +58,18 @@ var LineChartComponent = (props) => {
     dotSize = 4,
     showDots = true,
     strokeWidth = 2,
+    activeDotSize,
+    missingValues = "zero",
+    connectNulls = false,
+    showXAxis = true,
+    xAxisLabel,
+    yAxisLabel,
+    rightYAxisLabel,
+    yDomain,
+    rightYDomain,
+    gridLines,
+    showDataLabels,
+    ariaLabel,
     width = "100%",
     height = 300,
     margin,
@@ -79,12 +102,14 @@ var LineChartComponent = (props) => {
   const [tooltip, setTooltip] = useState(null);
   const w = typeof width === "number" ? width : 400;
   const h = typeof height === "number" ? height : 300;
+  const rightTitle = axes.hasRight ? rightYAxisLabel : void 0;
   const m = {
     top: (_a = margin == null ? void 0 : margin.top) != null ? _a : 10,
-    right: (_b = margin == null ? void 0 : margin.right) != null ? _b : axes.hasRight && axes.showYAxis ? 48 : 20,
-    bottom: (_c = margin == null ? void 0 : margin.bottom) != null ? _c : 30,
-    left: (_d = margin == null ? void 0 : margin.left) != null ? _d : 40
+    right: (_b = margin == null ? void 0 : margin.right) != null ? _b : (axes.hasRight && axes.showYAxis ? 48 : 20) + (rightTitle ? AXIS_TITLE_PAD : 0),
+    bottom: (_c = margin == null ? void 0 : margin.bottom) != null ? _c : 30 + (xAxisLabel ? AXIS_TITLE_PAD : 0),
+    left: (_d = margin == null ? void 0 : margin.left) != null ? _d : 40 + (yAxisLabel ? AXIS_TITLE_PAD : 0)
   };
+  const skipMissing = missingValues === "skip";
   const innerW = w - m.left - m.right;
   const innerH = h - m.top - m.bottom;
   const colorOf = (s, i) => {
@@ -100,25 +125,56 @@ var LineChartComponent = (props) => {
   );
   const leftSeries = axes.hasRight ? seriesOnSide(series, "left") : series;
   const rightSeries = axes.hasRight ? seriesOnSide(series, "right") : [];
-  const leftAxis = buildValueAxis(getValueExtent(data, leftSeries), [innerH, 0], axes.showYAxis, yTickCount);
-  const rightAxis = axes.hasRight ? buildValueAxis(getValueExtent(data, rightSeries), [innerH, 0], axes.showYAxis, yTickCount) : leftAxis;
+  const leftAxis = buildValueAxis(getValueExtent(data, leftSeries), [innerH, 0], axes.showYAxis, yTickCount, yDomain);
+  const rightAxis = axes.hasRight ? buildValueAxis(getValueExtent(data, rightSeries), [innerH, 0], axes.showYAxis, yTickCount, rightYDomain) : leftAxis;
   const yScaleFor = (s) => s.yAxis === "right" && axes.hasRight ? rightAxis.scale : leftAxis.scale;
   const xScale = (i) => i / Math.max(1, data.length - 1) * innerW;
   const xPositions = data.map((_, i) => m.left + xScale(i));
   const paths = series.map((s, si) => {
-    var _a2;
+    var _a2, _b2;
     const ys = yScaleFor(s);
-    const points = data.map((d, i) => ({ x: m.left + xScale(i), y: m.top + ys(num(d, s.dataKey)) }));
+    const points = data.map((d, i) => ({
+      x: m.left + xScale(i),
+      y: m.top + ys(num(d, s.dataKey)),
+      i,
+      missing: skipMissing && isMissing(d, s.dataKey)
+    }));
+    let pathD;
+    if (!skipMissing)
+      pathD = linePath(points, curve);
+    else if (connectNulls)
+      pathD = linePath(points.filter((p) => !p.missing), curve);
+    else {
+      const runs = [];
+      let run = [];
+      points.forEach((p) => {
+        if (p.missing) {
+          if (run.length)
+            runs.push(run);
+          run = [];
+        } else
+          run.push(p);
+      });
+      if (run.length)
+        runs.push(run);
+      pathD = runs.map((r) => linePath(r, curve)).join(" ");
+    }
     return {
       key: s.dataKey,
-      path: linePath(points, curve),
+      path: pathD,
       points,
       color: colorOf(s, si),
       width: (_a2 = s.strokeWidth) != null ? _a2 : strokeWidth,
-      dash: s.strokeDasharray
+      dash: s.strokeDasharray,
+      shape: s.dotShape,
+      r: (_b2 = s.dotSize) != null ? _b2 : dotSize,
+      label: resolveDataLabel(s.dataLabels, showDataLabels, s.dataKey, {
+        position: "top",
+        format: (v, k) => axes.valueFormatter ? axes.valueFormatter(v, k) : defaultFormatNumber(v)
+      })
     };
   });
-  const { valueFormatter, labelFormat } = axes;
+  const { valueFormatter, labelFormat, tooltipFormatter } = axes;
   const handleMouseMove = useCallback(
     (e) => {
       if (!showTooltip || data.length === 0)
@@ -129,15 +185,18 @@ var LineChartComponent = (props) => {
       const idx = Math.round(x / innerW * (data.length - 1));
       const clamped = Math.max(0, Math.min(idx, data.length - 1));
       const row = data[clamped];
-      const items = series.map((s, i) => {
+      const items = [];
+      series.forEach((s, i) => {
         var _a2, _b2;
+        if (skipMissing && isMissing(row, s.dataKey))
+          return;
         const v = num(row, s.dataKey);
-        return {
+        items.push({
           name: (_a2 = s.name) != null ? _a2 : s.dataKey,
           value: v,
           color: (_b2 = s.color) != null ? _b2 : colors[i % colors.length],
-          displayValue: tooltipValue(valueFormatter, v, s.dataKey)
-        };
+          displayValue: tooltipValue(valueFormatter, v, s.dataKey, tooltipFormatter, row, clamped)
+        });
       });
       setTooltip({
         pointerX: e.clientX - rect.left,
@@ -149,11 +208,13 @@ var LineChartComponent = (props) => {
         activeIndex: clamped
       });
     },
-    [showTooltip, data, series, xAxisKey, colors, innerW, m.left, w, valueFormatter, labelFormat]
+    [showTooltip, data, series, xAxisKey, colors, innerW, m.left, w, valueFormatter, labelFormat, tooltipFormatter, skipMissing]
   );
   const handleMouseLeave = useCallback(() => setTooltip(null), []);
   const gridYs = axes.showYAxis ? leftAxis.ticks.map((t) => leftAxis.scale(t)) : [0.25, 0.5, 0.75].map((t) => innerH * t);
   const tickIdx = xTickIndices(xLabels, xTickInterval, innerW / Math.max(1, data.length - 1), xTickAngle);
+  const grid = gridFlags(gridLines, { horizontal: true, vertical: true });
+  const plotBox = { left: m.left, top: m.top, width: innerW, height: innerH };
   return /* @__PURE__ */ jsxs(
     "div",
     {
@@ -172,17 +233,19 @@ var LineChartComponent = (props) => {
             height: "100%",
             viewBox: `0 0 ${w} ${h}`,
             preserveAspectRatio: "xMidYMid meet",
+            role: ariaLabel ? "img" : void 0,
+            "aria-label": ariaLabel,
             onMouseMove: handleMouseMove,
             onMouseLeave: handleMouseLeave,
             children: [
               showGrid && /* @__PURE__ */ jsxs("g", { stroke: gridStroke, strokeDasharray: "3 3", strokeOpacity: 0.6, children: [
-                gridYs.map((gy) => /* @__PURE__ */ jsx("line", { x1: m.left, y1: m.top + gy, x2: m.left + innerW, y2: m.top + gy }, gy)),
-                xLabels.slice(0, 6).map((_, i) => {
+                grid.horizontal && gridYs.map((gy) => /* @__PURE__ */ jsx("line", { x1: m.left, y1: m.top + gy, x2: m.left + innerW, y2: m.top + gy }, gy)),
+                grid.vertical && (gridLines ? tickIdx.map((idx) => /* @__PURE__ */ jsx("line", { x1: m.left + xScale(idx), y1: m.top, x2: m.left + xScale(idx), y2: m.top + innerH }, `v${idx}`)) : xLabels.slice(0, 6).map((_, i) => {
                   const idx = Math.floor(i / 5 * (data.length - 1));
                   return /* @__PURE__ */ jsx("line", { x1: m.left + xScale(idx), y1: m.top, x2: m.left + xScale(idx), y2: m.top + innerH }, i);
-                })
+                }))
               ] }),
-              paths.map(({ key, path: pathD, points, color, width: sw, dash }) => /* @__PURE__ */ jsxs("g", { children: [
+              paths.map(({ key, path: pathD, points, color, width: sw, dash, shape, r: dotR }) => /* @__PURE__ */ jsxs("g", { children: [
                 dash ? /* @__PURE__ */ jsx(
                   "path",
                   {
@@ -196,20 +259,54 @@ var LineChartComponent = (props) => {
                     opacity: animProgress
                   }
                 ) : /* @__PURE__ */ jsx(AnimatedLineStroke, { pathD, progress: animProgress, color, strokeWidth: sw }),
-                showDots && points.map((p, i) => /* @__PURE__ */ jsx(
-                  "circle",
-                  {
-                    cx: p.x,
-                    cy: p.y,
-                    r: dotSize,
-                    fill: color,
-                    stroke: themeColors.tooltipBg,
-                    strokeWidth: 1,
-                    opacity: Math.min(1, animProgress * 2.5)
-                  },
-                  i
-                ))
+                showDots && points.map(
+                  (p, i) => p.missing ? null : shape && shape !== "circle" ? /* @__PURE__ */ jsx(
+                    ChartSymbol,
+                    {
+                      shape,
+                      cx: p.x,
+                      cy: p.y,
+                      size: dotR,
+                      fill: color,
+                      stroke: themeColors.tooltipBg,
+                      strokeWidth: 1,
+                      opacity: Math.min(1, animProgress * 2.5)
+                    },
+                    i
+                  ) : /* @__PURE__ */ jsx(
+                    "circle",
+                    {
+                      cx: p.x,
+                      cy: p.y,
+                      r: dotR,
+                      fill: color,
+                      stroke: themeColors.tooltipBg,
+                      strokeWidth: 1,
+                      opacity: Math.min(1, animProgress * 2.5)
+                    },
+                    i
+                  )
+                )
               ] }, key)),
+              paths.some((p) => p.label) && /* @__PURE__ */ jsx("g", { className: "ds-chart-data-labels", opacity: Math.min(1, animProgress * 1.5), children: paths.map(
+                ({ key, points, label, r: dotR }) => label ? points.map((p) => {
+                  if (p.missing)
+                    return null;
+                  const row = data[p.i];
+                  const v = num(row, key);
+                  return /* @__PURE__ */ jsx(
+                    DataLabelText,
+                    {
+                      text: label.text(v, row, p.i),
+                      placement: pointLabelPlacement(p.x, p.y, label.position, label.offset + (showDots ? dotR : 0)),
+                      fontSize: label.fontSize,
+                      fontWeight: label.fontWeight,
+                      color: label.color(v, row, p.i)
+                    },
+                    `l-${key}-${p.i}`
+                  );
+                }) : null
+              ) }),
               showTooltip && showCrosshair && tooltip !== null && data.length > 0 && /* @__PURE__ */ jsxs("g", { className: "ds-chart-crosshair", pointerEvents: "none", children: [
                 /* @__PURE__ */ jsx(
                   "line",
@@ -225,7 +322,10 @@ var LineChartComponent = (props) => {
                   }
                 ),
                 series.map((s, si) => {
+                  var _a2;
                   const row = data[tooltip.activeIndex];
+                  if (skipMissing && isMissing(row, s.dataKey))
+                    return null;
                   const cx = m.left + xScale(tooltip.activeIndex);
                   const cy = m.top + yScaleFor(s)(num(row, s.dataKey));
                   return /* @__PURE__ */ jsx(
@@ -233,7 +333,7 @@ var LineChartComponent = (props) => {
                     {
                       cx,
                       cy,
-                      r: dotSize + 3,
+                      r: activeDotSize != null ? activeDotSize : ((_a2 = s.dotSize) != null ? _a2 : dotSize) + 3,
                       fill: colorOf(s, si),
                       stroke: themeColors.tooltipBg,
                       strokeWidth: 2,
@@ -265,7 +365,7 @@ var LineChartComponent = (props) => {
                   color: themeColors.axisText
                 }
               ),
-              /* @__PURE__ */ jsx(
+              showXAxis && /* @__PURE__ */ jsx(
                 XAxisLabels,
                 {
                   positions: xPositions,
@@ -275,7 +375,10 @@ var LineChartComponent = (props) => {
                   angle: xTickAngle,
                   color: themeColors.axisText
                 }
-              )
+              ),
+              /* @__PURE__ */ jsx(AxisTitle, { text: xAxisLabel, side: "bottom", plot: plotBox, width: w, height: h, color: themeColors.axisText }),
+              /* @__PURE__ */ jsx(AxisTitle, { text: yAxisLabel, side: "left", plot: plotBox, width: w, height: h, color: themeColors.axisText }),
+              /* @__PURE__ */ jsx(AxisTitle, { text: rightTitle, side: "right", plot: plotBox, width: w, height: h, color: themeColors.axisText })
             ]
           }
         ),
@@ -314,4 +417,4 @@ var LineChart_default = React.memo(LineChartComponent);
 export {
   LineChart_default
 };
-//# sourceMappingURL=chunk-2LXI3RAK.mjs.map
+//# sourceMappingURL=chunk-WN25RQL4.mjs.map

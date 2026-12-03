@@ -23,6 +23,11 @@ export interface PieChartDataPoint {
   value: number;
   /** Per-slice colour; overrides `colors[i]`. */
   color?: string;
+  /**
+   * Pull this slice out from the centre ("exploded" slice), as a percentage of the outer radius
+   * (e.g. `10` = 10% of the radius). @default 0
+   */
+  explode?: number;
 }
 
 /** Slice info passed to `PieChartProps.labelFormatter`. */
@@ -65,6 +70,33 @@ export interface PieChartProps extends Omit<ChartLayoutProps, "showGrid"> {
   labelPosition?: "inside" | "outside";
   /** Formats slice values in the tooltip and legend (`(value, name) => string`). */
   valueFormatter?: (value: number, name?: string) => string;
+  /**
+   * Controlled active (highlighted) slice — drawn with `activeShape` (recharts `activeIndex`).
+   * `null` = none. Leave `undefined` for uncontrolled behaviour (see `activeOnHover`).
+   */
+  activeIndex?: number | null;
+  /** Uncontrolled: the hovered / focused slice becomes active. @default false */
+  activeOnHover?: boolean;
+  /** Called when the pointer / keyboard focus enters a slice (index) or leaves the pie (`null`). */
+  onActiveIndexChange?: (index: number | null) => void;
+  /**
+   * How the active slice is drawn: `"expand"` grows its outer radius, `"offset"` pulls it out
+   * along its bisector (recharts `activeShape` sector). @default "expand"
+   */
+  activeShape?: "expand" | "offset";
+  /** Pixels the active slice expands / moves by. @default 8 */
+  activeShapeSize?: number;
+  /** Click / Enter / Space on a slice. Makes slices keyboard-focusable buttons. */
+  onSliceClick?: (slice: PieChartDataPoint, index: number) => void;
+  /** Slice border colour (recharts `<Pie stroke>`). @default surface colour */
+  stroke?: string;
+  /** Slice border width. @default 2 */
+  strokeWidth?: number;
+  /**
+   * Minimum width / height of the chart box in px. Lower it to fit small tiles (e.g. a 180×180
+   * donut). @default 280
+   */
+  minSize?: number;
 }
 
 const PieChartComponent: React.FC<PieChartProps> = ({
@@ -81,6 +113,16 @@ const PieChartComponent: React.FC<PieChartProps> = ({
   labelFormatter,
   labelPosition = "inside",
   valueFormatter,
+  activeIndex,
+  activeOnHover = false,
+  onActiveIndexChange,
+  activeShape = "expand",
+  activeShapeSize = 8,
+  onSliceClick,
+  stroke,
+  strokeWidth = 2,
+  minSize = 280,
+  ariaLabel,
   width = "100%",
   height = 300,
   margin = { top: 10, right: 10, left: 10, bottom: 10 },
@@ -120,8 +162,9 @@ const PieChartComponent: React.FC<PieChartProps> = ({
 
   const w = typeof width === "number" ? width : 400;
   const h = typeof height === "number" ? height : 300;
-  const chartW = Math.max(200, typeof width === "number" ? width : 400);
-  const chartH = Math.max(200, typeof height === "number" ? height : 300);
+  const floor = Math.min(200, Math.max(0, minSize));
+  const chartW = Math.max(floor, typeof width === "number" ? width : 400);
+  const chartH = Math.max(floor, typeof height === "number" ? height : 300);
   const m = {
     top: margin?.top ?? 10,
     right: margin?.right ?? 10,
@@ -176,9 +219,34 @@ const PieChartComponent: React.FC<PieChartProps> = ({
   };
   const fmtValue = (v: number, name: string) => (valueFormatter ? valueFormatter(v, name) : String(v));
 
+  const controlled = activeIndex !== undefined;
+  const active: number | null = controlled ? activeIndex ?? null : activeOnHover ? hovered : null;
+  const interactive = Boolean(onSliceClick || onActiveIndexChange);
+  const lastNotified = useRef<number | null>(null);
+  const notify = useCallback(
+    (i: number | null) => {
+      if (lastNotified.current === i) return;
+      lastNotified.current = i;
+      onActiveIndexChange?.(i);
+    },
+    [onActiveIndexChange],
+  );
+
+  /** Centre offset (explode + `offset` active shape) and outer radius for slice `i`. */
+  const geometry = (i: number, startDeg: number, endDeg: number) => {
+    const isActive = active === i;
+    let dist = ((data[i]?.explode ?? 0) / 100) * or;
+    if (isActive && activeShape === "offset") dist += activeShapeSize;
+    const mid = (startDeg + endDeg) / 2;
+    const off = dist > 0 ? polarToCartesian(0, 0, dist, mid) : { x: 0, y: 0 };
+    const rOut = isActive && activeShape === "expand" ? or + activeShapeSize : or;
+    return { dx: off.x, dy: off.y, rOut, isActive };
+  };
+
   const handleSlicePointer = useCallback(
     (e: React.MouseEvent, i: number) => {
       setHovered(i);
+      notify(i);
       if (!showTooltip || !containerRef.current) return;
       const rect = containerRef.current.getBoundingClientRect();
       const slice = data[i];
@@ -199,13 +267,14 @@ const PieChartComponent: React.FC<PieChartProps> = ({
         ],
       });
     },
-    [showTooltip, data, colors, total, valueFormatter]
+    [showTooltip, data, colors, total, valueFormatter, notify]
   );
 
   const handleMouseLeave = useCallback(() => {
     setHovered(null);
     setTooltip(null);
-  }, []);
+    notify(null);
+  }, [notify]);
 
   return (
     <div
@@ -214,8 +283,8 @@ const PieChartComponent: React.FC<PieChartProps> = ({
       style={{
         width: typeof width === "string" ? width : w,
         height: typeof height === "string" ? height : h,
-        minWidth: 280,
-        minHeight: 280,
+        minWidth: minSize,
+        minHeight: minSize,
         position: "relative",
         display: "flex",
         flexDirection: "column",
@@ -223,41 +292,80 @@ const PieChartComponent: React.FC<PieChartProps> = ({
         ...style,
       }}
     >
-      <div style={{ display: "flex", alignItems: "center", flex: 1, minHeight: 260, position: "relative" }}>
+      <div style={{ display: "flex", alignItems: "center", flex: 1, minHeight: Math.max(0, minSize - 20), position: "relative" }}>
         <svg
           width="100%"
           height="100%"
           viewBox={`0 0 ${chartW} ${chartH}`}
           preserveAspectRatio="xMidYMid meet"
           style={{ overflow: "visible" }}
+          role={ariaLabel ? "img" : undefined}
+          aria-label={ariaLabel}
           onMouseLeave={handleMouseLeave}
         >
           <g transform={`translate(${cx} ${cy}) scale(${scaleFactor}) translate(${-cx} ${-cy})`}>
-            {slices.map((slice, i) => (
+            {slices.map((slice, i) => {
+              const g = geometry(i, slice.startDeg, slice.endDeg);
+              const pct = ((slice.value / total) * 100).toFixed(1);
+              return (
               <path
                 key={i}
-                d={arcPath(cx, cy, or, slice.startDeg, slice.endDeg, ir)}
+                d={arcPath(cx + g.dx, cy + g.dy, g.rOut, slice.startDeg, slice.endDeg, ir)}
                 fill={slice.color}
-                stroke={themeColors.tooltipBg}
-                strokeWidth={2}
+                stroke={stroke ?? themeColors.tooltipBg}
+                strokeWidth={strokeWidth}
                 opacity={hovered !== null && hovered !== i ? 0.5 : 1}
+                data-active={g.isActive ? "true" : undefined}
+                className="ds-chart-pie-slice"
                 onMouseEnter={(e) => handleSlicePointer(e, i)}
                 onMouseMove={(e) => handleSlicePointer(e, i)}
+                onClick={onSliceClick ? () => onSliceClick(data[i], i) : undefined}
+                tabIndex={interactive ? 0 : undefined}
+                role={interactive ? "button" : undefined}
+                aria-label={interactive ? `${slice.name}: ${fmtValue(slice.value, slice.name)} (${pct}%)` : undefined}
+                onFocus={
+                  interactive
+                    ? () => {
+                        setHovered(i);
+                        notify(i);
+                      }
+                    : undefined
+                }
+                onBlur={
+                  interactive
+                    ? () => {
+                        setHovered(null);
+                        notify(null);
+                      }
+                    : undefined
+                }
+                onKeyDown={
+                  onSliceClick
+                    ? (e) => {
+                        if (e.key === "Enter" || e.key === " ") {
+                          e.preventDefault();
+                          onSliceClick(data[i], i);
+                        }
+                      }
+                    : undefined
+                }
                 style={{ cursor: "pointer" }}
               >
                 {!showTooltip && (
                   <title>
-                    {slice.name}: {fmtValue(slice.value, slice.name)} ({((slice.value / total) * 100).toFixed(1)}%)
+                    {slice.name}: {fmtValue(slice.value, slice.name)} ({pct}%)
                   </title>
                 )}
               </path>
-            ))}
+              );
+            })}
             {showLabels &&
               labelPosition === "inside" &&
               slices.map((slice, i) => {
                 const midDeg = (slice.startDeg + slice.endDeg) / 2;
-                const labelR = ir + (or - ir) * 0.5;
-                const { x: lx, y: ly } = polarToCartesian(cx, cy, labelR, midDeg);
+                const g = geometry(i, slice.startDeg, slice.endDeg);
+                const labelR = ir + (g.rOut - ir) * 0.5;
+                const { x: lx, y: ly } = polarToCartesian(cx + g.dx, cy + g.dy, labelR, midDeg);
                 return (
                   <text
                     key={i}
@@ -278,9 +386,10 @@ const PieChartComponent: React.FC<PieChartProps> = ({
               labelPosition === "outside" &&
               slices.map((slice, i) => {
                 const midDeg = (slice.startDeg + slice.endDeg) / 2;
-                const p0 = polarToCartesian(cx, cy, or, midDeg);
-                const p1 = polarToCartesian(cx, cy, or + 10, midDeg);
-                const pt = polarToCartesian(cx, cy, or + 14, midDeg);
+                const g = geometry(i, slice.startDeg, slice.endDeg);
+                const p0 = polarToCartesian(cx + g.dx, cy + g.dy, g.rOut, midDeg);
+                const p1 = polarToCartesian(cx + g.dx, cy + g.dy, g.rOut + 10, midDeg);
+                const pt = polarToCartesian(cx + g.dx, cy + g.dy, g.rOut + 14, midDeg);
                 const norm = ((midDeg % 360) + 360) % 360;
                 const anchor = norm > 5 && norm < 175 ? "start" : norm > 185 && norm < 355 ? "end" : "middle";
                 return (

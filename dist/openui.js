@@ -6985,8 +6985,207 @@ function barProgressForIndex(global, index, total, stagger) {
   return Math.min(1, (global - start) / (1 - start));
 }
 
-// src/components/charts/cartesian.tsx
+// src/components/charts/chartMarks.tsx
 var import_jsx_runtime28 = require("react/jsx-runtime");
+var fmt = (n) => Number(n.toFixed(3));
+function polygon(pts) {
+  return pts.map(([x, y], i) => `${i === 0 ? "M" : "L"} ${fmt(x)} ${fmt(y)}`).join(" ") + " Z";
+}
+function symbolPath(shape, cx, cy, r) {
+  const rr = Math.max(0, r);
+  switch (shape) {
+    case "square": {
+      const h2 = rr * 0.9;
+      return polygon([
+        [cx - h2, cy - h2],
+        [cx + h2, cy - h2],
+        [cx + h2, cy + h2],
+        [cx - h2, cy + h2]
+      ]);
+    }
+    case "diamond":
+      return polygon([
+        [cx, cy - rr * 1.2],
+        [cx + rr * 0.8, cy],
+        [cx, cy + rr * 1.2],
+        [cx - rr * 0.8, cy]
+      ]);
+    case "triangle":
+    case "triangleDown": {
+      const R = rr * 1.2;
+      const base = shape === "triangle" ? -90 : 90;
+      return polygon(
+        [0, 120, 240].map((a) => {
+          const rad = (base + a) * Math.PI / 180;
+          return [cx + R * Math.cos(rad), cy + R * Math.sin(rad)];
+        })
+      );
+    }
+    case "cross":
+    case "plus": {
+      const t = rr / 3;
+      return polygon([
+        [cx - t, cy - rr],
+        [cx + t, cy - rr],
+        [cx + t, cy - t],
+        [cx + rr, cy - t],
+        [cx + rr, cy + t],
+        [cx + t, cy + t],
+        [cx + t, cy + rr],
+        [cx - t, cy + rr],
+        [cx - t, cy + t],
+        [cx - rr, cy + t],
+        [cx - rr, cy - t],
+        [cx - t, cy - t]
+      ]);
+    }
+    case "star": {
+      const outer = rr * 1.2;
+      const inner = outer * 0.45;
+      const pts = [];
+      for (let i = 0; i < 10; i++) {
+        const rad = (-90 + i * 36) * Math.PI / 180;
+        const d = i % 2 === 0 ? outer : inner;
+        pts.push([cx + d * Math.cos(rad), cy + d * Math.sin(rad)]);
+      }
+      return polygon(pts);
+    }
+    case "wye": {
+      const t = rr / 3.2;
+      const pts = [];
+      for (let k = 0; k < 3; k++) {
+        const a = (-90 + k * 120) * Math.PI / 180;
+        const ux = Math.cos(a);
+        const uy = Math.sin(a);
+        const px = -uy;
+        const py = ux;
+        pts.push([cx + px * t + ux * (t * 0.58), cy + py * t + uy * (t * 0.58)]);
+        pts.push([cx + px * t + ux * rr, cy + py * t + uy * rr]);
+        pts.push([cx - px * t + ux * rr, cy - py * t + uy * rr]);
+      }
+      return polygon(pts);
+    }
+    case "circle":
+    default:
+      return `M ${fmt(cx - rr)} ${fmt(cy)} a ${fmt(rr)} ${fmt(rr)} 0 1 0 ${fmt(2 * rr)} 0 a ${fmt(rr)} ${fmt(rr)} 0 1 0 ${fmt(-2 * rr)} 0 Z`;
+  }
+}
+function ChartSymbol({
+  shape = "circle",
+  cx,
+  cy,
+  size,
+  ...rest
+}) {
+  return /* @__PURE__ */ (0, import_jsx_runtime28.jsx)("path", { d: symbolPath(shape, cx, cy, size), "data-shape": shape, ...rest });
+}
+function resolveDataLabel(seriesOpt, chartOpt, dataKey, defaults) {
+  var _a, _b, _c;
+  if (seriesOpt === false)
+    return null;
+  if (seriesOpt === void 0 && !chartOpt)
+    return null;
+  const chartCfg = typeof chartOpt === "object" ? chartOpt : {};
+  const seriesCfg = typeof seriesOpt === "object" ? seriesOpt : {};
+  const cfg = { ...chartCfg, ...seriesCfg };
+  const color = cfg.color;
+  return {
+    position: (_a = cfg.position) != null ? _a : defaults.position,
+    text: (v, d, i) => cfg.formatter ? cfg.formatter(v, d, i, dataKey) : defaults.format(v, dataKey),
+    offset: (_b = cfg.offset) != null ? _b : 4,
+    fontSize: (_c = cfg.fontSize) != null ? _c : 11,
+    fontWeight: cfg.fontWeight,
+    color: (v, d, i) => typeof color === "function" ? color(v, d, i) : color
+  };
+}
+function barLabelPlacement(rect, position, offset, horizontal, negative) {
+  const cx = rect.x + rect.w / 2;
+  const cy = rect.y + rect.h / 2;
+  const top = { x: cx, y: rect.y - offset, anchor: "middle", baseline: "auto" };
+  const bottom = { x: cx, y: rect.y + rect.h + offset, anchor: "middle", baseline: "hanging" };
+  const left = { x: rect.x - offset, y: cy, anchor: "end", baseline: "middle" };
+  const right = { x: rect.x + rect.w + offset, y: cy, anchor: "start", baseline: "middle" };
+  switch (position) {
+    case "top":
+      return { ...top, inside: false };
+    case "bottom":
+      return { ...bottom, inside: false };
+    case "left":
+      return { ...left, inside: false };
+    case "right":
+      return { ...right, inside: false };
+    case "center":
+      return { x: cx, y: cy, anchor: "middle", baseline: "middle", inside: true };
+    case "inside":
+    case "insideEnd":
+    case "insideBase": {
+      const atEnd = position !== "insideBase";
+      const farSide = atEnd !== negative;
+      if (horizontal) {
+        return farSide ? { x: rect.x + rect.w - offset, y: cy, anchor: "end", baseline: "middle", inside: true } : { x: rect.x + offset, y: cy, anchor: "start", baseline: "middle", inside: true };
+      }
+      return farSide ? { x: cx, y: rect.y + offset, anchor: "middle", baseline: "hanging", inside: true } : { x: cx, y: rect.y + rect.h - offset, anchor: "middle", baseline: "auto", inside: true };
+    }
+    case "outside":
+    default:
+      if (horizontal)
+        return { ...negative ? left : right, inside: false };
+      return { ...negative ? bottom : top, inside: false };
+  }
+}
+function pointLabelPlacement(x, y, position, offset) {
+  switch (position) {
+    case "bottom":
+      return { x, y: y + offset, anchor: "middle", baseline: "hanging", inside: false };
+    case "left":
+      return { x: x - offset, y, anchor: "end", baseline: "middle", inside: false };
+    case "right":
+      return { x: x + offset, y, anchor: "start", baseline: "middle", inside: false };
+    case "center":
+    case "inside":
+    case "insideEnd":
+    case "insideBase":
+      return { x, y, anchor: "middle", baseline: "middle", inside: false };
+    case "top":
+    case "outside":
+    default:
+      return { x, y: y - offset, anchor: "middle", baseline: "auto", inside: false };
+  }
+}
+var DATA_LABEL_COLORS = {
+  outside: "var(--color-text-secondary)",
+  inside: "var(--color-text-on-primary)"
+};
+function DataLabelText({
+  text,
+  placement,
+  fontSize,
+  fontWeight,
+  color,
+  opacity
+}) {
+  if (!text)
+    return null;
+  return /* @__PURE__ */ (0, import_jsx_runtime28.jsx)(
+    "text",
+    {
+      className: "ds-chart-data-label",
+      x: placement.x,
+      y: placement.y,
+      textAnchor: placement.anchor,
+      dominantBaseline: placement.baseline,
+      fontSize,
+      fontWeight,
+      fill: color != null ? color : placement.inside ? DATA_LABEL_COLORS.inside : DATA_LABEL_COLORS.outside,
+      opacity,
+      pointerEvents: "none",
+      children: text
+    }
+  );
+}
+
+// src/components/charts/cartesian.tsx
+var import_jsx_runtime29 = require("react/jsx-runtime");
 var AXIS_FONT_SIZE = 11;
 var APPROX_CHAR_W = 6.5;
 var defaultNumberFormat = typeof Intl !== "undefined" ? new Intl.NumberFormat(void 0, { maximumFractionDigits: 2 }) : null;
@@ -6994,6 +7193,14 @@ function defaultFormatNumber(v) {
   if (!Number.isFinite(v))
     return "";
   return defaultNumberFormat ? defaultNumberFormat.format(v) : String(Math.round(v * 100) / 100);
+}
+function isMissing(row2, key) {
+  const v = row2 == null ? void 0 : row2[key];
+  if (typeof v === "number")
+    return !Number.isFinite(v);
+  if (typeof v === "string")
+    return v.trim() === "" || !Number.isFinite(Number(v));
+  return true;
 }
 function num(row2, key) {
   const v = row2 == null ? void 0 : row2[key];
@@ -7047,14 +7254,17 @@ function resolveAxes(props, series2) {
     leftTickFormat,
     rightTickFormat,
     labelFormat: (_d = props.labelFormatter) != null ? _d : props.tooltipLabelFormatter,
-    valueFormatter: vf
+    valueFormatter: vf,
+    tooltipFormatter: props.tooltipFormatter
   };
 }
 function tooltipLabel(row2, index, xAxisKey, labelFormat) {
   const raw = row2[xAxisKey];
   return labelFormat ? labelFormat(raw, row2, index) : String(raw != null ? raw : "");
 }
-function tooltipValue(vf, value, dataKey) {
+function tooltipValue(vf, value, dataKey, tf, datum, index = 0) {
+  if (tf && datum)
+    return tf(value, dataKey, datum, index);
   return vf ? vf(value, dataKey) : void 0;
 }
 function xTickIndices(labels, interval, slotWidth, angle = 0) {
@@ -7085,7 +7295,7 @@ function XAxisLabels({
   color
 }) {
   const rotated = Math.abs(angle) > 0.01;
-  return /* @__PURE__ */ (0, import_jsx_runtime28.jsx)(
+  return /* @__PURE__ */ (0, import_jsx_runtime29.jsx)(
     "g",
     {
       className: "ds-chart-x-axis",
@@ -7097,10 +7307,10 @@ function XAxisLabels({
         if (x === void 0)
           return null;
         if (!rotated) {
-          return /* @__PURE__ */ (0, import_jsx_runtime28.jsx)("text", { x, y, children: labels[i] }, i);
+          return /* @__PURE__ */ (0, import_jsx_runtime29.jsx)("text", { x, y, children: labels[i] }, i);
         }
         const ry = y - 6;
-        return /* @__PURE__ */ (0, import_jsx_runtime28.jsx)("text", { x, y: ry, dy: "0.71em", transform: `rotate(${angle} ${x} ${ry})`, children: labels[i] }, i);
+        return /* @__PURE__ */ (0, import_jsx_runtime29.jsx)("text", { x, y: ry, dy: "0.71em", transform: `rotate(${angle} ${x} ${ry})`, children: labels[i] }, i);
       })
     }
   );
@@ -7113,14 +7323,14 @@ function YAxisLabels({
   format,
   color
 }) {
-  return /* @__PURE__ */ (0, import_jsx_runtime28.jsx)(
+  return /* @__PURE__ */ (0, import_jsx_runtime29.jsx)(
     "g",
     {
       className: `ds-chart-y-axis ds-chart-y-axis--${side}`,
       fill: color,
       fontSize: AXIS_FONT_SIZE,
       textAnchor: side === "left" ? "end" : "start",
-      children: ticks.map((t) => /* @__PURE__ */ (0, import_jsx_runtime28.jsx)("text", { x: side === "left" ? x - 6 : x + 6, y: scale(t), dominantBaseline: "middle", children: format(t) }, t))
+      children: ticks.map((t) => /* @__PURE__ */ (0, import_jsx_runtime29.jsx)("text", { x: side === "left" ? x - 6 : x + 6, y: scale(t), dominantBaseline: "middle", children: format(t) }, t))
     }
   );
 }
@@ -7129,7 +7339,7 @@ function ChartLegend({
   position,
   textColor
 }) {
-  return /* @__PURE__ */ (0, import_jsx_runtime28.jsx)(
+  return /* @__PURE__ */ (0, import_jsx_runtime29.jsx)(
     "div",
     {
       className: "ds-chart-legend",
@@ -7142,8 +7352,8 @@ function ChartLegend({
         marginBottom: position === "bottom" ? 0 : 8,
         fontSize: 12
       },
-      children: items.map((it) => /* @__PURE__ */ (0, import_jsx_runtime28.jsxs)("div", { style: { display: "flex", alignItems: "center", gap: 6 }, children: [
-        /* @__PURE__ */ (0, import_jsx_runtime28.jsx)(
+      children: items.map((it) => /* @__PURE__ */ (0, import_jsx_runtime29.jsxs)("div", { style: { display: "flex", alignItems: "center", gap: 6 }, children: [
+        it.marker ? /* @__PURE__ */ (0, import_jsx_runtime29.jsx)("svg", { "aria-hidden": true, width: 12, height: 12, viewBox: "0 0 12 12", children: /* @__PURE__ */ (0, import_jsx_runtime29.jsx)("path", { d: symbolPath(it.marker, 6, 6, 5), fill: it.color }) }) : /* @__PURE__ */ (0, import_jsx_runtime29.jsx)(
           "span",
           {
             "aria-hidden": true,
@@ -7156,23 +7366,83 @@ function ChartLegend({
             }
           }
         ),
-        /* @__PURE__ */ (0, import_jsx_runtime28.jsx)("span", { style: { color: textColor }, children: it.label })
+        /* @__PURE__ */ (0, import_jsx_runtime29.jsx)("span", { style: { color: textColor }, children: it.label })
       ] }, it.key))
     }
   );
 }
-function buildValueAxis(extent, range2, visible, tickCount = 5) {
+function buildValueAxis(extent, range2, visible, tickCount = 5, fixed) {
+  const lo = fixed && typeof fixed[0] === "number" && Number.isFinite(fixed[0]) ? fixed[0] : void 0;
+  const hi = fixed && typeof fixed[1] === "number" && Number.isFinite(fixed[1]) ? fixed[1] : void 0;
   let domain = extent;
   let ticks = [];
-  if (visible) {
-    const nice = niceTicks(extent[0], extent[1], tickCount);
-    domain = nice.domain;
-    ticks = nice.ticks;
+  if (lo === void 0 && hi === void 0) {
+    if (visible) {
+      const nice = niceTicks(extent[0], extent[1], tickCount);
+      domain = nice.domain;
+      ticks = nice.ticks;
+    }
+  } else {
+    const nice = niceTicks(lo != null ? lo : Math.min(extent[0], hi != null ? hi : extent[0]), hi != null ? hi : Math.max(extent[1], lo != null ? lo : extent[1]), tickCount);
+    let d02 = lo != null ? lo : visible ? nice.domain[0] : extent[0];
+    let d12 = hi != null ? hi : visible ? nice.domain[1] : extent[1];
+    if (d02 === d12)
+      d12 = d02 + 1;
+    if (d02 > d12)
+      [d02, d12] = [d12, d02];
+    domain = [d02, d12];
+    if (visible) {
+      const eps = (d12 - d02) * 1e-9;
+      ticks = niceTicks(d02, d12, tickCount).ticks.filter((t) => t >= d02 - eps && t <= d12 + eps);
+      if (ticks.length < 2)
+        ticks = [d02, d12];
+    }
   }
   const [d0, d1] = domain;
   const span = d1 - d0 || 1;
   const k = (range2[1] - range2[0]) / span;
-  return { domain, ticks, scale: (v) => range2[0] + (v - d0) * k };
+  const clamp = lo !== void 0 || hi !== void 0;
+  const rMin = Math.min(range2[0], range2[1]);
+  const rMax = Math.max(range2[0], range2[1]);
+  return {
+    domain,
+    ticks,
+    scale: clamp ? (v) => Math.min(rMax, Math.max(rMin, range2[0] + (v - d0) * k)) : (v) => range2[0] + (v - d0) * k
+  };
+}
+var AXIS_TITLE_PAD = 18;
+function AxisTitle({
+  text,
+  side,
+  plot,
+  width,
+  height,
+  color
+}) {
+  if (!text)
+    return null;
+  const common = { fill: color, fontSize: AXIS_FONT_SIZE, textAnchor: "middle" };
+  if (side === "bottom") {
+    return /* @__PURE__ */ (0, import_jsx_runtime29.jsx)("text", { className: "ds-chart-axis-title ds-chart-axis-title--bottom", x: plot.left + plot.width / 2, y: height - 4, ...common, children: text });
+  }
+  const x = side === "left" ? 12 : width - 12;
+  const y = plot.top + plot.height / 2;
+  return /* @__PURE__ */ (0, import_jsx_runtime29.jsx)(
+    "text",
+    {
+      className: `ds-chart-axis-title ds-chart-axis-title--${side}`,
+      x,
+      y,
+      transform: `rotate(${side === "left" ? -90 : 90} ${x} ${y})`,
+      ...common,
+      children: text
+    }
+  );
+}
+function gridFlags(mode, defaults) {
+  if (!mode)
+    return defaults;
+  return { horizontal: mode !== "vertical", vertical: mode !== "horizontal" };
 }
 function seriesOnSide(series2, side) {
   return series2.filter((s) => {
@@ -7182,7 +7452,7 @@ function seriesOnSide(series2, side) {
 }
 
 // src/components/charts/BarChart.tsx
-var import_jsx_runtime29 = require("react/jsx-runtime");
+var import_jsx_runtime30 = require("react/jsx-runtime");
 var DEFAULT_COLORS = [
   "var(--button-primary-default-bg)",
   "var(--color-state-success)",
@@ -7235,6 +7505,18 @@ var BarChartComponent = (props) => {
     stacked = false,
     getBarColor,
     colorKey,
+    barStroke,
+    categoryAxisWidth,
+    missingValues = "zero",
+    showXAxis = true,
+    xAxisLabel,
+    yAxisLabel,
+    rightYAxisLabel,
+    yDomain,
+    rightYDomain,
+    gridLines,
+    showDataLabels,
+    ariaLabel,
     width = "100%",
     height = 300,
     margin,
@@ -7269,24 +7551,35 @@ var BarChartComponent = (props) => {
   const [tooltip, setTooltip] = (0, import_react30.useState)(null);
   const w = typeof width === "number" ? width : 400;
   const h2 = typeof height === "number" ? height : 300;
+  const leftTitle = horizontal ? xAxisLabel : yAxisLabel;
+  const bottomTitle = horizontal ? yAxisLabel : xAxisLabel;
+  const rightTitle = !horizontal && axes.hasRight ? rightYAxisLabel : void 0;
   const m = {
     top: (_a = margin == null ? void 0 : margin.top) != null ? _a : 10,
-    right: (_b = margin == null ? void 0 : margin.right) != null ? _b : axes.hasRight && axes.showYAxis ? 48 : 20,
-    bottom: (_c = margin == null ? void 0 : margin.bottom) != null ? _c : 30,
-    left: (_d = margin == null ? void 0 : margin.left) != null ? _d : 40
+    right: (_b = margin == null ? void 0 : margin.right) != null ? _b : (axes.hasRight && axes.showYAxis ? 48 : 20) + (rightTitle ? AXIS_TITLE_PAD : 0),
+    bottom: (_c = margin == null ? void 0 : margin.bottom) != null ? _c : 30 + (bottomTitle ? AXIS_TITLE_PAD : 0),
+    left: (_d = margin == null ? void 0 : margin.left) != null ? _d : (horizontal && categoryAxisWidth !== void 0 ? categoryAxisWidth : 40) + (leftTitle ? AXIS_TITLE_PAD : 0)
   };
   const innerW = w - m.left - m.right;
   const innerH = h2 - m.top - m.bottom;
   const n = Math.max(1, data.length);
+  const skipMissing = missingValues === "skip";
   const sideOf = (s) => axes.hasRight && s.yAxis === "right" ? "right" : "left";
   const valueRange = horizontal ? [0, innerW] : [innerH, 0];
   const leftAxis = buildValueAxis(
     valueExtent(data, axes.hasRight ? axisSeries.filter((s) => sideOf(s) === "left") : axisSeries, stacked),
     valueRange,
     axes.showYAxis,
-    yTickCount
+    yTickCount,
+    yDomain
   );
-  const rightAxis = axes.hasRight ? buildValueAxis(valueExtent(data, axisSeries.filter((s) => sideOf(s) === "right"), stacked), valueRange, axes.showYAxis, yTickCount) : leftAxis;
+  const rightAxis = axes.hasRight ? buildValueAxis(
+    valueExtent(data, axisSeries.filter((s) => sideOf(s) === "right"), stacked),
+    valueRange,
+    axes.showYAxis,
+    yTickCount,
+    rightYDomain
+  ) : leftAxis;
   const scaleFor = (s) => sideOf(s) === "right" ? rightAxis.scale : leftAxis.scale;
   const bandLen = horizontal ? innerH : innerW;
   const slot = bandLen / n;
@@ -7308,6 +7601,12 @@ var BarChartComponent = (props) => {
     }
     return (_a2 = s.color) != null ? _a2 : colors[si % colors.length];
   };
+  const labelFor = series2.map(
+    (s) => resolveDataLabel(s.dataLabels, showDataLabels, s.dataKey, {
+      position: stacked ? "center" : "outside",
+      format: (v, k) => axes.valueFormatter ? axes.valueFormatter(v, k) : defaultFormatNumber(v)
+    })
+  );
   const rects = [];
   data.forEach((row2, idx) => {
     const growth = animCfg.barStagger ? barProgressForIndex(animProgress, idx, n, true) : animProgress;
@@ -7315,6 +7614,8 @@ var BarChartComponent = (props) => {
     const cumPos = { left: 0, right: 0 };
     const cumNeg = { left: 0, right: 0 };
     series2.forEach((s, si) => {
+      if (skipMissing && isMissing(row2, s.dataKey))
+        return;
       const v = num(row2, s.dataKey);
       const side = sideOf(s);
       let v0 = 0;
@@ -7342,12 +7643,12 @@ var BarChartComponent = (props) => {
       if (horizontal) {
         const dir = negative ? "left" : "right";
         const x0 = m.left + Math.min(a, b) + (dir === "right" ? gap : 0);
-        rects.push({ key: `${idx}-${s.dataKey}`, x: x0, y: m.top + offset, w: Math.max(0, Math.abs(b - a) - gap), h: barWidth, fill, idx, group, dir });
+        rects.push({ key: `${idx}-${s.dataKey}`, x: x0, y: m.top + offset, w: Math.max(0, Math.abs(b - a) - gap), h: barWidth, fill, idx, group, dir, value: v, label: labelFor[si] });
       } else {
         const dir = negative ? "down" : "up";
         const y0 = m.top + Math.min(a, b);
         const hh = Math.max(0, Math.abs(b - a) - gap);
-        rects.push({ key: `${idx}-${s.dataKey}`, x: m.left + offset, y: dir === "down" ? y0 + gap : y0, w: barWidth, h: hh, fill, idx, group, dir });
+        rects.push({ key: `${idx}-${s.dataKey}`, x: m.left + offset, y: dir === "down" ? y0 + gap : y0, w: barWidth, h: hh, fill, idx, group, dir, value: v, label: labelFor[si] });
       }
     });
   });
@@ -7358,24 +7659,27 @@ var BarChartComponent = (props) => {
     }),
     [data, xAxisKey, xTickFormatter]
   );
-  const { valueFormatter, labelFormat } = axes;
+  const { valueFormatter, labelFormat, tooltipFormatter } = axes;
   const handleMouseMove = (0, import_react30.useCallback)(
     (e, idx) => {
       if (!showTooltip || !containerRef.current)
         return;
       const rect = containerRef.current.getBoundingClientRect();
       const row2 = data[idx];
-      const items = series2.map((s, i) => {
+      const items = [];
+      series2.forEach((s, i) => {
         var _a2;
+        if (skipMissing && isMissing(row2, s.dataKey))
+          return;
         const v = num(row2, s.dataKey);
         const custom = getBarColor == null ? void 0 : getBarColor(row2, idx, s.dataKey);
         const keyed = colorKey && typeof row2[colorKey] === "string" ? row2[colorKey] : void 0;
-        return {
+        items.push({
           name: (_a2 = s.name) != null ? _a2 : s.dataKey,
           value: v,
           color: custom || keyed || s.color || colors[i % colors.length],
-          displayValue: tooltipValue(valueFormatter, v, s.dataKey)
-        };
+          displayValue: tooltipValue(valueFormatter, v, s.dataKey, tooltipFormatter, row2, idx)
+        });
       });
       setTooltip({
         pointerX: e.clientX - rect.left,
@@ -7386,7 +7690,7 @@ var BarChartComponent = (props) => {
         items
       });
     },
-    [showTooltip, data, series2, xAxisKey, colors, getBarColor, colorKey, valueFormatter, labelFormat]
+    [showTooltip, data, series2, xAxisKey, colors, getBarColor, colorKey, valueFormatter, labelFormat, tooltipFormatter, skipMissing]
   );
   const handleMouseLeave = (0, import_react30.useCallback)(() => setTooltip(null), []);
   const r = Array.isArray(radius) ? radius[0] : radius;
@@ -7421,9 +7725,13 @@ var BarChartComponent = (props) => {
   }, [rects.map((b) => `${b.group}:${b.x},${b.y},${b.w},${b.h}`).join("|"), r, clipUid]);
   const clipOf = (0, import_react30.useMemo)(() => new Map(clips.map((c) => [c.group, c.id])), [clips]);
   const bandCenters = data.map((_, i) => (horizontal ? m.top : m.left) + (i + 0.5) * slot);
+  const plotBox = { left: m.left, top: m.top, width: innerW, height: innerH };
   const tickIdx = horizontal ? data.map((_, i) => i) : xTickIndices(categoryLabels, xTickInterval, slot, xTickAngle);
-  const gridLines = axes.showYAxis ? leftAxis.ticks.map((t) => leftAxis.scale(t)) : [0.25, 0.5, 0.75].map((t) => (horizontal ? innerW : innerH) * t);
-  return /* @__PURE__ */ (0, import_jsx_runtime29.jsxs)(
+  const valueGrid = axes.showYAxis ? leftAxis.ticks.map((t) => leftAxis.scale(t)) : [0.25, 0.5, 0.75].map((t) => (horizontal ? innerW : innerH) * t);
+  const grid = gridFlags(gridLines, { horizontal: !horizontal, vertical: horizontal });
+  const showValueGrid = horizontal ? grid.vertical : grid.horizontal;
+  const showCategoryGrid = horizontal ? grid.horizontal : grid.vertical;
+  return /* @__PURE__ */ (0, import_jsx_runtime30.jsxs)(
     "div",
     {
       ref: containerRef,
@@ -7435,23 +7743,30 @@ var BarChartComponent = (props) => {
         ...style
       },
       children: [
-        /* @__PURE__ */ (0, import_jsx_runtime29.jsxs)(
+        /* @__PURE__ */ (0, import_jsx_runtime30.jsxs)(
           "svg",
           {
             width: "100%",
             height: "100%",
             viewBox: `0 0 ${w} ${h2}`,
             preserveAspectRatio: "xMidYMid meet",
+            role: ariaLabel ? "img" : void 0,
+            "aria-label": ariaLabel,
             onMouseLeave: handleMouseLeave,
             children: [
-              showGrid && /* @__PURE__ */ (0, import_jsx_runtime29.jsx)("g", { stroke: gridStroke, strokeDasharray: "3 3", strokeOpacity: 0.6, children: gridLines.map(
-                (g) => horizontal ? /* @__PURE__ */ (0, import_jsx_runtime29.jsx)("line", { x1: m.left + g, y1: m.top, x2: m.left + g, y2: m.top + innerH }, g) : /* @__PURE__ */ (0, import_jsx_runtime29.jsx)("line", { x1: m.left, y1: m.top + g, x2: m.left + innerW, y2: m.top + g }, g)
+              showGrid && /* @__PURE__ */ (0, import_jsx_runtime30.jsxs)("g", { stroke: gridStroke, strokeDasharray: "3 3", strokeOpacity: 0.6, children: [
+                showValueGrid && valueGrid.map(
+                  (g) => horizontal ? /* @__PURE__ */ (0, import_jsx_runtime30.jsx)("line", { x1: m.left + g, y1: m.top, x2: m.left + g, y2: m.top + innerH }, g) : /* @__PURE__ */ (0, import_jsx_runtime30.jsx)("line", { x1: m.left, y1: m.top + g, x2: m.left + innerW, y2: m.top + g }, g)
+                ),
+                showCategoryGrid && bandCenters.map(
+                  (c, i) => horizontal ? /* @__PURE__ */ (0, import_jsx_runtime30.jsx)("line", { x1: m.left, y1: c, x2: m.left + innerW, y2: c }, `c${i}`) : /* @__PURE__ */ (0, import_jsx_runtime30.jsx)("line", { x1: c, y1: m.top, x2: c, y2: m.top + innerH }, `c${i}`)
+                )
+              ] }),
+              showTooltip && /* @__PURE__ */ (0, import_jsx_runtime30.jsx)("g", { className: "ds-chart-bar-bands", fill: "transparent", children: data.map(
+                (_, idx) => horizontal ? /* @__PURE__ */ (0, import_jsx_runtime30.jsx)("rect", { x: m.left, y: m.top + idx * slot, width: innerW, height: slot, onMouseMove: (e) => handleMouseMove(e, idx) }, idx) : /* @__PURE__ */ (0, import_jsx_runtime30.jsx)("rect", { x: m.left + idx * slot, y: m.top, width: slot, height: innerH, onMouseMove: (e) => handleMouseMove(e, idx) }, idx)
               ) }),
-              showTooltip && /* @__PURE__ */ (0, import_jsx_runtime29.jsx)("g", { className: "ds-chart-bar-bands", fill: "transparent", children: data.map(
-                (_, idx) => horizontal ? /* @__PURE__ */ (0, import_jsx_runtime29.jsx)("rect", { x: m.left, y: m.top + idx * slot, width: innerW, height: slot, onMouseMove: (e) => handleMouseMove(e, idx) }, idx) : /* @__PURE__ */ (0, import_jsx_runtime29.jsx)("rect", { x: m.left + idx * slot, y: m.top, width: slot, height: innerH, onMouseMove: (e) => handleMouseMove(e, idx) }, idx)
-              ) }),
-              clips.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime29.jsx)("defs", { children: clips.map((c) => /* @__PURE__ */ (0, import_jsx_runtime29.jsx)("clipPath", { id: c.id, children: /* @__PURE__ */ (0, import_jsx_runtime29.jsx)("rect", { x: c.x, y: c.y, width: c.w, height: c.h, rx: r, ry: r }) }, c.id)) }),
-              rects.map((b) => /* @__PURE__ */ (0, import_jsx_runtime29.jsx)(
+              clips.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime30.jsx)("defs", { children: clips.map((c) => /* @__PURE__ */ (0, import_jsx_runtime30.jsx)("clipPath", { id: c.id, children: /* @__PURE__ */ (0, import_jsx_runtime30.jsx)("rect", { x: c.x, y: c.y, width: c.w, height: c.h, rx: r, ry: r }) }, c.id)) }),
+              rects.map((b) => /* @__PURE__ */ (0, import_jsx_runtime30.jsx)(
                 "rect",
                 {
                   x: b.x,
@@ -7459,17 +7774,35 @@ var BarChartComponent = (props) => {
                   width: Math.max(0, b.w),
                   height: Math.max(0, b.h),
                   fill: b.fill,
+                  stroke: barStroke,
                   clipPath: clipOf.has(b.group) ? `url(#${clipOf.get(b.group)})` : void 0,
                   "data-testid": "ds-chart-bar",
                   onMouseMove: (e) => handleMouseMove(e, b.idx)
                 },
                 b.key
               )),
-              horizontal ? /* @__PURE__ */ (0, import_jsx_runtime29.jsxs)(import_jsx_runtime29.Fragment, { children: [
-                /* @__PURE__ */ (0, import_jsx_runtime29.jsx)("g", { className: "ds-chart-category-axis", fill: themeColors.axisText, fontSize: 11, textAnchor: "end", children: data.map((_, i) => /* @__PURE__ */ (0, import_jsx_runtime29.jsx)("text", { x: m.left - 6, y: bandCenters[i], dominantBaseline: "middle", children: categoryLabels[i] }, i)) }),
-                axes.showYAxis && /* @__PURE__ */ (0, import_jsx_runtime29.jsx)("g", { className: "ds-chart-value-axis", fill: themeColors.axisText, fontSize: 11, textAnchor: "middle", children: leftAxis.ticks.map((t) => /* @__PURE__ */ (0, import_jsx_runtime29.jsx)("text", { x: m.left + leftAxis.scale(t), y: m.top + innerH + 16, children: axes.leftTickFormat(t) }, t)) })
-              ] }) : /* @__PURE__ */ (0, import_jsx_runtime29.jsxs)(import_jsx_runtime29.Fragment, { children: [
-                axes.showYAxis && /* @__PURE__ */ (0, import_jsx_runtime29.jsx)(
+              rects.some((b) => b.label) && /* @__PURE__ */ (0, import_jsx_runtime30.jsx)("g", { className: "ds-chart-data-labels", opacity: Math.min(1, animProgress * 1.5), children: rects.map((b) => {
+                if (!b.label)
+                  return null;
+                const row2 = data[b.idx];
+                const place = barLabelPlacement(b, b.label.position, b.label.offset, horizontal, b.value < 0);
+                return /* @__PURE__ */ (0, import_jsx_runtime30.jsx)(
+                  DataLabelText,
+                  {
+                    text: b.label.text(b.value, row2, b.idx),
+                    placement: place,
+                    fontSize: b.label.fontSize,
+                    fontWeight: b.label.fontWeight,
+                    color: b.label.color(b.value, row2, b.idx)
+                  },
+                  `l-${b.key}`
+                );
+              }) }),
+              horizontal ? /* @__PURE__ */ (0, import_jsx_runtime30.jsxs)(import_jsx_runtime30.Fragment, { children: [
+                showXAxis && /* @__PURE__ */ (0, import_jsx_runtime30.jsx)("g", { className: "ds-chart-category-axis", fill: themeColors.axisText, fontSize: 11, textAnchor: "end", children: data.map((_, i) => /* @__PURE__ */ (0, import_jsx_runtime30.jsx)("text", { x: m.left - 6, y: bandCenters[i], dominantBaseline: "middle", children: categoryLabels[i] }, i)) }),
+                axes.showYAxis && /* @__PURE__ */ (0, import_jsx_runtime30.jsx)("g", { className: "ds-chart-value-axis", fill: themeColors.axisText, fontSize: 11, textAnchor: "middle", children: leftAxis.ticks.map((t) => /* @__PURE__ */ (0, import_jsx_runtime30.jsx)("text", { x: m.left + leftAxis.scale(t), y: m.top + innerH + 16, children: axes.leftTickFormat(t) }, t)) })
+              ] }) : /* @__PURE__ */ (0, import_jsx_runtime30.jsxs)(import_jsx_runtime30.Fragment, { children: [
+                axes.showYAxis && /* @__PURE__ */ (0, import_jsx_runtime30.jsx)(
                   YAxisLabels,
                   {
                     ticks: leftAxis.ticks,
@@ -7480,7 +7813,7 @@ var BarChartComponent = (props) => {
                     color: themeColors.axisText
                   }
                 ),
-                axes.showYAxis && axes.hasRight && /* @__PURE__ */ (0, import_jsx_runtime29.jsx)(
+                axes.showYAxis && axes.hasRight && /* @__PURE__ */ (0, import_jsx_runtime30.jsx)(
                   YAxisLabels,
                   {
                     ticks: rightAxis.ticks,
@@ -7491,7 +7824,7 @@ var BarChartComponent = (props) => {
                     color: themeColors.axisText
                   }
                 ),
-                /* @__PURE__ */ (0, import_jsx_runtime29.jsx)(
+                showXAxis && /* @__PURE__ */ (0, import_jsx_runtime30.jsx)(
                   XAxisLabels,
                   {
                     positions: bandCenters,
@@ -7502,11 +7835,14 @@ var BarChartComponent = (props) => {
                     color: themeColors.axisText
                   }
                 )
-              ] })
+              ] }),
+              /* @__PURE__ */ (0, import_jsx_runtime30.jsx)(AxisTitle, { text: bottomTitle, side: "bottom", plot: plotBox, width: w, height: h2, color: themeColors.axisText }),
+              /* @__PURE__ */ (0, import_jsx_runtime30.jsx)(AxisTitle, { text: leftTitle, side: "left", plot: plotBox, width: w, height: h2, color: themeColors.axisText }),
+              /* @__PURE__ */ (0, import_jsx_runtime30.jsx)(AxisTitle, { text: rightTitle, side: "right", plot: plotBox, width: w, height: h2, color: themeColors.axisText })
             ]
           }
         ),
-        showTooltip && tooltip && /* @__PURE__ */ (0, import_jsx_runtime29.jsx)(
+        showTooltip && tooltip && /* @__PURE__ */ (0, import_jsx_runtime30.jsx)(
           ChartTooltip,
           {
             theme,
@@ -7521,7 +7857,7 @@ var BarChartComponent = (props) => {
             followPointer: tooltipFollowPointer
           }
         ),
-        showLegend && /* @__PURE__ */ (0, import_jsx_runtime29.jsx)(
+        showLegend && /* @__PURE__ */ (0, import_jsx_runtime30.jsx)(
           ChartLegend,
           {
             position: legendPosition,
@@ -7543,7 +7879,7 @@ var import_react32 = __toESM(require("react"));
 
 // src/components/charts/chartPrimitives.tsx
 var import_react31 = require("react");
-var import_jsx_runtime30 = require("react/jsx-runtime");
+var import_jsx_runtime31 = require("react/jsx-runtime");
 function AnimatedLineStroke({
   pathD,
   progress,
@@ -7566,7 +7902,7 @@ function AnimatedLineStroke({
   }, [pathD]);
   const len = length || 1;
   const offset = len * (1 - progress);
-  return /* @__PURE__ */ (0, import_jsx_runtime30.jsx)(
+  return /* @__PURE__ */ (0, import_jsx_runtime31.jsx)(
     "path",
     {
       ref,
@@ -7686,7 +8022,7 @@ function arcPath(cx, cy, r, startAngleDeg, endAngleDeg, innerRadius = 0) {
 }
 
 // src/components/charts/LineChart.tsx
-var import_jsx_runtime31 = require("react/jsx-runtime");
+var import_jsx_runtime32 = require("react/jsx-runtime");
 var DEFAULT_COLORS2 = [
   "var(--button-primary-default-bg)",
   "var(--color-state-success)",
@@ -7705,6 +8041,18 @@ var LineChartComponent = (props) => {
     dotSize = 4,
     showDots = true,
     strokeWidth = 2,
+    activeDotSize,
+    missingValues = "zero",
+    connectNulls = false,
+    showXAxis = true,
+    xAxisLabel,
+    yAxisLabel,
+    rightYAxisLabel,
+    yDomain,
+    rightYDomain,
+    gridLines,
+    showDataLabels,
+    ariaLabel,
     width = "100%",
     height = 300,
     margin,
@@ -7737,12 +8085,14 @@ var LineChartComponent = (props) => {
   const [tooltip, setTooltip] = (0, import_react32.useState)(null);
   const w = typeof width === "number" ? width : 400;
   const h2 = typeof height === "number" ? height : 300;
+  const rightTitle = axes.hasRight ? rightYAxisLabel : void 0;
   const m = {
     top: (_a = margin == null ? void 0 : margin.top) != null ? _a : 10,
-    right: (_b = margin == null ? void 0 : margin.right) != null ? _b : axes.hasRight && axes.showYAxis ? 48 : 20,
-    bottom: (_c = margin == null ? void 0 : margin.bottom) != null ? _c : 30,
-    left: (_d = margin == null ? void 0 : margin.left) != null ? _d : 40
+    right: (_b = margin == null ? void 0 : margin.right) != null ? _b : (axes.hasRight && axes.showYAxis ? 48 : 20) + (rightTitle ? AXIS_TITLE_PAD : 0),
+    bottom: (_c = margin == null ? void 0 : margin.bottom) != null ? _c : 30 + (xAxisLabel ? AXIS_TITLE_PAD : 0),
+    left: (_d = margin == null ? void 0 : margin.left) != null ? _d : 40 + (yAxisLabel ? AXIS_TITLE_PAD : 0)
   };
+  const skipMissing = missingValues === "skip";
   const innerW = w - m.left - m.right;
   const innerH = h2 - m.top - m.bottom;
   const colorOf = (s, i) => {
@@ -7758,25 +8108,56 @@ var LineChartComponent = (props) => {
   );
   const leftSeries = axes.hasRight ? seriesOnSide(series2, "left") : series2;
   const rightSeries = axes.hasRight ? seriesOnSide(series2, "right") : [];
-  const leftAxis = buildValueAxis(getValueExtent(data, leftSeries), [innerH, 0], axes.showYAxis, yTickCount);
-  const rightAxis = axes.hasRight ? buildValueAxis(getValueExtent(data, rightSeries), [innerH, 0], axes.showYAxis, yTickCount) : leftAxis;
+  const leftAxis = buildValueAxis(getValueExtent(data, leftSeries), [innerH, 0], axes.showYAxis, yTickCount, yDomain);
+  const rightAxis = axes.hasRight ? buildValueAxis(getValueExtent(data, rightSeries), [innerH, 0], axes.showYAxis, yTickCount, rightYDomain) : leftAxis;
   const yScaleFor = (s) => s.yAxis === "right" && axes.hasRight ? rightAxis.scale : leftAxis.scale;
   const xScale = (i) => i / Math.max(1, data.length - 1) * innerW;
   const xPositions = data.map((_, i) => m.left + xScale(i));
   const paths = series2.map((s, si) => {
-    var _a2;
+    var _a2, _b2;
     const ys = yScaleFor(s);
-    const points = data.map((d, i) => ({ x: m.left + xScale(i), y: m.top + ys(num(d, s.dataKey)) }));
+    const points = data.map((d, i) => ({
+      x: m.left + xScale(i),
+      y: m.top + ys(num(d, s.dataKey)),
+      i,
+      missing: skipMissing && isMissing(d, s.dataKey)
+    }));
+    let pathD;
+    if (!skipMissing)
+      pathD = linePath(points, curve);
+    else if (connectNulls)
+      pathD = linePath(points.filter((p) => !p.missing), curve);
+    else {
+      const runs = [];
+      let run = [];
+      points.forEach((p) => {
+        if (p.missing) {
+          if (run.length)
+            runs.push(run);
+          run = [];
+        } else
+          run.push(p);
+      });
+      if (run.length)
+        runs.push(run);
+      pathD = runs.map((r) => linePath(r, curve)).join(" ");
+    }
     return {
       key: s.dataKey,
-      path: linePath(points, curve),
+      path: pathD,
       points,
       color: colorOf(s, si),
       width: (_a2 = s.strokeWidth) != null ? _a2 : strokeWidth,
-      dash: s.strokeDasharray
+      dash: s.strokeDasharray,
+      shape: s.dotShape,
+      r: (_b2 = s.dotSize) != null ? _b2 : dotSize,
+      label: resolveDataLabel(s.dataLabels, showDataLabels, s.dataKey, {
+        position: "top",
+        format: (v, k) => axes.valueFormatter ? axes.valueFormatter(v, k) : defaultFormatNumber(v)
+      })
     };
   });
-  const { valueFormatter, labelFormat } = axes;
+  const { valueFormatter, labelFormat, tooltipFormatter } = axes;
   const handleMouseMove = (0, import_react32.useCallback)(
     (e) => {
       if (!showTooltip || data.length === 0)
@@ -7787,15 +8168,18 @@ var LineChartComponent = (props) => {
       const idx = Math.round(x / innerW * (data.length - 1));
       const clamped = Math.max(0, Math.min(idx, data.length - 1));
       const row2 = data[clamped];
-      const items = series2.map((s, i) => {
+      const items = [];
+      series2.forEach((s, i) => {
         var _a2, _b2;
+        if (skipMissing && isMissing(row2, s.dataKey))
+          return;
         const v = num(row2, s.dataKey);
-        return {
+        items.push({
           name: (_a2 = s.name) != null ? _a2 : s.dataKey,
           value: v,
           color: (_b2 = s.color) != null ? _b2 : colors[i % colors.length],
-          displayValue: tooltipValue(valueFormatter, v, s.dataKey)
-        };
+          displayValue: tooltipValue(valueFormatter, v, s.dataKey, tooltipFormatter, row2, clamped)
+        });
       });
       setTooltip({
         pointerX: e.clientX - rect.left,
@@ -7807,12 +8191,14 @@ var LineChartComponent = (props) => {
         activeIndex: clamped
       });
     },
-    [showTooltip, data, series2, xAxisKey, colors, innerW, m.left, w, valueFormatter, labelFormat]
+    [showTooltip, data, series2, xAxisKey, colors, innerW, m.left, w, valueFormatter, labelFormat, tooltipFormatter, skipMissing]
   );
   const handleMouseLeave = (0, import_react32.useCallback)(() => setTooltip(null), []);
   const gridYs = axes.showYAxis ? leftAxis.ticks.map((t) => leftAxis.scale(t)) : [0.25, 0.5, 0.75].map((t) => innerH * t);
   const tickIdx = xTickIndices(xLabels, xTickInterval, innerW / Math.max(1, data.length - 1), xTickAngle);
-  return /* @__PURE__ */ (0, import_jsx_runtime31.jsxs)(
+  const grid = gridFlags(gridLines, { horizontal: true, vertical: true });
+  const plotBox = { left: m.left, top: m.top, width: innerW, height: innerH };
+  return /* @__PURE__ */ (0, import_jsx_runtime32.jsxs)(
     "div",
     {
       className,
@@ -7823,25 +8209,27 @@ var LineChartComponent = (props) => {
         ...style
       },
       children: [
-        /* @__PURE__ */ (0, import_jsx_runtime31.jsxs)(
+        /* @__PURE__ */ (0, import_jsx_runtime32.jsxs)(
           "svg",
           {
             width: "100%",
             height: "100%",
             viewBox: `0 0 ${w} ${h2}`,
             preserveAspectRatio: "xMidYMid meet",
+            role: ariaLabel ? "img" : void 0,
+            "aria-label": ariaLabel,
             onMouseMove: handleMouseMove,
             onMouseLeave: handleMouseLeave,
             children: [
-              showGrid && /* @__PURE__ */ (0, import_jsx_runtime31.jsxs)("g", { stroke: gridStroke, strokeDasharray: "3 3", strokeOpacity: 0.6, children: [
-                gridYs.map((gy) => /* @__PURE__ */ (0, import_jsx_runtime31.jsx)("line", { x1: m.left, y1: m.top + gy, x2: m.left + innerW, y2: m.top + gy }, gy)),
-                xLabels.slice(0, 6).map((_, i) => {
+              showGrid && /* @__PURE__ */ (0, import_jsx_runtime32.jsxs)("g", { stroke: gridStroke, strokeDasharray: "3 3", strokeOpacity: 0.6, children: [
+                grid.horizontal && gridYs.map((gy) => /* @__PURE__ */ (0, import_jsx_runtime32.jsx)("line", { x1: m.left, y1: m.top + gy, x2: m.left + innerW, y2: m.top + gy }, gy)),
+                grid.vertical && (gridLines ? tickIdx.map((idx) => /* @__PURE__ */ (0, import_jsx_runtime32.jsx)("line", { x1: m.left + xScale(idx), y1: m.top, x2: m.left + xScale(idx), y2: m.top + innerH }, `v${idx}`)) : xLabels.slice(0, 6).map((_, i) => {
                   const idx = Math.floor(i / 5 * (data.length - 1));
-                  return /* @__PURE__ */ (0, import_jsx_runtime31.jsx)("line", { x1: m.left + xScale(idx), y1: m.top, x2: m.left + xScale(idx), y2: m.top + innerH }, i);
-                })
+                  return /* @__PURE__ */ (0, import_jsx_runtime32.jsx)("line", { x1: m.left + xScale(idx), y1: m.top, x2: m.left + xScale(idx), y2: m.top + innerH }, i);
+                }))
               ] }),
-              paths.map(({ key, path: pathD, points, color, width: sw, dash }) => /* @__PURE__ */ (0, import_jsx_runtime31.jsxs)("g", { children: [
-                dash ? /* @__PURE__ */ (0, import_jsx_runtime31.jsx)(
+              paths.map(({ key, path: pathD, points, color, width: sw, dash, shape, r: dotR }) => /* @__PURE__ */ (0, import_jsx_runtime32.jsxs)("g", { children: [
+                dash ? /* @__PURE__ */ (0, import_jsx_runtime32.jsx)(
                   "path",
                   {
                     d: pathD,
@@ -7853,23 +8241,57 @@ var LineChartComponent = (props) => {
                     strokeLinejoin: "round",
                     opacity: animProgress
                   }
-                ) : /* @__PURE__ */ (0, import_jsx_runtime31.jsx)(AnimatedLineStroke, { pathD, progress: animProgress, color, strokeWidth: sw }),
-                showDots && points.map((p, i) => /* @__PURE__ */ (0, import_jsx_runtime31.jsx)(
-                  "circle",
-                  {
-                    cx: p.x,
-                    cy: p.y,
-                    r: dotSize,
-                    fill: color,
-                    stroke: themeColors.tooltipBg,
-                    strokeWidth: 1,
-                    opacity: Math.min(1, animProgress * 2.5)
-                  },
-                  i
-                ))
+                ) : /* @__PURE__ */ (0, import_jsx_runtime32.jsx)(AnimatedLineStroke, { pathD, progress: animProgress, color, strokeWidth: sw }),
+                showDots && points.map(
+                  (p, i) => p.missing ? null : shape && shape !== "circle" ? /* @__PURE__ */ (0, import_jsx_runtime32.jsx)(
+                    ChartSymbol,
+                    {
+                      shape,
+                      cx: p.x,
+                      cy: p.y,
+                      size: dotR,
+                      fill: color,
+                      stroke: themeColors.tooltipBg,
+                      strokeWidth: 1,
+                      opacity: Math.min(1, animProgress * 2.5)
+                    },
+                    i
+                  ) : /* @__PURE__ */ (0, import_jsx_runtime32.jsx)(
+                    "circle",
+                    {
+                      cx: p.x,
+                      cy: p.y,
+                      r: dotR,
+                      fill: color,
+                      stroke: themeColors.tooltipBg,
+                      strokeWidth: 1,
+                      opacity: Math.min(1, animProgress * 2.5)
+                    },
+                    i
+                  )
+                )
               ] }, key)),
-              showTooltip && showCrosshair && tooltip !== null && data.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime31.jsxs)("g", { className: "ds-chart-crosshair", pointerEvents: "none", children: [
-                /* @__PURE__ */ (0, import_jsx_runtime31.jsx)(
+              paths.some((p) => p.label) && /* @__PURE__ */ (0, import_jsx_runtime32.jsx)("g", { className: "ds-chart-data-labels", opacity: Math.min(1, animProgress * 1.5), children: paths.map(
+                ({ key, points, label, r: dotR }) => label ? points.map((p) => {
+                  if (p.missing)
+                    return null;
+                  const row2 = data[p.i];
+                  const v = num(row2, key);
+                  return /* @__PURE__ */ (0, import_jsx_runtime32.jsx)(
+                    DataLabelText,
+                    {
+                      text: label.text(v, row2, p.i),
+                      placement: pointLabelPlacement(p.x, p.y, label.position, label.offset + (showDots ? dotR : 0)),
+                      fontSize: label.fontSize,
+                      fontWeight: label.fontWeight,
+                      color: label.color(v, row2, p.i)
+                    },
+                    `l-${key}-${p.i}`
+                  );
+                }) : null
+              ) }),
+              showTooltip && showCrosshair && tooltip !== null && data.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime32.jsxs)("g", { className: "ds-chart-crosshair", pointerEvents: "none", children: [
+                /* @__PURE__ */ (0, import_jsx_runtime32.jsx)(
                   "line",
                   {
                     x1: m.left + xScale(tooltip.activeIndex),
@@ -7883,15 +8305,18 @@ var LineChartComponent = (props) => {
                   }
                 ),
                 series2.map((s, si) => {
+                  var _a2;
                   const row2 = data[tooltip.activeIndex];
+                  if (skipMissing && isMissing(row2, s.dataKey))
+                    return null;
                   const cx = m.left + xScale(tooltip.activeIndex);
                   const cy = m.top + yScaleFor(s)(num(row2, s.dataKey));
-                  return /* @__PURE__ */ (0, import_jsx_runtime31.jsx)(
+                  return /* @__PURE__ */ (0, import_jsx_runtime32.jsx)(
                     "circle",
                     {
                       cx,
                       cy,
-                      r: dotSize + 3,
+                      r: activeDotSize != null ? activeDotSize : ((_a2 = s.dotSize) != null ? _a2 : dotSize) + 3,
                       fill: colorOf(s, si),
                       stroke: themeColors.tooltipBg,
                       strokeWidth: 2,
@@ -7901,7 +8326,7 @@ var LineChartComponent = (props) => {
                   );
                 })
               ] }),
-              axes.showYAxis && /* @__PURE__ */ (0, import_jsx_runtime31.jsx)(
+              axes.showYAxis && /* @__PURE__ */ (0, import_jsx_runtime32.jsx)(
                 YAxisLabels,
                 {
                   ticks: leftAxis.ticks,
@@ -7912,7 +8337,7 @@ var LineChartComponent = (props) => {
                   color: themeColors.axisText
                 }
               ),
-              axes.showYAxis && axes.hasRight && /* @__PURE__ */ (0, import_jsx_runtime31.jsx)(
+              axes.showYAxis && axes.hasRight && /* @__PURE__ */ (0, import_jsx_runtime32.jsx)(
                 YAxisLabels,
                 {
                   ticks: rightAxis.ticks,
@@ -7923,7 +8348,7 @@ var LineChartComponent = (props) => {
                   color: themeColors.axisText
                 }
               ),
-              /* @__PURE__ */ (0, import_jsx_runtime31.jsx)(
+              showXAxis && /* @__PURE__ */ (0, import_jsx_runtime32.jsx)(
                 XAxisLabels,
                 {
                   positions: xPositions,
@@ -7933,11 +8358,14 @@ var LineChartComponent = (props) => {
                   angle: xTickAngle,
                   color: themeColors.axisText
                 }
-              )
+              ),
+              /* @__PURE__ */ (0, import_jsx_runtime32.jsx)(AxisTitle, { text: xAxisLabel, side: "bottom", plot: plotBox, width: w, height: h2, color: themeColors.axisText }),
+              /* @__PURE__ */ (0, import_jsx_runtime32.jsx)(AxisTitle, { text: yAxisLabel, side: "left", plot: plotBox, width: w, height: h2, color: themeColors.axisText }),
+              /* @__PURE__ */ (0, import_jsx_runtime32.jsx)(AxisTitle, { text: rightTitle, side: "right", plot: plotBox, width: w, height: h2, color: themeColors.axisText })
             ]
           }
         ),
-        showTooltip && tooltip && /* @__PURE__ */ (0, import_jsx_runtime31.jsx)(
+        showTooltip && tooltip && /* @__PURE__ */ (0, import_jsx_runtime32.jsx)(
           ChartTooltip,
           {
             theme,
@@ -7952,7 +8380,7 @@ var LineChartComponent = (props) => {
             followPointer: tooltipFollowPointer
           }
         ),
-        showLegend && /* @__PURE__ */ (0, import_jsx_runtime31.jsx)(
+        showLegend && /* @__PURE__ */ (0, import_jsx_runtime32.jsx)(
           ChartLegend,
           {
             position: legendPosition,
@@ -7971,7 +8399,7 @@ var LineChart_default = import_react32.default.memo(LineChartComponent);
 
 // src/components/charts/PieChart.tsx
 var import_react33 = __toESM(require("react"));
-var import_jsx_runtime32 = require("react/jsx-runtime");
+var import_jsx_runtime33 = require("react/jsx-runtime");
 var DEFAULT_COLORS3 = [
   "var(--button-primary-default-bg)",
   "var(--color-state-success)",
@@ -7996,6 +8424,16 @@ var PieChartComponent = ({
   labelFormatter,
   labelPosition = "inside",
   valueFormatter,
+  activeIndex,
+  activeOnHover = false,
+  onActiveIndexChange,
+  activeShape = "expand",
+  activeShapeSize = 8,
+  onSliceClick,
+  stroke,
+  strokeWidth = 2,
+  minSize = 280,
+  ariaLabel,
   width = "100%",
   height = 300,
   margin = { top: 10, right: 10, left: 10, bottom: 10 },
@@ -8025,8 +8463,9 @@ var PieChartComponent = ({
   const [tooltip, setTooltip] = (0, import_react33.useState)(null);
   const w = typeof width === "number" ? width : 400;
   const h2 = typeof height === "number" ? height : 300;
-  const chartW = Math.max(200, typeof width === "number" ? width : 400);
-  const chartH = Math.max(200, typeof height === "number" ? height : 300);
+  const floor = Math.min(200, Math.max(0, minSize));
+  const chartW = Math.max(floor, typeof width === "number" ? width : 400);
+  const chartH = Math.max(floor, typeof height === "number" ? height : 300);
   const m = {
     top: (_a = margin == null ? void 0 : margin.top) != null ? _a : 10,
     right: (_b = margin == null ? void 0 : margin.right) != null ? _b : 10,
@@ -8068,10 +8507,35 @@ var PieChartComponent = ({
     return labelFormatter ? labelFormatter({ name: d.name, value: d.value, percent, index: i }) : `${percent.toFixed(0)}%`;
   };
   const fmtValue = (v, name) => valueFormatter ? valueFormatter(v, name) : String(v);
+  const controlled = activeIndex !== void 0;
+  const active = controlled ? activeIndex != null ? activeIndex : null : activeOnHover ? hovered : null;
+  const interactive = Boolean(onSliceClick || onActiveIndexChange);
+  const lastNotified = (0, import_react33.useRef)(null);
+  const notify = (0, import_react33.useCallback)(
+    (i) => {
+      if (lastNotified.current === i)
+        return;
+      lastNotified.current = i;
+      onActiveIndexChange == null ? void 0 : onActiveIndexChange(i);
+    },
+    [onActiveIndexChange]
+  );
+  const geometry = (i, startDeg, endDeg) => {
+    var _a2, _b2;
+    const isActive = active === i;
+    let dist = ((_b2 = (_a2 = data[i]) == null ? void 0 : _a2.explode) != null ? _b2 : 0) / 100 * or;
+    if (isActive && activeShape === "offset")
+      dist += activeShapeSize;
+    const mid = (startDeg + endDeg) / 2;
+    const off = dist > 0 ? polarToCartesian(0, 0, dist, mid) : { x: 0, y: 0 };
+    const rOut = isActive && activeShape === "expand" ? or + activeShapeSize : or;
+    return { dx: off.x, dy: off.y, rOut, isActive };
+  };
   const handleSlicePointer = (0, import_react33.useCallback)(
     (e, i) => {
       var _a2, _b2;
       setHovered(i);
+      notify(i);
       if (!showTooltip || !containerRef.current)
         return;
       const rect = containerRef.current.getBoundingClientRect();
@@ -8093,13 +8557,14 @@ var PieChartComponent = ({
         ]
       });
     },
-    [showTooltip, data, colors, total, valueFormatter]
+    [showTooltip, data, colors, total, valueFormatter, notify]
   );
   const handleMouseLeave = (0, import_react33.useCallback)(() => {
     setHovered(null);
     setTooltip(null);
-  }, []);
-  return /* @__PURE__ */ (0, import_jsx_runtime32.jsxs)(
+    notify(null);
+  }, [notify]);
+  return /* @__PURE__ */ (0, import_jsx_runtime33.jsxs)(
     "div",
     {
       ref: containerRef,
@@ -8107,8 +8572,8 @@ var PieChartComponent = ({
       style: {
         width: typeof width === "string" ? width : w,
         height: typeof height === "string" ? height : h2,
-        minWidth: 280,
-        minHeight: 280,
+        minWidth: minSize,
+        minHeight: minSize,
         position: "relative",
         display: "flex",
         flexDirection: "column",
@@ -8116,8 +8581,8 @@ var PieChartComponent = ({
         ...style
       },
       children: [
-        /* @__PURE__ */ (0, import_jsx_runtime32.jsxs)("div", { style: { display: "flex", alignItems: "center", flex: 1, minHeight: 260, position: "relative" }, children: [
-          /* @__PURE__ */ (0, import_jsx_runtime32.jsx)(
+        /* @__PURE__ */ (0, import_jsx_runtime33.jsxs)("div", { style: { display: "flex", alignItems: "center", flex: 1, minHeight: Math.max(0, minSize - 20), position: "relative" }, children: [
+          /* @__PURE__ */ (0, import_jsx_runtime33.jsx)(
             "svg",
             {
               width: "100%",
@@ -8125,35 +8590,62 @@ var PieChartComponent = ({
               viewBox: `0 0 ${chartW} ${chartH}`,
               preserveAspectRatio: "xMidYMid meet",
               style: { overflow: "visible" },
+              role: ariaLabel ? "img" : void 0,
+              "aria-label": ariaLabel,
               onMouseLeave: handleMouseLeave,
-              children: /* @__PURE__ */ (0, import_jsx_runtime32.jsxs)("g", { transform: `translate(${cx} ${cy}) scale(${scaleFactor}) translate(${-cx} ${-cy})`, children: [
-                slices.map((slice, i) => /* @__PURE__ */ (0, import_jsx_runtime32.jsx)(
-                  "path",
-                  {
-                    d: arcPath(cx, cy, or, slice.startDeg, slice.endDeg, ir),
-                    fill: slice.color,
-                    stroke: themeColors.tooltipBg,
-                    strokeWidth: 2,
-                    opacity: hovered !== null && hovered !== i ? 0.5 : 1,
-                    onMouseEnter: (e) => handleSlicePointer(e, i),
-                    onMouseMove: (e) => handleSlicePointer(e, i),
-                    style: { cursor: "pointer" },
-                    children: !showTooltip && /* @__PURE__ */ (0, import_jsx_runtime32.jsxs)("title", { children: [
-                      slice.name,
-                      ": ",
-                      fmtValue(slice.value, slice.name),
-                      " (",
-                      (slice.value / total * 100).toFixed(1),
-                      "%)"
-                    ] })
-                  },
-                  i
-                )),
+              children: /* @__PURE__ */ (0, import_jsx_runtime33.jsxs)("g", { transform: `translate(${cx} ${cy}) scale(${scaleFactor}) translate(${-cx} ${-cy})`, children: [
+                slices.map((slice, i) => {
+                  const g = geometry(i, slice.startDeg, slice.endDeg);
+                  const pct = (slice.value / total * 100).toFixed(1);
+                  return /* @__PURE__ */ (0, import_jsx_runtime33.jsx)(
+                    "path",
+                    {
+                      d: arcPath(cx + g.dx, cy + g.dy, g.rOut, slice.startDeg, slice.endDeg, ir),
+                      fill: slice.color,
+                      stroke: stroke != null ? stroke : themeColors.tooltipBg,
+                      strokeWidth,
+                      opacity: hovered !== null && hovered !== i ? 0.5 : 1,
+                      "data-active": g.isActive ? "true" : void 0,
+                      className: "ds-chart-pie-slice",
+                      onMouseEnter: (e) => handleSlicePointer(e, i),
+                      onMouseMove: (e) => handleSlicePointer(e, i),
+                      onClick: onSliceClick ? () => onSliceClick(data[i], i) : void 0,
+                      tabIndex: interactive ? 0 : void 0,
+                      role: interactive ? "button" : void 0,
+                      "aria-label": interactive ? `${slice.name}: ${fmtValue(slice.value, slice.name)} (${pct}%)` : void 0,
+                      onFocus: interactive ? () => {
+                        setHovered(i);
+                        notify(i);
+                      } : void 0,
+                      onBlur: interactive ? () => {
+                        setHovered(null);
+                        notify(null);
+                      } : void 0,
+                      onKeyDown: onSliceClick ? (e) => {
+                        if (e.key === "Enter" || e.key === " ") {
+                          e.preventDefault();
+                          onSliceClick(data[i], i);
+                        }
+                      } : void 0,
+                      style: { cursor: "pointer" },
+                      children: !showTooltip && /* @__PURE__ */ (0, import_jsx_runtime33.jsxs)("title", { children: [
+                        slice.name,
+                        ": ",
+                        fmtValue(slice.value, slice.name),
+                        " (",
+                        pct,
+                        "%)"
+                      ] })
+                    },
+                    i
+                  );
+                }),
                 showLabels && labelPosition === "inside" && slices.map((slice, i) => {
                   const midDeg = (slice.startDeg + slice.endDeg) / 2;
-                  const labelR = ir + (or - ir) * 0.5;
-                  const { x: lx, y: ly } = polarToCartesian(cx, cy, labelR, midDeg);
-                  return /* @__PURE__ */ (0, import_jsx_runtime32.jsx)(
+                  const g = geometry(i, slice.startDeg, slice.endDeg);
+                  const labelR = ir + (g.rOut - ir) * 0.5;
+                  const { x: lx, y: ly } = polarToCartesian(cx + g.dx, cy + g.dy, labelR, midDeg);
+                  return /* @__PURE__ */ (0, import_jsx_runtime33.jsx)(
                     "text",
                     {
                       x: lx,
@@ -8171,14 +8663,15 @@ var PieChartComponent = ({
                 }),
                 showLabels && labelPosition === "outside" && slices.map((slice, i) => {
                   const midDeg = (slice.startDeg + slice.endDeg) / 2;
-                  const p0 = polarToCartesian(cx, cy, or, midDeg);
-                  const p1 = polarToCartesian(cx, cy, or + 10, midDeg);
-                  const pt = polarToCartesian(cx, cy, or + 14, midDeg);
+                  const g = geometry(i, slice.startDeg, slice.endDeg);
+                  const p0 = polarToCartesian(cx + g.dx, cy + g.dy, g.rOut, midDeg);
+                  const p1 = polarToCartesian(cx + g.dx, cy + g.dy, g.rOut + 10, midDeg);
+                  const pt = polarToCartesian(cx + g.dx, cy + g.dy, g.rOut + 14, midDeg);
                   const norm = (midDeg % 360 + 360) % 360;
                   const anchor = norm > 5 && norm < 175 ? "start" : norm > 185 && norm < 355 ? "end" : "middle";
-                  return /* @__PURE__ */ (0, import_jsx_runtime32.jsxs)("g", { opacity: animProgress, style: { pointerEvents: "none" }, children: [
-                    showLabelLine && /* @__PURE__ */ (0, import_jsx_runtime32.jsx)("line", { x1: p0.x, y1: p0.y, x2: p1.x, y2: p1.y, stroke: slice.color, strokeWidth: 1 }),
-                    /* @__PURE__ */ (0, import_jsx_runtime32.jsx)(
+                  return /* @__PURE__ */ (0, import_jsx_runtime33.jsxs)("g", { opacity: animProgress, style: { pointerEvents: "none" }, children: [
+                    showLabelLine && /* @__PURE__ */ (0, import_jsx_runtime33.jsx)("line", { x1: p0.x, y1: p0.y, x2: p1.x, y2: p1.y, stroke: slice.color, strokeWidth: 1 }),
+                    /* @__PURE__ */ (0, import_jsx_runtime33.jsx)(
                       "text",
                       {
                         x: pt.x,
@@ -8195,7 +8688,7 @@ var PieChartComponent = ({
               ] })
             }
           ),
-          centerLabel != null && centerLabel !== false && /* @__PURE__ */ (0, import_jsx_runtime32.jsx)(
+          centerLabel != null && centerLabel !== false && /* @__PURE__ */ (0, import_jsx_runtime33.jsx)(
             "div",
             {
               className: "ds-chart-pie-center",
@@ -8213,7 +8706,7 @@ var PieChartComponent = ({
             }
           )
         ] }),
-        showTooltip && tooltip && /* @__PURE__ */ (0, import_jsx_runtime32.jsx)(
+        showTooltip && tooltip && /* @__PURE__ */ (0, import_jsx_runtime33.jsx)(
           ChartTooltip,
           {
             theme,
@@ -8228,7 +8721,7 @@ var PieChartComponent = ({
             followPointer: tooltipFollowPointer
           }
         ),
-        showLegend && /* @__PURE__ */ (0, import_jsx_runtime32.jsx)(
+        showLegend && /* @__PURE__ */ (0, import_jsx_runtime33.jsx)(
           "div",
           {
             style: {
@@ -8239,8 +8732,8 @@ var PieChartComponent = ({
               marginTop: 8,
               fontSize: 12
             },
-            children: data.map((d, i) => /* @__PURE__ */ (0, import_jsx_runtime32.jsxs)("div", { style: { display: "flex", alignItems: "center", gap: 6 }, children: [
-              /* @__PURE__ */ (0, import_jsx_runtime32.jsx)(
+            children: data.map((d, i) => /* @__PURE__ */ (0, import_jsx_runtime33.jsxs)("div", { style: { display: "flex", alignItems: "center", gap: 6 }, children: [
+              /* @__PURE__ */ (0, import_jsx_runtime33.jsx)(
                 "span",
                 {
                   style: {
@@ -8251,7 +8744,7 @@ var PieChartComponent = ({
                   }
                 }
               ),
-              /* @__PURE__ */ (0, import_jsx_runtime32.jsxs)("span", { style: { color: themeColors.legendText }, children: [
+              /* @__PURE__ */ (0, import_jsx_runtime33.jsxs)("span", { style: { color: themeColors.legendText }, children: [
                 d.name,
                 ": ",
                 fmtValue(d.value, d.name)
@@ -8266,7 +8759,7 @@ var PieChartComponent = ({
 var PieChart_default = import_react33.default.memo(PieChartComponent);
 
 // src/openui/components.tsx
-var import_jsx_runtime33 = require("react/jsx-runtime");
+var import_jsx_runtime34 = require("react/jsx-runtime");
 var tone = import_v4.z.enum(["neutral", "primary", "success", "warning", "danger", "info"]);
 var cell = import_v4.z.union([import_v4.z.string(), import_v4.z.number(), import_v4.z.null()]);
 var row = import_v4.z.record(import_v4.z.string(), cell);
@@ -8283,7 +8776,7 @@ var StatCard3 = (0, import_react_lang.defineComponent)({
     changeLabel: import_v4.z.string().optional(),
     description: import_v4.z.string().optional()
   }),
-  component: ({ props }) => /* @__PURE__ */ (0, import_jsx_runtime33.jsx)(
+  component: ({ props }) => /* @__PURE__ */ (0, import_jsx_runtime34.jsx)(
     StatCard_default,
     {
       label: props.label,
@@ -8308,7 +8801,7 @@ var DataTable2 = (0, import_react_lang.defineComponent)({
     var _a, _b;
     const data = ((_a = props.rows) != null ? _a : []).map((r, i) => ({ ...r, __rowKey: String(i) }));
     const columns = ((_b = props.columns) != null ? _b : []).map((c) => ({ ...c, sortable: true }));
-    return /* @__PURE__ */ (0, import_jsx_runtime33.jsx)(DataTable_default, { caption: props.caption, columns, data, rowKey: "__rowKey" });
+    return /* @__PURE__ */ (0, import_jsx_runtime34.jsx)(DataTable_default, { caption: props.caption, columns, data, rowKey: "__rowKey" });
   }
 });
 var BarChart = (0, import_react_lang.defineComponent)({
@@ -8322,7 +8815,7 @@ var BarChart = (0, import_react_lang.defineComponent)({
   }),
   component: ({ props }) => {
     var _a, _b, _c;
-    return /* @__PURE__ */ (0, import_jsx_runtime33.jsx)(
+    return /* @__PURE__ */ (0, import_jsx_runtime34.jsx)(
       BarChart_default,
       {
         data: toChartData(props.data),
@@ -8341,7 +8834,7 @@ var LineChart = (0, import_react_lang.defineComponent)({
   props: import_v4.z.object({ data: import_v4.z.array(row), xKey: import_v4.z.string(), series }),
   component: ({ props }) => {
     var _a, _b, _c;
-    return /* @__PURE__ */ (0, import_jsx_runtime33.jsx)(
+    return /* @__PURE__ */ (0, import_jsx_runtime34.jsx)(
       LineChart_default,
       {
         data: toChartData(props.data),
@@ -8359,7 +8852,7 @@ var PieChart = (0, import_react_lang.defineComponent)({
   props: import_v4.z.object({ data: import_v4.z.array(import_v4.z.object({ name: import_v4.z.string(), value: import_v4.z.number() })), donut: import_v4.z.boolean().optional() }),
   component: ({ props }) => {
     var _a;
-    return /* @__PURE__ */ (0, import_jsx_runtime33.jsx)(PieChart_default, { data: (_a = props.data) != null ? _a : [], innerRadius: props.donut ? "55%" : 0, height: 280, showLegend: true });
+    return /* @__PURE__ */ (0, import_jsx_runtime34.jsx)(PieChart_default, { data: (_a = props.data) != null ? _a : [], innerRadius: props.donut ? "55%" : 0, height: 280, showLegend: true });
   }
 });
 var Alert3 = (0, import_react_lang.defineComponent)({
@@ -8370,13 +8863,13 @@ var Alert3 = (0, import_react_lang.defineComponent)({
     message: import_v4.z.string(),
     title: import_v4.z.string().optional()
   }),
-  component: ({ props }) => /* @__PURE__ */ (0, import_jsx_runtime33.jsx)(Alert_default, { variant: props.variant, title: props.title, children: props.message })
+  component: ({ props }) => /* @__PURE__ */ (0, import_jsx_runtime34.jsx)(Alert_default, { variant: props.variant, title: props.title, children: props.message })
 });
 var Badge3 = (0, import_react_lang.defineComponent)({
   name: "Badge",
   description: "A small status label, e.g. Open / Locked / Approved.",
   props: import_v4.z.object({ text: import_v4.z.string(), variant: tone.optional() }),
-  component: ({ props }) => /* @__PURE__ */ (0, import_jsx_runtime33.jsx)(Badge_default, { variant: props.variant, children: props.text })
+  component: ({ props }) => /* @__PURE__ */ (0, import_jsx_runtime34.jsx)(Badge_default, { variant: props.variant, children: props.text })
 });
 var ActionButton = (0, import_react_lang.defineComponent)({
   name: "ActionButton",
@@ -8389,7 +8882,7 @@ var ActionButton = (0, import_react_lang.defineComponent)({
   component: function ActionButtonRenderer({ props }) {
     var _a;
     const trigger = (0, import_react_lang.useTriggerAction)();
-    return /* @__PURE__ */ (0, import_jsx_runtime33.jsx)(Button_default, { type: "button", size: "sm", variant: (_a = props.variant) != null ? _a : "outlineSecondary", onClick: () => trigger(props.message), children: props.label });
+    return /* @__PURE__ */ (0, import_jsx_runtime34.jsx)(Button_default, { type: "button", size: "sm", variant: (_a = props.variant) != null ? _a : "outlineSecondary", onClick: () => trigger(props.message), children: props.label });
   }
 });
 var leaves = [StatCard3, DataTable2, BarChart, LineChart, PieChart, Alert3, Badge3, ActionButton];
@@ -8398,7 +8891,7 @@ var Card3 = (0, import_react_lang.defineComponent)({
   name: "Card",
   description: "A titled panel grouping related content (a KPI set, a table, a chart and its note).",
   props: import_v4.z.object({ children: import_v4.z.array(leafRef), title: import_v4.z.string().optional(), subtitle: import_v4.z.string().optional() }),
-  component: ({ props, renderNode }) => /* @__PURE__ */ (0, import_jsx_runtime33.jsx)(Card_default, { title: props.title, subtitle: props.subtitle, children: /* @__PURE__ */ (0, import_jsx_runtime33.jsx)("div", { style: { display: "flex", flexDirection: "column", gap: "var(--space-3)" }, children: renderChildren(props.children, renderNode) }) })
+  component: ({ props, renderNode }) => /* @__PURE__ */ (0, import_jsx_runtime34.jsx)(Card_default, { title: props.title, subtitle: props.subtitle, children: /* @__PURE__ */ (0, import_jsx_runtime34.jsx)("div", { style: { display: "flex", flexDirection: "column", gap: "var(--space-3)" }, children: renderChildren(props.children, renderNode) }) })
 });
 var panelRef = import_v4.z.union([...leaves.map((c) => c.ref), Card3.ref]);
 var Grid2 = (0, import_react_lang.defineComponent)({
@@ -8407,7 +8900,7 @@ var Grid2 = (0, import_react_lang.defineComponent)({
   props: import_v4.z.object({ columns: import_v4.z.number().int().min(1).max(4), children: import_v4.z.array(panelRef) }),
   component: ({ props, renderNode }) => {
     var _a;
-    return /* @__PURE__ */ (0, import_jsx_runtime33.jsx)(Grid, { columns: (_a = props.columns) != null ? _a : 2, gap: "var(--space-4)", children: renderChildren(props.children, renderNode) });
+    return /* @__PURE__ */ (0, import_jsx_runtime34.jsx)(Grid, { columns: (_a = props.columns) != null ? _a : 2, gap: "var(--space-4)", children: renderChildren(props.children, renderNode) });
   }
 });
 var Stack = (0, import_react_lang.defineComponent)({
@@ -8416,12 +8909,12 @@ var Stack = (0, import_react_lang.defineComponent)({
   props: import_v4.z.object({
     children: import_v4.z.array(import_v4.z.union([...leaves.map((c) => c.ref), Card3.ref, Grid2.ref]))
   }),
-  component: ({ props, renderNode }) => /* @__PURE__ */ (0, import_jsx_runtime33.jsx)("div", { style: { display: "flex", flexDirection: "column", gap: "var(--space-4)", minWidth: 0 }, children: renderChildren(props.children, renderNode) })
+  component: ({ props, renderNode }) => /* @__PURE__ */ (0, import_jsx_runtime34.jsx)("div", { style: { display: "flex", flexDirection: "column", gap: "var(--space-4)", minWidth: 0 }, children: renderChildren(props.children, renderNode) })
 });
 function renderChildren(children, renderNode) {
   if (!Array.isArray(children))
     return renderNode(children);
-  return children.map((child, i) => /* @__PURE__ */ (0, import_jsx_runtime33.jsx)(import_react34.default.Fragment, { children: renderNode(child) }, i));
+  return children.map((child, i) => /* @__PURE__ */ (0, import_jsx_runtime34.jsx)(import_react34.default.Fragment, { children: renderNode(child) }, i));
 }
 function toChartData(rows) {
   return (rows != null ? rows : []).map((r) => {

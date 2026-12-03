@@ -19,6 +19,7 @@ Use this folder when you are maintaining the library, consuming it in an app, re
 - [`../design-system/THEMES.md`](../design-system/THEMES.md) — theme matrix + QA
 - [`../design-system/COMPONENT_AUDIT.md`](../design-system/COMPONENT_AUDIT.md) — production checklist
 - [`../design-system/tokens.md`](../design-system/tokens.md) — token import, `--color-border-subtle` vs `--color-border-default`
+- [`../design-system/FIGMA.md`](../design-system/FIGMA.md) — tokens → Figma variables (Infinia light / dark), step by step
 - [`../COMPOSITION_RULES_1.md`](../COMPOSITION_RULES_1.md) — zone FRD examples, CTA hierarchy, information density
 
 ---

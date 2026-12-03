@@ -25,7 +25,7 @@ import { Button, Modal } from "ui-common-components";
 | Module | Typical imports |
 |--------|-------------------|
 | `ui-common-components` | Everything: forms, layout, shell, table, charts, etc. Tree-shaken — importing one component does **not** pull the rest |
-| `ui-common-components/charts` | `LineChart`, `BarChart`, `PieChart`, `AreaChart`, `ComposedChart`, `ChartTooltip`, chart theme helpers, and chart-related types |
+| `ui-common-components/charts` | `LineChart`, `BarChart`, `PieChart`, `AreaChart`, `ComposedChart`, `WaterfallChart`, `RadarChart`, `PolarChart`, `ScatterChart`, `ChartTooltip`, chart theme helpers, and chart-related types |
 | `ui-common-components/shell` | `DashboardShell`, `AppShell`, `AppSidebar`, `AppTopbar`, `mergeSidebarTokensStyle`, `mergeTopbarTokensStyle`, persist helpers, shell types |
 | `ui-common-components/table` | Data `Table` (`columns` / `data`), semantic primitives (`TableRoot`, `TableHeader`, `TableBody`, `TableRow`, `TableHead`, `TableCell`, …), and types |
 | `ui-common-components/openui` | AI answer rendering: `Renderer`, `designSystemLibrary` (pulls `@openuidev/react-lang` + `zod` — import only on AI screens) |
@@ -182,6 +182,11 @@ Do not add third-party toast libraries — `Toast` already follows the design to
 - `BarChart`: category comparison
 - `PieChart`: part-to-whole or donut visuals
 - `AreaChart`: stacked or overlapping area trends (optional crosshair / pointer-following tooltip)
+- `ComposedChart`: bar + line + area + range band on shared (optionally dual) axes
+- `WaterfallChart`: bridge / variance walks — signed deltas, running total, totals / subtotals, connectors
+- `RadarChart`: multi-series profiles over shared categories (polygon or circular grid)
+- `PolarChart`: polar subtypes via `variant` — `polar`, `polarLine`, `polarFill`, `polarBar` (radial / rose bars)
+- `ScatterChart`: numeric X/Y correlation, marker shapes; `bubble` sizes points by a third value
 - `ChartTooltip`: shared tooltip primitive (charts use it internally; export for advanced composition)
 
 ## Component catalog
@@ -787,6 +792,10 @@ Use:
 - `BarChart` for comparison
 - `PieChart` for composition
 - `AreaChart` for layered trend views
+- `ComposedChart` for mixed bar / line / area / range series
+- `WaterfallChart` for bridges (opening → movements → closing)
+- `RadarChart` / `PolarChart` for multi-dimension profiles and polar subtypes
+- `ScatterChart` for X/Y correlation and bubble charts
 
 Shared expectations:
 
@@ -798,6 +807,57 @@ Shared expectations:
 - `ChartTooltip` exported for advanced or custom tooltip composition
 - configurable size and layout
 - dashboard-safe integration without external chart libraries
+- `ariaLabel` on every chart gives the SVG `role="img"` + an accessible name
+
+#### Cartesian options (Line / Bar / Area / Composed; Waterfall where noted)
+
+All optional and additive — omitting them keeps the previous rendering.
+
+| Prop | Purpose |
+|------|---------|
+| `showDataLabels` (chart) / `series[].dataLabels` | Value labels. `true` or `{ position, formatter(value, datum, index, dataKey), offset, fontSize, fontWeight, color }`. Per-series wins; `false` hides a series. Bar positions: `outside` (default), `insideEnd`/`inside`, `center` (stacked default), `insideBase`, `top`/`bottom`/`left`/`right`. Point positions: `top` (default), `bottom`, `left`, `right`, `center`. Works on stacked and horizontal bars |
+| `getBarColor(datum, index, dataKey)` / `colorKey` | Per-bar colours (Bar, Composed `bar` series) |
+| `xAxisLabel` / `yAxisLabel` / `rightYAxisLabel` | Axis titles by **role**: category axis / value axis (rotated on the left; for horizontal bars the value title sits below and the category title on the left) |
+| `yDomain` / `rightYDomain` | `[min, max]` with numbers or `"auto"`, e.g. `[0, 100]` or `[0, "auto"]`; out-of-range values clamp to the edge. For horizontal bars this is the X (value) axis |
+| `categoryAxisWidth` | Horizontal BarChart / WaterfallChart: px reserved for category labels |
+| `tooltipFormatter(value, dataKey, datum, index)` | Datum-aware tooltip values (wins over `valueFormatter`) |
+| `showXAxis` | Hide category tick labels |
+| `gridLines` | `"horizontal"` \| `"vertical"` \| `"both"` (with `showGrid`) |
+| `missingValues="skip"` + `connectNulls` | Bar / Line / Area / Composed: null / missing values draw nothing (gap or joined line) and drop the tooltip row. Default `"zero"` keeps the old behaviour |
+| `series[].dotShape` / `series[].dotSize` / `activeDotSize` | Line / Composed markers: `circle`, `square`, `diamond`, `triangle`, `triangleDown`, `cross`, `plus`, `star`, `wye` |
+| `barStroke` | Bar outline colour (Bar, Composed, Waterfall) |
+| `showDots`, `dotSize`, `fillOpacity` | AreaChart markers and fill |
+
+#### `PieChart` additions
+
+`activeIndex` (controlled) / `activeOnHover` / `onActiveIndexChange` highlight a slice with `activeShape="expand"` (default) or `"offset"` by `activeShapeSize` px (recharts `activeShape`). `data[].explode` pulls a slice out (% of radius). `onSliceClick` makes slices keyboard buttons (Enter / Space). `stroke` / `strokeWidth` set the slice border; `minSize` (default 280) lowers the minimum box for small tiles (e.g. `width={180} height={180} minSize={0}`).
+
+#### `WaterfallChart`
+
+```tsx
+<WaterfallChart
+  data={[
+    { name: "Opening", value: 500, isTotal: true },
+    { name: "Revenue", value: 220 },
+    { name: "COGS", value: -130 },
+    { name: "Gross", isSubtotal: true },   // no value → computed running total
+    { name: "Closing", isTotal: true },
+  ]}
+  showDataLabels
+  dataLabelFormatter={(st) => (st.kind === "decrease" ? `(${Math.abs(st.value)})` : String(st.value))}
+/>
+```
+
+Deltas accumulate a running total; `isTotal` / `isSubtotal` bars start at zero (an explicit `value` resets the running total). Colours: `increaseColor`, `decreaseColor`, `totalColor`, `subtotalColor`, per bar via `getBarColor(step)` / `colorKey`. Connectors: `showConnectors`, `connectorColor`, `connectorDasharray`, `connectorWidth`. `orientation="horizontal"`, `kindLabels`, `showRunningTotal`, `tooltipFormatter(step)`, `dataLabelColor(step)`. `computeWaterfallSteps(data)` exposes the math.
+
+#### `RadarChart` / `PolarChart`
+
+`RadarChart`: `data`, `angleKey`, `series[]` (`fillOpacity`, `fill`, `stroke`, `showDots`, `dotShape`), `gridType` (`polygon` | `circle`), `radiusDomain`, `radiusTickCount`, `radiusTickFormatter`, `startAngle` (0° = 12 o'clock, clockwise), `showDataLabels`.
+`PolarChart`: same data shape plus `variant` — `polar` (outline + dots), `polarLine` (outline), `polarFill` (filled, `fillOpacity` 0.4), `polarBar` (radial bars; `stacked`, `getBarColor` / `colorKey`). `stroke` = Polar Options ▸ Border, `widthPercent` = Polar Options ▸ Width.
+
+#### `ScatterChart`
+
+`series[]` of `{ name, data: { x, y, size?, name?, color?, shape? }[], shape, markerSize, color }`. `bubble` maps `size` to marker **area** within `sizeRange` (diameters, default `[8, 40]`; `sizeDomain` optional). `getPointColor`, `xDomain` / `yDomain`, `xTickFormatter` / `yTickFormatter`, `xAxisLabel` / `yAxisLabel`, `xName` / `yName` / `sizeName`, `tooltipLabelFormatter`, `tooltipValueFormatter`, `gridLines`, `showDataLabels` (default text = point name).
 
 ## Common component patterns
 

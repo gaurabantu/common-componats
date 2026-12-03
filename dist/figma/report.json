@@ -1,0 +1,476 @@
+{
+  "version": "0.0.19",
+  "source": "src/design-system/tokens.css",
+  "themes": [
+    "infinia-light",
+    "infinia-dark"
+  ],
+  "counts": {
+    "global": 182,
+    "infinia-light": 143,
+    "infinia-dark": 143,
+    "perMode": {
+      "infinia-light": 325,
+      "infinia-dark": 325
+    },
+    "skipped": 76
+  },
+  "skipped": [
+    {
+      "token": "--border-default",
+      "theme": "infinia-light",
+      "value": "1.5px solid",
+      "reason": "unrecognised value \"1.5px solid\""
+    },
+    {
+      "token": "--border-default",
+      "theme": "infinia-dark",
+      "value": "1.5px solid",
+      "reason": "unrecognised value \"1.5px solid\""
+    },
+    {
+      "token": "--border-medium",
+      "theme": "infinia-light",
+      "value": "2px solid",
+      "reason": "unrecognised value \"2px solid\""
+    },
+    {
+      "token": "--border-medium",
+      "theme": "infinia-dark",
+      "value": "2px solid",
+      "reason": "unrecognised value \"2px solid\""
+    },
+    {
+      "token": "--border-thick",
+      "theme": "infinia-light",
+      "value": "3px solid",
+      "reason": "unrecognised value \"3px solid\""
+    },
+    {
+      "token": "--border-thick",
+      "theme": "infinia-dark",
+      "value": "3px solid",
+      "reason": "unrecognised value \"3px solid\""
+    },
+    {
+      "token": "--border-thin",
+      "theme": "infinia-light",
+      "value": "1px solid",
+      "reason": "unrecognised value \"1px solid\""
+    },
+    {
+      "token": "--border-thin",
+      "theme": "infinia-dark",
+      "value": "1px solid",
+      "reason": "unrecognised value \"1px solid\""
+    },
+    {
+      "token": "--button-gradient-bg",
+      "theme": "infinia-light",
+      "value": "linear-gradient(135deg, #ffe86b 0%, #ffd400 65%, #d6af00 100%)",
+      "reason": "unrecognised value \"linear-gradient(135deg, #ffe86b 0%, #ffd400 65%, #d6af00 100%)\""
+    },
+    {
+      "token": "--button-gradient-bg",
+      "theme": "infinia-dark",
+      "value": "linear-gradient(135deg, #ffe86b 0%, #ffd400 65%, #d6af00 100%)",
+      "reason": "unrecognised value \"linear-gradient(135deg, #ffe86b 0%, #ffd400 65%, #d6af00 100%)\""
+    },
+    {
+      "token": "--button-secondary-border",
+      "theme": "infinia-light",
+      "value": "initial",
+      "reason": "\"initial\" — no value in this theme"
+    },
+    {
+      "token": "--color-badge-danger-outline-fg",
+      "theme": "infinia-light",
+      "value": "initial",
+      "reason": "\"initial\" — no value in this theme"
+    },
+    {
+      "token": "--color-badge-danger-outline-fg",
+      "theme": "infinia-dark",
+      "value": "initial",
+      "reason": "\"initial\" — no value in this theme"
+    },
+    {
+      "token": "--color-badge-danger-soft-bg",
+      "theme": "infinia-light",
+      "value": "initial",
+      "reason": "\"initial\" — no value in this theme"
+    },
+    {
+      "token": "--color-badge-danger-soft-bg",
+      "theme": "infinia-dark",
+      "value": "initial",
+      "reason": "\"initial\" — no value in this theme"
+    },
+    {
+      "token": "--color-badge-danger-soft-fg",
+      "theme": "infinia-light",
+      "value": "initial",
+      "reason": "\"initial\" — no value in this theme"
+    },
+    {
+      "token": "--color-badge-danger-soft-fg",
+      "theme": "infinia-dark",
+      "value": "initial",
+      "reason": "\"initial\" — no value in this theme"
+    },
+    {
+      "token": "--color-badge-danger-solid-bg",
+      "theme": "infinia-light",
+      "value": "initial",
+      "reason": "\"initial\" — no value in this theme"
+    },
+    {
+      "token": "--color-badge-danger-solid-bg",
+      "theme": "infinia-dark",
+      "value": "initial",
+      "reason": "\"initial\" — no value in this theme"
+    },
+    {
+      "token": "--color-badge-danger-solid-fg",
+      "theme": "infinia-light",
+      "value": "initial",
+      "reason": "\"initial\" — no value in this theme"
+    },
+    {
+      "token": "--color-badge-danger-solid-fg",
+      "theme": "infinia-dark",
+      "value": "initial",
+      "reason": "\"initial\" — no value in this theme"
+    },
+    {
+      "token": "--color-badge-info-outline-fg",
+      "theme": "infinia-light",
+      "value": "initial",
+      "reason": "\"initial\" — no value in this theme"
+    },
+    {
+      "token": "--color-badge-info-outline-fg",
+      "theme": "infinia-dark",
+      "value": "initial",
+      "reason": "\"initial\" — no value in this theme"
+    },
+    {
+      "token": "--color-badge-info-soft-bg",
+      "theme": "infinia-light",
+      "value": "initial",
+      "reason": "\"initial\" — no value in this theme"
+    },
+    {
+      "token": "--color-badge-info-soft-bg",
+      "theme": "infinia-dark",
+      "value": "initial",
+      "reason": "\"initial\" — no value in this theme"
+    },
+    {
+      "token": "--color-badge-info-soft-fg",
+      "theme": "infinia-light",
+      "value": "initial",
+      "reason": "\"initial\" — no value in this theme"
+    },
+    {
+      "token": "--color-badge-info-soft-fg",
+      "theme": "infinia-dark",
+      "value": "initial",
+      "reason": "\"initial\" — no value in this theme"
+    },
+    {
+      "token": "--color-badge-info-solid-bg",
+      "theme": "infinia-light",
+      "value": "initial",
+      "reason": "\"initial\" — no value in this theme"
+    },
+    {
+      "token": "--color-badge-info-solid-bg",
+      "theme": "infinia-dark",
+      "value": "initial",
+      "reason": "\"initial\" — no value in this theme"
+    },
+    {
+      "token": "--color-badge-info-solid-fg",
+      "theme": "infinia-light",
+      "value": "initial",
+      "reason": "\"initial\" — no value in this theme"
+    },
+    {
+      "token": "--color-badge-info-solid-fg",
+      "theme": "infinia-dark",
+      "value": "initial",
+      "reason": "\"initial\" — no value in this theme"
+    },
+    {
+      "token": "--color-badge-neutral-outline-fg",
+      "theme": "infinia-light",
+      "value": "initial",
+      "reason": "\"initial\" — no value in this theme"
+    },
+    {
+      "token": "--color-badge-neutral-outline-fg",
+      "theme": "infinia-dark",
+      "value": "initial",
+      "reason": "\"initial\" — no value in this theme"
+    },
+    {
+      "token": "--color-badge-neutral-soft-bg",
+      "theme": "infinia-light",
+      "value": "initial",
+      "reason": "\"initial\" — no value in this theme"
+    },
+    {
+      "token": "--color-badge-neutral-soft-bg",
+      "theme": "infinia-dark",
+      "value": "initial",
+      "reason": "\"initial\" — no value in this theme"
+    },
+    {
+      "token": "--color-badge-neutral-soft-fg",
+      "theme": "infinia-light",
+      "value": "initial",
+      "reason": "\"initial\" — no value in this theme"
+    },
+    {
+      "token": "--color-badge-neutral-soft-fg",
+      "theme": "infinia-dark",
+      "value": "initial",
+      "reason": "\"initial\" — no value in this theme"
+    },
+    {
+      "token": "--color-badge-neutral-solid-bg",
+      "theme": "infinia-light",
+      "value": "initial",
+      "reason": "\"initial\" — no value in this theme"
+    },
+    {
+      "token": "--color-badge-neutral-solid-bg",
+      "theme": "infinia-dark",
+      "value": "initial",
+      "reason": "\"initial\" — no value in this theme"
+    },
+    {
+      "token": "--color-badge-neutral-solid-fg",
+      "theme": "infinia-light",
+      "value": "initial",
+      "reason": "\"initial\" — no value in this theme"
+    },
+    {
+      "token": "--color-badge-neutral-solid-fg",
+      "theme": "infinia-dark",
+      "value": "initial",
+      "reason": "\"initial\" — no value in this theme"
+    },
+    {
+      "token": "--color-badge-primary-outline-fg",
+      "theme": "infinia-light",
+      "value": "initial",
+      "reason": "\"initial\" — no value in this theme"
+    },
+    {
+      "token": "--color-badge-primary-outline-fg",
+      "theme": "infinia-dark",
+      "value": "initial",
+      "reason": "\"initial\" — no value in this theme"
+    },
+    {
+      "token": "--color-badge-primary-soft-bg",
+      "theme": "infinia-light",
+      "value": "initial",
+      "reason": "\"initial\" — no value in this theme"
+    },
+    {
+      "token": "--color-badge-primary-soft-bg",
+      "theme": "infinia-dark",
+      "value": "initial",
+      "reason": "\"initial\" — no value in this theme"
+    },
+    {
+      "token": "--color-badge-primary-soft-fg",
+      "theme": "infinia-dark",
+      "value": "initial",
+      "reason": "\"initial\" — no value in this theme"
+    },
+    {
+      "token": "--color-badge-primary-solid-bg",
+      "theme": "infinia-light",
+      "value": "initial",
+      "reason": "\"initial\" — no value in this theme"
+    },
+    {
+      "token": "--color-badge-primary-solid-bg",
+      "theme": "infinia-dark",
+      "value": "initial",
+      "reason": "\"initial\" — no value in this theme"
+    },
+    {
+      "token": "--color-badge-primary-solid-fg",
+      "theme": "infinia-light",
+      "value": "initial",
+      "reason": "\"initial\" — no value in this theme"
+    },
+    {
+      "token": "--color-badge-primary-solid-fg",
+      "theme": "infinia-dark",
+      "value": "initial",
+      "reason": "\"initial\" — no value in this theme"
+    },
+    {
+      "token": "--color-badge-success-outline-fg",
+      "theme": "infinia-light",
+      "value": "initial",
+      "reason": "\"initial\" — no value in this theme"
+    },
+    {
+      "token": "--color-badge-success-outline-fg",
+      "theme": "infinia-dark",
+      "value": "initial",
+      "reason": "\"initial\" — no value in this theme"
+    },
+    {
+      "token": "--color-badge-success-soft-bg",
+      "theme": "infinia-light",
+      "value": "initial",
+      "reason": "\"initial\" — no value in this theme"
+    },
+    {
+      "token": "--color-badge-success-soft-bg",
+      "theme": "infinia-dark",
+      "value": "initial",
+      "reason": "\"initial\" — no value in this theme"
+    },
+    {
+      "token": "--color-badge-success-soft-fg",
+      "theme": "infinia-light",
+      "value": "initial",
+      "reason": "\"initial\" — no value in this theme"
+    },
+    {
+      "token": "--color-badge-success-soft-fg",
+      "theme": "infinia-dark",
+      "value": "initial",
+      "reason": "\"initial\" — no value in this theme"
+    },
+    {
+      "token": "--color-badge-success-solid-bg",
+      "theme": "infinia-light",
+      "value": "initial",
+      "reason": "\"initial\" — no value in this theme"
+    },
+    {
+      "token": "--color-badge-success-solid-bg",
+      "theme": "infinia-dark",
+      "value": "initial",
+      "reason": "\"initial\" — no value in this theme"
+    },
+    {
+      "token": "--color-badge-success-solid-fg",
+      "theme": "infinia-light",
+      "value": "initial",
+      "reason": "\"initial\" — no value in this theme"
+    },
+    {
+      "token": "--color-badge-success-solid-fg",
+      "theme": "infinia-dark",
+      "value": "initial",
+      "reason": "\"initial\" — no value in this theme"
+    },
+    {
+      "token": "--color-badge-warning-outline-fg",
+      "theme": "infinia-light",
+      "value": "initial",
+      "reason": "\"initial\" — no value in this theme"
+    },
+    {
+      "token": "--color-badge-warning-outline-fg",
+      "theme": "infinia-dark",
+      "value": "initial",
+      "reason": "\"initial\" — no value in this theme"
+    },
+    {
+      "token": "--color-badge-warning-soft-bg",
+      "theme": "infinia-light",
+      "value": "initial",
+      "reason": "\"initial\" — no value in this theme"
+    },
+    {
+      "token": "--color-badge-warning-soft-bg",
+      "theme": "infinia-dark",
+      "value": "initial",
+      "reason": "\"initial\" — no value in this theme"
+    },
+    {
+      "token": "--color-badge-warning-soft-fg",
+      "theme": "infinia-light",
+      "value": "initial",
+      "reason": "\"initial\" — no value in this theme"
+    },
+    {
+      "token": "--color-badge-warning-soft-fg",
+      "theme": "infinia-dark",
+      "value": "initial",
+      "reason": "\"initial\" — no value in this theme"
+    },
+    {
+      "token": "--color-badge-warning-solid-bg",
+      "theme": "infinia-light",
+      "value": "initial",
+      "reason": "\"initial\" — no value in this theme"
+    },
+    {
+      "token": "--color-badge-warning-solid-bg",
+      "theme": "infinia-dark",
+      "value": "initial",
+      "reason": "\"initial\" — no value in this theme"
+    },
+    {
+      "token": "--color-badge-warning-solid-fg",
+      "theme": "infinia-light",
+      "value": "initial",
+      "reason": "\"initial\" — no value in this theme"
+    },
+    {
+      "token": "--color-badge-warning-solid-fg",
+      "theme": "infinia-dark",
+      "value": "initial",
+      "reason": "\"initial\" — no value in this theme"
+    },
+    {
+      "token": "--color-on-noir",
+      "theme": "infinia-light",
+      "value": "initial",
+      "reason": "\"initial\" — no value in this theme"
+    },
+    {
+      "token": "--color-on-noir",
+      "theme": "infinia-dark",
+      "value": "initial",
+      "reason": "\"initial\" — no value in this theme"
+    },
+    {
+      "token": "--color-selection-bg",
+      "theme": "infinia-light",
+      "value": "initial",
+      "reason": "\"initial\" — no value in this theme"
+    },
+    {
+      "token": "--color-selection-bg",
+      "theme": "infinia-dark",
+      "value": "initial",
+      "reason": "\"initial\" — no value in this theme"
+    },
+    {
+      "token": "--color-selection-fg",
+      "theme": "infinia-light",
+      "value": "initial",
+      "reason": "\"initial\" — no value in this theme"
+    },
+    {
+      "token": "--color-selection-fg",
+      "theme": "infinia-dark",
+      "value": "initial",
+      "reason": "\"initial\" — no value in this theme"
+    }
+  ]
+}

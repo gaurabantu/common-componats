@@ -11,21 +11,32 @@ import {
   useChartAnimationProgress
 } from "./chunk-3R3T3GO2.mjs";
 import {
+  AXIS_TITLE_PAD,
+  AxisTitle,
   ChartLegend,
   XAxisLabels,
   YAxisLabels,
   buildValueAxis,
+  defaultFormatNumber,
+  gridFlags,
+  isMissing,
   num,
   resolveAxes,
   seriesOnSide,
   tooltipLabel,
   tooltipValue,
   xTickIndices
-} from "./chunk-SEUD4RWC.mjs";
+} from "./chunk-X2ZUPQUX.mjs";
+import {
+  ChartSymbol,
+  DataLabelText,
+  pointLabelPlacement,
+  resolveDataLabel
+} from "./chunk-6TRDREND.mjs";
 import {
   CHART_THEME_COLORS,
   ChartTooltip
-} from "./chunk-L7FCKHCM.mjs";
+} from "./chunk-T2LAONFI.mjs";
 
 // src/components/charts/AreaChart.tsx
 import React, { useCallback, useMemo, useState } from "react";
@@ -47,6 +58,20 @@ var AreaChartComponent = (props) => {
     stacked = false,
     curve = "monotone",
     strokeWidth = 2,
+    showDots = false,
+    dotSize = 3,
+    fillOpacity,
+    missingValues = "zero",
+    connectNulls = false,
+    showXAxis = true,
+    xAxisLabel,
+    yAxisLabel,
+    rightYAxisLabel,
+    yDomain,
+    rightYDomain,
+    gridLines,
+    showDataLabels,
+    ariaLabel,
     width = "100%",
     height = 300,
     margin,
@@ -80,11 +105,12 @@ var AreaChartComponent = (props) => {
   const [tooltip, setTooltip] = useState(null);
   const w = typeof width === "number" ? width : 400;
   const h = typeof height === "number" ? height : 300;
+  const rightTitle = axes.hasRight ? rightYAxisLabel : void 0;
   const m = {
     top: (_a = margin == null ? void 0 : margin.top) != null ? _a : 10,
-    right: (_b = margin == null ? void 0 : margin.right) != null ? _b : axes.hasRight && axes.showYAxis ? 48 : 20,
-    bottom: (_c = margin == null ? void 0 : margin.bottom) != null ? _c : 30,
-    left: (_d = margin == null ? void 0 : margin.left) != null ? _d : 40
+    right: (_b = margin == null ? void 0 : margin.right) != null ? _b : (axes.hasRight && axes.showYAxis ? 48 : 20) + (rightTitle ? AXIS_TITLE_PAD : 0),
+    bottom: (_c = margin == null ? void 0 : margin.bottom) != null ? _c : 30 + (xAxisLabel ? AXIS_TITLE_PAD : 0),
+    left: (_d = margin == null ? void 0 : margin.left) != null ? _d : 40 + (yAxisLabel ? AXIS_TITLE_PAD : 0)
   };
   const innerW = w - m.left - m.right;
   const innerH = h - m.top - m.bottom;
@@ -101,9 +127,11 @@ var AreaChartComponent = (props) => {
   );
   const leftSeries = axes.hasRight ? seriesOnSide(axisSeries, "left") : series;
   const rightSeries = axes.hasRight ? seriesOnSide(axisSeries, "right") : [];
-  const leftAxis = buildValueAxis(getValueExtent(data, leftSeries, stacked), [innerH, 0], axes.showYAxis, yTickCount);
-  const rightAxis = axes.hasRight ? buildValueAxis(getValueExtent(data, rightSeries), [innerH, 0], axes.showYAxis, yTickCount) : leftAxis;
+  const leftAxis = buildValueAxis(getValueExtent(data, leftSeries, stacked), [innerH, 0], axes.showYAxis, yTickCount, yDomain);
+  const rightAxis = axes.hasRight ? buildValueAxis(getValueExtent(data, rightSeries), [innerH, 0], axes.showYAxis, yTickCount, rightYDomain) : leftAxis;
   const yScaleFor = (s) => !stacked && s.yAxis === "right" && axes.hasRight ? rightAxis.scale : leftAxis.scale;
+  const skipMissing = missingValues === "skip" && !stacked;
+  const gone = (row, key) => skipMissing && isMissing(row, key);
   const xScale = (i) => i / Math.max(1, data.length - 1) * innerW;
   const xPositions = data.map((_, i) => m.left + xScale(i));
   const finalPaths = (() => {
@@ -126,6 +154,28 @@ var AreaChartComponent = (props) => {
       const ys = yScaleFor(s);
       const points = data.map((d, i) => ({ x: m.left + xScale(i), y: m.top + ys(num(d, s.dataKey)) }));
       const baseY = m.top + innerH;
+      if (skipMissing) {
+        const runs = [];
+        let run = [];
+        points.forEach((p, i) => {
+          if (isMissing(data[i], s.dataKey)) {
+            if (!connectNulls && run.length) {
+              runs.push(run);
+              run = [];
+            }
+          } else
+            run.push(p);
+        });
+        if (run.length)
+          runs.push(run);
+        return {
+          key: s.dataKey,
+          areaPath: runs.map((r) => areaPath(r, baseY, curve)).join(" "),
+          linePath: runs.map((r) => linePath(r, curve)).join(" "),
+          points,
+          color: colorOf(s, si)
+        };
+      }
       return {
         key: s.dataKey,
         areaPath: areaPath(points, baseY, curve),
@@ -135,7 +185,13 @@ var AreaChartComponent = (props) => {
       };
     });
   })();
-  const { valueFormatter, labelFormat } = axes;
+  const { valueFormatter, labelFormat, tooltipFormatter } = axes;
+  const labels = series.map(
+    (s) => resolveDataLabel(s.dataLabels, showDataLabels, s.dataKey, {
+      position: "top",
+      format: (v, k) => valueFormatter ? valueFormatter(v, k) : defaultFormatNumber(v)
+    })
+  );
   const handleMouseMove = useCallback(
     (e) => {
       if (!showTooltip || data.length === 0)
@@ -146,15 +202,18 @@ var AreaChartComponent = (props) => {
       const idx = Math.round(x / innerW * (data.length - 1));
       const clamped = Math.max(0, Math.min(idx, data.length - 1));
       const row = data[clamped];
-      const items = series.map((s, i) => {
+      const items = [];
+      series.forEach((s, i) => {
         var _a2, _b2;
+        if (gone(row, s.dataKey))
+          return;
         const v = num(row, s.dataKey);
-        return {
+        items.push({
           name: (_a2 = s.name) != null ? _a2 : s.dataKey,
           value: v,
           color: (_b2 = s.color) != null ? _b2 : colors[i % colors.length],
-          displayValue: tooltipValue(valueFormatter, v, s.dataKey)
-        };
+          displayValue: tooltipValue(valueFormatter, v, s.dataKey, tooltipFormatter, row, clamped)
+        });
       });
       setTooltip({
         pointerX: e.clientX - rect.left,
@@ -166,11 +225,15 @@ var AreaChartComponent = (props) => {
         activeIndex: clamped
       });
     },
-    [showTooltip, data, series, xAxisKey, colors, innerW, m.left, w, valueFormatter, labelFormat]
+    // gone() derives from skipMissing
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [showTooltip, data, series, xAxisKey, colors, innerW, m.left, w, valueFormatter, labelFormat, tooltipFormatter, skipMissing]
   );
   const handleMouseLeave = useCallback(() => setTooltip(null), []);
   const gridYs = axes.showYAxis ? leftAxis.ticks.map((t) => leftAxis.scale(t)) : [0.25, 0.5, 0.75].map((t) => innerH * t);
   const tickIdx = xTickIndices(xLabels, xTickInterval, innerW / Math.max(1, data.length - 1), xTickAngle);
+  const grid = gridFlags(gridLines, { horizontal: true, vertical: false });
+  const plotBox = { left: m.left, top: m.top, width: innerW, height: innerH };
   return /* @__PURE__ */ jsxs(
     "div",
     {
@@ -189,14 +252,57 @@ var AreaChartComponent = (props) => {
             height: "100%",
             viewBox: `0 0 ${w} ${h}`,
             preserveAspectRatio: "xMidYMid meet",
+            role: ariaLabel ? "img" : void 0,
+            "aria-label": ariaLabel,
             onMouseMove: handleMouseMove,
             onMouseLeave: handleMouseLeave,
             children: [
-              showGrid && /* @__PURE__ */ jsx("g", { stroke: gridStroke, strokeDasharray: "3 3", strokeOpacity: 0.6, children: gridYs.map((gy) => /* @__PURE__ */ jsx("line", { x1: m.left, y1: m.top + gy, x2: m.left + innerW, y2: m.top + gy }, gy)) }),
+              showGrid && /* @__PURE__ */ jsxs("g", { stroke: gridStroke, strokeDasharray: "3 3", strokeOpacity: 0.6, children: [
+                grid.horizontal && gridYs.map((gy) => /* @__PURE__ */ jsx("line", { x1: m.left, y1: m.top + gy, x2: m.left + innerW, y2: m.top + gy }, gy)),
+                grid.vertical && tickIdx.map((idx) => /* @__PURE__ */ jsx("line", { x1: m.left + xScale(idx), y1: m.top, x2: m.left + xScale(idx), y2: m.top + innerH }, `v${idx}`))
+              ] }),
               finalPaths.map(({ key, areaPath: ap, linePath: lp, color }) => /* @__PURE__ */ jsxs("g", { children: [
-                /* @__PURE__ */ jsx("path", { d: ap, fill: color, fillOpacity: (stacked ? 0.8 : 0.3) * animProgress, stroke: "none" }),
+                /* @__PURE__ */ jsx("path", { d: ap, fill: color, fillOpacity: (fillOpacity != null ? fillOpacity : stacked ? 0.8 : 0.3) * animProgress, stroke: "none" }),
                 /* @__PURE__ */ jsx(AnimatedLineStroke, { pathD: lp, progress: animProgress, color, strokeWidth })
               ] }, key)),
+              showDots && finalPaths.map(({ key, points, color }, si) => /* @__PURE__ */ jsx("g", { className: "ds-chart-area-dots", opacity: Math.min(1, animProgress * 2.5), children: points.map((p, i) => {
+                var _a2, _b2, _c2, _d2;
+                return gone(data[i], key) ? null : /* @__PURE__ */ jsx(
+                  ChartSymbol,
+                  {
+                    shape: (_b2 = (_a2 = series[si]) == null ? void 0 : _a2.dotShape) != null ? _b2 : "circle",
+                    cx: p.x,
+                    cy: p.y,
+                    size: (_d2 = (_c2 = series[si]) == null ? void 0 : _c2.dotSize) != null ? _d2 : dotSize,
+                    fill: color,
+                    stroke: themeColors.tooltipBg,
+                    strokeWidth: 1
+                  },
+                  i
+                );
+              }) }, `dots-${key}`)),
+              labels.some(Boolean) && /* @__PURE__ */ jsx("g", { className: "ds-chart-data-labels", opacity: Math.min(1, animProgress * 1.5), children: finalPaths.map(({ key, points }, si) => {
+                const label = labels[si];
+                if (!label)
+                  return null;
+                return points.map((p, i) => {
+                  const row = data[i];
+                  if (gone(row, key))
+                    return null;
+                  const v = num(row, key);
+                  return /* @__PURE__ */ jsx(
+                    DataLabelText,
+                    {
+                      text: label.text(v, row, i),
+                      placement: pointLabelPlacement(p.x, p.y, label.position, label.offset),
+                      fontSize: label.fontSize,
+                      fontWeight: label.fontWeight,
+                      color: label.color(v, row, i)
+                    },
+                    `l-${key}-${i}`
+                  );
+                });
+              }) }),
               showTooltip && showCrosshair && tooltip !== null && data.length > 0 && /* @__PURE__ */ jsxs("g", { className: "ds-chart-crosshair", pointerEvents: "none", children: [
                 /* @__PURE__ */ jsx(
                   "line",
@@ -213,7 +319,7 @@ var AreaChartComponent = (props) => {
                 ),
                 finalPaths.map(({ key, points, color }) => {
                   const p = points[tooltip.activeIndex];
-                  if (!p)
+                  if (!p || gone(data[tooltip.activeIndex], key))
                     return null;
                   return /* @__PURE__ */ jsx(
                     "circle",
@@ -252,7 +358,7 @@ var AreaChartComponent = (props) => {
                   color: themeColors.axisText
                 }
               ),
-              /* @__PURE__ */ jsx(
+              showXAxis && /* @__PURE__ */ jsx(
                 XAxisLabels,
                 {
                   positions: xPositions,
@@ -262,7 +368,10 @@ var AreaChartComponent = (props) => {
                   angle: xTickAngle,
                   color: themeColors.axisText
                 }
-              )
+              ),
+              /* @__PURE__ */ jsx(AxisTitle, { text: xAxisLabel, side: "bottom", plot: plotBox, width: w, height: h, color: themeColors.axisText }),
+              /* @__PURE__ */ jsx(AxisTitle, { text: yAxisLabel, side: "left", plot: plotBox, width: w, height: h, color: themeColors.axisText }),
+              /* @__PURE__ */ jsx(AxisTitle, { text: rightTitle, side: "right", plot: plotBox, width: w, height: h, color: themeColors.axisText })
             ]
           }
         ),
@@ -301,4 +410,4 @@ var AreaChart_default = React.memo(AreaChartComponent);
 export {
   AreaChart_default
 };
-//# sourceMappingURL=chunk-WS6TZNU6.mjs.map
+//# sourceMappingURL=chunk-DEBSOKB6.mjs.map

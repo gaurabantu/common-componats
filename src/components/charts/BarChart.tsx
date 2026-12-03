@@ -6,16 +6,22 @@ import { CHART_THEME_COLORS } from "./Chart.types";
 import { ChartTooltip } from "./ChartTooltip";
 import { resolveChartAnimation, barProgressForIndex, useChartAnimationProgress } from "./useChartAnimation";
 import {
+  AXIS_TITLE_PAD,
+  AxisTitle,
   ChartLegend,
   XAxisLabels,
   YAxisLabels,
   buildValueAxis,
+  defaultFormatNumber,
+  gridFlags,
+  isMissing,
   num,
   resolveAxes,
   tooltipLabel,
   tooltipValue,
   xTickIndices,
 } from "./cartesian";
+import { DataLabelText, barLabelPlacement, resolveDataLabel, type ResolvedDataLabel } from "./chartMarks";
 
 const DEFAULT_COLORS = [
   "var(--button-primary-default-bg)",
@@ -67,11 +73,35 @@ export interface BarChartProps extends ChartLayoutProps, CartesianAxisProps {
    * Used when `getBarColor` is not set or returns `undefined`.
    */
   colorKey?: string;
+  /** Outline colour for every bar (recharts `<Bar stroke>`). */
+  barStroke?: string;
+  /**
+   * Horizontal bars: width in px reserved for the category labels on the left (recharts
+   * `<YAxis width>`). Ignored when `margin.left` is set.
+   */
+  categoryAxisWidth?: number;
+  /**
+   * How missing / null / non-numeric values are drawn: `"zero"` (default, pre-0.0.19) plots 0;
+   * `"skip"` draws no bar and leaves the series out of that category's tooltip.
+   */
+  missingValues?: "zero" | "skip";
 }
 
 /** `group` = the mark whose data end gets rounded (a whole stack when stacked); `dir` = which side is the data end. */
 type BarDir = "up" | "down" | "right" | "left";
-type BarRect = { key: string; x: number; y: number; w: number; h: number; fill: string; idx: number; group: string; dir: BarDir };
+type BarRect = {
+  key: string;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  fill: string;
+  idx: number;
+  group: string;
+  dir: BarDir;
+  value: number;
+  label: ResolvedDataLabel | null;
+};
 
 /** Surface gap between touching stacked segments (dataviz mark spec: 2px). */
 const STACK_GAP = 2;
@@ -121,6 +151,18 @@ const BarChartComponent: React.FC<BarChartProps> = (props) => {
     stacked = false,
     getBarColor,
     colorKey,
+    barStroke,
+    categoryAxisWidth,
+    missingValues = "zero",
+    showXAxis = true,
+    xAxisLabel,
+    yAxisLabel,
+    rightYAxisLabel,
+    yDomain,
+    rightYDomain,
+    gridLines,
+    showDataLabels,
+    ariaLabel,
     width = "100%",
     height = 300,
     margin,
@@ -167,15 +209,19 @@ const BarChartComponent: React.FC<BarChartProps> = (props) => {
 
   const w = typeof width === "number" ? width : 400;
   const h = typeof height === "number" ? height : 300;
+  const leftTitle = horizontal ? xAxisLabel : yAxisLabel;
+  const bottomTitle = horizontal ? yAxisLabel : xAxisLabel;
+  const rightTitle = !horizontal && axes.hasRight ? rightYAxisLabel : undefined;
   const m = {
     top: margin?.top ?? 10,
-    right: margin?.right ?? (axes.hasRight && axes.showYAxis ? 48 : 20),
-    bottom: margin?.bottom ?? 30,
-    left: margin?.left ?? 40,
+    right: margin?.right ?? (axes.hasRight && axes.showYAxis ? 48 : 20) + (rightTitle ? AXIS_TITLE_PAD : 0),
+    bottom: margin?.bottom ?? 30 + (bottomTitle ? AXIS_TITLE_PAD : 0),
+    left: margin?.left ?? (horizontal && categoryAxisWidth !== undefined ? categoryAxisWidth : 40) + (leftTitle ? AXIS_TITLE_PAD : 0),
   };
   const innerW = w - m.left - m.right;
   const innerH = h - m.top - m.bottom;
   const n = Math.max(1, data.length);
+  const skipMissing = missingValues === "skip";
 
   const sideOf = (s: ChartDataSeries): "left" | "right" => (axes.hasRight && s.yAxis === "right" ? "right" : "left");
 
@@ -186,9 +232,16 @@ const BarChartComponent: React.FC<BarChartProps> = (props) => {
     valueRange,
     axes.showYAxis,
     yTickCount,
+    yDomain,
   );
   const rightAxis = axes.hasRight
-    ? buildValueAxis(valueExtent(data, axisSeries.filter((s) => sideOf(s) === "right"), stacked), valueRange, axes.showYAxis, yTickCount)
+    ? buildValueAxis(
+        valueExtent(data, axisSeries.filter((s) => sideOf(s) === "right"), stacked),
+        valueRange,
+        axes.showYAxis,
+        yTickCount,
+        rightYDomain,
+      )
     : leftAxis;
   const scaleFor = (s: ChartDataSeries) => (sideOf(s) === "right" ? rightAxis.scale : leftAxis.scale);
 
@@ -218,6 +271,13 @@ const BarChartComponent: React.FC<BarChartProps> = (props) => {
     return s.color ?? colors[si % colors.length];
   };
 
+  const labelFor = series.map((s) =>
+    resolveDataLabel(s.dataLabels, showDataLabels, s.dataKey, {
+      position: stacked ? "center" : "outside",
+      format: (v, k) => (axes.valueFormatter ? axes.valueFormatter(v, k) : defaultFormatNumber(v)),
+    }),
+  );
+
   const rects: BarRect[] = [];
   data.forEach((row, idx) => {
     const growth = animCfg.barStagger ? barProgressForIndex(animProgress, idx, n, true) : animProgress;
@@ -225,6 +285,7 @@ const BarChartComponent: React.FC<BarChartProps> = (props) => {
     const cumPos: Record<string, number> = { left: 0, right: 0 };
     const cumNeg: Record<string, number> = { left: 0, right: 0 };
     series.forEach((s, si) => {
+      if (skipMissing && isMissing(row, s.dataKey)) return;
       const v = num(row, s.dataKey);
       const side = sideOf(s);
       let v0 = 0;
@@ -254,13 +315,13 @@ const BarChartComponent: React.FC<BarChartProps> = (props) => {
       if (horizontal) {
         const dir: BarDir = negative ? "left" : "right";
         const x0 = m.left + Math.min(a, b) + (dir === "right" ? gap : 0);
-        rects.push({ key: `${idx}-${s.dataKey}`, x: x0, y: m.top + offset, w: Math.max(0, Math.abs(b - a) - gap), h: barWidth, fill, idx, group, dir });
+        rects.push({ key: `${idx}-${s.dataKey}`, x: x0, y: m.top + offset, w: Math.max(0, Math.abs(b - a) - gap), h: barWidth, fill, idx, group, dir, value: v, label: labelFor[si] });
       } else {
         // Value scale is inverted on y: positive bars grow upward (data end = top).
         const dir: BarDir = negative ? "down" : "up";
         const y0 = m.top + Math.min(a, b);
         const hh = Math.max(0, Math.abs(b - a) - gap);
-        rects.push({ key: `${idx}-${s.dataKey}`, x: m.left + offset, y: dir === "down" ? y0 + gap : y0, w: barWidth, h: hh, fill, idx, group, dir });
+        rects.push({ key: `${idx}-${s.dataKey}`, x: m.left + offset, y: dir === "down" ? y0 + gap : y0, w: barWidth, h: hh, fill, idx, group, dir, value: v, label: labelFor[si] });
       }
     });
   });
@@ -270,22 +331,24 @@ const BarChartComponent: React.FC<BarChartProps> = (props) => {
     [data, xAxisKey, xTickFormatter],
   );
 
-  const { valueFormatter, labelFormat } = axes;
+  const { valueFormatter, labelFormat, tooltipFormatter } = axes;
   const handleMouseMove = useCallback(
     (e: React.MouseEvent<SVGElement>, idx: number) => {
       if (!showTooltip || !containerRef.current) return;
       const rect = containerRef.current.getBoundingClientRect();
       const row = data[idx];
-      const items = series.map((s, i) => {
+      const items: ChartTooltipItem[] = [];
+      series.forEach((s, i) => {
+        if (skipMissing && isMissing(row, s.dataKey)) return;
         const v = num(row, s.dataKey);
         const custom = getBarColor?.(row, idx, s.dataKey);
         const keyed = colorKey && typeof row[colorKey] === "string" ? (row[colorKey] as string) : undefined;
-        return {
+        items.push({
           name: s.name ?? s.dataKey,
           value: v,
           color: custom || keyed || s.color || colors[i % colors.length],
-          displayValue: tooltipValue(valueFormatter, v, s.dataKey),
-        };
+          displayValue: tooltipValue(valueFormatter, v, s.dataKey, tooltipFormatter, row, idx),
+        });
       });
       setTooltip({
         pointerX: e.clientX - rect.left,
@@ -296,7 +359,7 @@ const BarChartComponent: React.FC<BarChartProps> = (props) => {
         items,
       });
     },
-    [showTooltip, data, series, xAxisKey, colors, getBarColor, colorKey, valueFormatter, labelFormat],
+    [showTooltip, data, series, xAxisKey, colors, getBarColor, colorKey, valueFormatter, labelFormat, tooltipFormatter, skipMissing],
   );
 
   const handleMouseLeave = useCallback(() => setTooltip(null), []);
@@ -332,9 +395,14 @@ const BarChartComponent: React.FC<BarChartProps> = (props) => {
   }, [rects.map((b) => `${b.group}:${b.x},${b.y},${b.w},${b.h}`).join("|"), r, clipUid]);
   const clipOf = useMemo(() => new Map(clips.map((c) => [c.group, c.id])), [clips]);
   const bandCenters = data.map((_, i) => (horizontal ? m.top : m.left) + (i + 0.5) * slot);
+  const plotBox = { left: m.left, top: m.top, width: innerW, height: innerH };
   const tickIdx = horizontal ? data.map((_, i) => i) : xTickIndices(categoryLabels, xTickInterval, slot, xTickAngle);
 
-  const gridLines = axes.showYAxis ? leftAxis.ticks.map((t) => leftAxis.scale(t)) : [0.25, 0.5, 0.75].map((t) => (horizontal ? innerW : innerH) * t);
+  const valueGrid = axes.showYAxis ? leftAxis.ticks.map((t) => leftAxis.scale(t)) : [0.25, 0.5, 0.75].map((t) => (horizontal ? innerW : innerH) * t);
+  // Physical grid direction: value lines run across the bars, category lines through band centres.
+  const grid = gridFlags(gridLines, { horizontal: !horizontal, vertical: horizontal });
+  const showValueGrid = horizontal ? grid.vertical : grid.horizontal;
+  const showCategoryGrid = horizontal ? grid.horizontal : grid.vertical;
 
   return (
     <div
@@ -352,17 +420,28 @@ const BarChartComponent: React.FC<BarChartProps> = (props) => {
         height="100%"
         viewBox={`0 0 ${w} ${h}`}
         preserveAspectRatio="xMidYMid meet"
+        role={ariaLabel ? "img" : undefined}
+        aria-label={ariaLabel}
         onMouseLeave={handleMouseLeave}
       >
         {showGrid && (
           <g stroke={gridStroke} strokeDasharray="3 3" strokeOpacity={0.6}>
-            {gridLines.map((g) =>
-              horizontal ? (
-                <line key={g} x1={m.left + g} y1={m.top} x2={m.left + g} y2={m.top + innerH} />
-              ) : (
-                <line key={g} x1={m.left} y1={m.top + g} x2={m.left + innerW} y2={m.top + g} />
-              ),
-            )}
+            {showValueGrid &&
+              valueGrid.map((g) =>
+                horizontal ? (
+                  <line key={g} x1={m.left + g} y1={m.top} x2={m.left + g} y2={m.top + innerH} />
+                ) : (
+                  <line key={g} x1={m.left} y1={m.top + g} x2={m.left + innerW} y2={m.top + g} />
+                ),
+              )}
+            {showCategoryGrid &&
+              bandCenters.map((c, i) =>
+                horizontal ? (
+                  <line key={`c${i}`} x1={m.left} y1={c} x2={m.left + innerW} y2={c} />
+                ) : (
+                  <line key={`c${i}`} x1={c} y1={m.top} x2={c} y2={m.top + innerH} />
+                ),
+              )}
           </g>
         )}
         {showTooltip && (
@@ -393,20 +472,42 @@ const BarChartComponent: React.FC<BarChartProps> = (props) => {
             width={Math.max(0, b.w)}
             height={Math.max(0, b.h)}
             fill={b.fill}
+            stroke={barStroke}
             clipPath={clipOf.has(b.group) ? `url(#${clipOf.get(b.group)})` : undefined}
             data-testid="ds-chart-bar"
             onMouseMove={(e) => handleMouseMove(e, b.idx)}
           />
         ))}
+        {rects.some((b) => b.label) && (
+          <g className="ds-chart-data-labels" opacity={Math.min(1, animProgress * 1.5)}>
+            {rects.map((b) => {
+              if (!b.label) return null;
+              const row = data[b.idx];
+              const place = barLabelPlacement(b, b.label.position, b.label.offset, horizontal, b.value < 0);
+              return (
+                <DataLabelText
+                  key={`l-${b.key}`}
+                  text={b.label.text(b.value, row, b.idx)}
+                  placement={place}
+                  fontSize={b.label.fontSize}
+                  fontWeight={b.label.fontWeight}
+                  color={b.label.color(b.value, row, b.idx)}
+                />
+              );
+            })}
+          </g>
+        )}
         {horizontal ? (
           <>
-            <g className="ds-chart-category-axis" fill={themeColors.axisText} fontSize={11} textAnchor="end">
-              {data.map((_, i) => (
-                <text key={i} x={m.left - 6} y={bandCenters[i]} dominantBaseline="middle">
-                  {categoryLabels[i]}
-                </text>
-              ))}
-            </g>
+            {showXAxis && (
+              <g className="ds-chart-category-axis" fill={themeColors.axisText} fontSize={11} textAnchor="end">
+                {data.map((_, i) => (
+                  <text key={i} x={m.left - 6} y={bandCenters[i]} dominantBaseline="middle">
+                    {categoryLabels[i]}
+                  </text>
+                ))}
+              </g>
+            )}
             {axes.showYAxis && (
               <g className="ds-chart-value-axis" fill={themeColors.axisText} fontSize={11} textAnchor="middle">
                 {leftAxis.ticks.map((t) => (
@@ -439,16 +540,21 @@ const BarChartComponent: React.FC<BarChartProps> = (props) => {
                 color={themeColors.axisText}
               />
             )}
-            <XAxisLabels
-              positions={bandCenters}
-              labels={categoryLabels}
-              indices={tickIdx}
-              y={m.top + innerH + 16}
-              angle={xTickAngle}
-              color={themeColors.axisText}
-            />
+            {showXAxis && (
+              <XAxisLabels
+                positions={bandCenters}
+                labels={categoryLabels}
+                indices={tickIdx}
+                y={m.top + innerH + 16}
+                angle={xTickAngle}
+                color={themeColors.axisText}
+              />
+            )}
           </>
         )}
+        <AxisTitle text={bottomTitle} side="bottom" plot={plotBox} width={w} height={h} color={themeColors.axisText} />
+        <AxisTitle text={leftTitle} side="left" plot={plotBox} width={w} height={h} color={themeColors.axisText} />
+        <AxisTitle text={rightTitle} side="right" plot={plotBox} width={w} height={h} color={themeColors.axisText} />
       </svg>
       {showTooltip && tooltip && (
         <ChartTooltip

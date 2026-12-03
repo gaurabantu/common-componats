@@ -1,10 +1,14 @@
 "use client";
 import {
+  AXIS_TITLE_PAD,
+  AxisTitle,
   ChartLegend,
   XAxisLabels,
   YAxisLabels,
   buildValueAxis,
   defaultFormatNumber,
+  gridFlags,
+  isMissing,
   niceTicks,
   num,
   resolveAxes,
@@ -12,13 +16,18 @@ import {
   tooltipLabel,
   tooltipValue,
   xTickIndices
-} from "../chunk-SEUD4RWC.mjs";
+} from "../chunk-X2ZUPQUX.mjs";
+import "../chunk-6TRDREND.mjs";
 export {
+  AXIS_TITLE_PAD,
+  AxisTitle,
   ChartLegend,
   XAxisLabels,
   YAxisLabels,
   buildValueAxis,
   defaultFormatNumber,
+  gridFlags,
+  isMissing,
   niceTicks,
   num,
   resolveAxes,
