@@ -876,6 +876,10 @@
       "$type": "color",
       "$value": "#d0d0d0"
     },
+    "text-tertiary": {
+      "$type": "color",
+      "$value": "#8f8f8f"
+    },
     "theme-active": {
       "$type": "color",
       "$value": "#ebc400"

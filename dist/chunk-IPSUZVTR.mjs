@@ -7,7 +7,7 @@ import {
   Popover,
   PopoverContent,
   PopoverTrigger
-} from "./chunk-PTVIEBEL.mjs";
+} from "./chunk-NOE3SQQO.mjs";
 
 // src/components/atoms/AvatarGroup/index.tsx
 import React from "react";
@@ -149,4 +149,4 @@ export {
   AvatarGroup,
   AvatarGroup_default
 };
-//# sourceMappingURL=chunk-F5VRPBXN.mjs.map
+//# sourceMappingURL=chunk-IPSUZVTR.mjs.map

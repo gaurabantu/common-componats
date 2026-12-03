@@ -79,6 +79,25 @@ describe("Popover — layering", () => {
   });
 });
 
+describe("Popover — trigger ARIA", () => {
+  it("default trigger sets aria-controls only while open (no reference to a missing id)", () => {
+    render(
+      <Popover>
+        <PopoverTrigger>Profile</PopoverTrigger>
+        <PopoverContent>Panel</PopoverContent>
+      </Popover>
+    );
+    const trigger = screen.getByRole("button", { name: "Profile" });
+    expect(trigger).toHaveAttribute("aria-expanded", "false");
+    expect(trigger).not.toHaveAttribute("aria-controls");
+    fireEvent.click(trigger);
+    expect(trigger).toHaveAttribute("aria-expanded", "true");
+    const dialog = screen.getByRole("dialog");
+    expect(trigger).toHaveAttribute("aria-controls", dialog.id);
+    expect(document.getElementById(dialog.id)).toBe(dialog);
+  });
+});
+
 describe("Popover — asChild & anchors", () => {
   it("PopoverTrigger asChild renders the child as the trigger (no nested button)", () => {
     const { container } = render(

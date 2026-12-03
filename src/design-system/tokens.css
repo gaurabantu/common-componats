@@ -343,6 +343,7 @@ select {
   --color-text-primary: #0d0d0d;
   /* ≥ 4.5:1 on every light page / surface / muted fill (4.91:1 on #e0e0e0 page; was #757575 = 3.49:1). */
   --color-text-secondary: #5e5e5e;
+  --color-text-tertiary: #636363; /* readable de-emphasised text (hints, placeholders, empty-cell dashes); >= 4.5:1 on surface + page. Not for disabled — use --color-text-disabled */
   --color-text-on-accent: #0d0d0d;
 
   --color-bg-page: #e0e0e0;
@@ -682,6 +683,7 @@ select {
   --color-text-primary: #F3F4F6;
   /* ≥ 4.5:1 incl. on --color-fill-muted #374151 (was #9CA3AF = 4.06:1 there). */
   --color-text-secondary: #a8b0bb;
+  --color-text-tertiary: #9ca3af; /* readable de-emphasised text (hints, placeholders, empty-cell dashes); >= 4.5:1 on surface + page. Not for disabled — use --color-text-disabled */
   --color-text-on-accent: #0D0D0D;
   /* Dark fills are LIGHT (brand #FFFFFF, success #34D399, error #F87171, link #60A5FA, text-primary
      for the Table "dark" header), so text on them is ink — #ffffff was 1.00:1 on brand-primary.
@@ -1083,6 +1085,7 @@ select {
   --color-brand-primary: #111111;
   --color-text-primary: #111111;
   --color-text-secondary: #454545;
+  --color-text-tertiary: #6b6b6b; /* readable de-emphasised text (hints, placeholders, empty-cell dashes); >= 4.5:1 on surface + page. Not for disabled — use --color-text-disabled */
   --color-text-disabled: #a3a3a3;
   --color-text-on-accent: #111111;
   --color-text-on-primary: #ffffff; /* on noir / green / red fills */
@@ -1341,6 +1344,7 @@ select {
   --color-brand-primary: #ffffff;
   --color-text-primary: #ffffff;
   --color-text-secondary: #d0d0d0;
+  --color-text-tertiary: #8f8f8f; /* readable de-emphasised text (hints, placeholders, empty-cell dashes); >= 4.5:1 on surface + page. Not for disabled — use --color-text-disabled */
   --color-text-disabled: #737373;
   --color-text-on-accent: #111111;
   --color-text-on-primary: #111111; /* dark-mode fills are light (white / #6ce9a6 / #fda29b / yellow) */

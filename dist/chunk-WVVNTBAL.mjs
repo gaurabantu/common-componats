@@ -2,7 +2,7 @@
 import "./styles/components/molecules/DashboardShell/DashboardShell.css";
 import {
   AppTopbar_default
-} from "./chunk-NQLBM5EG.mjs";
+} from "./chunk-3X5A5D7R.mjs";
 import {
   AppSidebar
 } from "./chunk-GHGT275M.mjs";
@@ -131,4 +131,4 @@ export {
   DashboardShell_default,
   AppShell
 };
-//# sourceMappingURL=chunk-O4UF3D24.mjs.map
+//# sourceMappingURL=chunk-WVVNTBAL.mjs.map

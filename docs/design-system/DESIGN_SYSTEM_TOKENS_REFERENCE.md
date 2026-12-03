@@ -47,6 +47,7 @@ This file holds **tables and CSS dumps only**. Narrative rules, component behavi
 | color/brand/link | `--color-brand-link` | `#002475` | Linked text, navigational links |
 | color/text/primary | `--color-text-primary` | `#0D0D0D` | Main body text |
 | color/text/secondary | `--color-text-secondary` | `#5e5e5e` | Sub-headers, labels, secondary text (≥ 4.5:1 on page, surface and muted fills) |
+| color/text/tertiary | `--color-text-tertiary` | `#636363` (Infinia light `#6b6b6b`; dark `#9ca3af`; Infinia dark `#8f8f8f`) | De-emphasised but readable text: hints, placeholders, empty-cell dashes (≥ 4.5:1 on page and surface). Use instead of `--color-text-disabled`, which is only for disabled controls |
 | color/text/on-accent | `--color-text-on-accent` | `#0D0D0D` | Text on accent-10 backgrounds |
 | color/bg/page | `--color-bg-page` | `#E0E0E0` | Default application background |
 | color/bg/surface | `--color-bg-surface` | `#FFFFFF` | Cards, modals, workspaces |

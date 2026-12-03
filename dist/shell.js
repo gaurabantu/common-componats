@@ -3361,7 +3361,7 @@ var PopoverTrigger = (0, import_react14.forwardRef)(function PopoverTrigger2({ c
       id: ctx.triggerId,
       className: cls3(className),
       "aria-expanded": open,
-      "aria-controls": ctx.contentId,
+      "aria-controls": open ? ctx.contentId : void 0,
       "aria-haspopup": hasPopup,
       onClick: (e) => {
         onClick == null ? void 0 : onClick(e);

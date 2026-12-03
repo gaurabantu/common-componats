@@ -188,7 +188,9 @@ export const PopoverTrigger = forwardRef<HTMLButtonElement, PopoverTriggerProps>
       id={ctx.triggerId}
       className={cls(className)}
       aria-expanded={open}
-      aria-controls={ctx.contentId}
+      // Only while open: the content is not in the DOM when closed, and an
+      // aria-controls pointing at a missing id is an ARIA error (same rule as asChild above).
+      aria-controls={open ? ctx.contentId : undefined}
       aria-haspopup={hasPopup}
       onClick={(e) => {
         onClick?.(e);
