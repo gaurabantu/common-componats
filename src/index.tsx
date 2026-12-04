@@ -43,6 +43,8 @@ export {
   validateFileSecurity,
   validateFilesSecurity,
   parseAcceptString,
+  isLikelyText,
+  DANGEROUS_EXTENSIONS,
   useFilePicker,
 } from "./components/molecules/FileUpload";
 export {
@@ -112,6 +114,7 @@ export { default as Select } from "./components/atoms/Select";
 export { Combobox } from "./components/molecules/Combobox";
 export { default as Modal } from "./components/molecules/Modal";
 export { default as AlertDialog } from "./components/molecules/AlertDialog";
+export { ConfirmDialogHost, confirmDialog, alertDialog } from "./components/molecules/AlertDialog/confirm";
 export {
   default as Table,
   TableRoot,
@@ -408,6 +411,7 @@ export type {
   TimelineSize,
 } from "./components/molecules/Timeline";
 export type { AlertDialogProps, AlertDialogVariant } from "./components/molecules/AlertDialog";
+export type { ConfirmDialogOptions, ConfirmDialogHostProps } from "./components/molecules/AlertDialog/confirm";
 export type { ProgressBarProps } from "./components/atoms/ProgressBar/ProgresBar.types";
 export type { HyperlinkProps, HyperlinkVariant, HyperlinkUnderline, HyperlinkSize } from "./components/atoms/Hyperlink";
 export type { OtpBoxProps, OtpBoxVariant, OtpBoxSize, OtpBoxType, OtpBoxHandle } from "./components/atoms/OtpBox";

@@ -368,3 +368,40 @@ export const ManualActivation: Story = {
     </Tabs>
   ),
 };
+
+/**
+ * Document / editor tabs: pass `onClose` to a trigger. The × closes on click, the focused tab
+ * closes on <kbd>Delete</kbd> (announced via `aria-keyshortcuts`), and middle-click closes. The
+ * caller removes the tab and chooses the next selected one.
+ */
+export const Closable: Story = {
+  render: function ClosableTabs(args) {
+    const [docs, setDocs] = useState(["Draft 1", "Draft 2", "Draft 3", "Draft 4"]);
+    const [value, setValue] = useState("Draft 1");
+    const close = (doc: string) => {
+      setDocs((cur) => {
+        const i = cur.indexOf(doc);
+        const next = cur.filter((d) => d !== doc);
+        if (doc === value && next.length > 0) setValue(next[Math.min(i, next.length - 1)]!);
+        return next;
+      });
+    };
+    return (
+      <Tabs {...args} value={value} onValueChange={setValue} listLayout="nowrap">
+        <TabsList ariaLabel="Open documents">
+          {docs.map((d) => (
+            <TabsTrigger key={d} value={d} onClose={() => close(d)} closeLabel={`Close ${d}`}>
+              {d}
+            </TabsTrigger>
+          ))}
+        </TabsList>
+        {docs.map((d) => (
+          <TabsContent key={d} value={d}>
+            Contents of {d}
+          </TabsContent>
+        ))}
+        {docs.length === 0 ? <p>All documents closed.</p> : null}
+      </Tabs>
+    );
+  },
+};

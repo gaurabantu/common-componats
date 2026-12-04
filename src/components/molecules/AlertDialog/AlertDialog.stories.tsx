@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react";
 import AlertDialog from "./index";
 import { useState } from "react";
 import Button from "../../atoms/Button";
+import { ConfirmDialogHost, alertDialog, confirmDialog } from "./confirm";
 
 const meta: Meta<typeof AlertDialog> = {
   title: "Design System/Molecules/AlertDialog",
@@ -134,5 +135,45 @@ export const OkButtonCustomStyle: Story = {
     confirmButtonVariant: "ghost",
     confirmButtonColor: "var(--color-state-info)",
     confirmButtonBackground: "transparent",
+  },
+};
+
+/**
+ * Promise API: mount `<ConfirmDialogHost />` once near the app root, then
+ * `if (!(await confirmDialog({ title: "Delete this item?", destructive: true }))) return;`
+ * anywhere. Resolves `true` on confirm, `false` on cancel / Escape / backdrop.
+ */
+export const PromiseConfirm: Story = {
+  render: function PromiseConfirmStory() {
+    const [result, setResult] = useState("—");
+    return (
+      <div style={{ display: "flex", gap: "var(--space-1, 8px)", alignItems: "center", flexWrap: "wrap" }}>
+        <ConfirmDialogHost />
+        <Button
+          variant="outlinePrimary"
+          onClick={async () => {
+            const ok = await confirmDialog({
+              title: "Delete 3 rules?",
+              description: "This cannot be undone.",
+              confirmText: "Delete",
+              destructive: true,
+            });
+            setResult(ok ? "Confirmed" : "Cancelled");
+          }}
+        >
+          Delete rules
+        </Button>
+        <Button
+          variant="outlineSecondary"
+          onClick={async () => {
+            await alertDialog({ title: "Upload failed", description: "The file is larger than 10 MB." });
+            setResult("Alert closed");
+          }}
+        >
+          Show alert
+        </Button>
+        <span>Result: {result}</span>
+      </div>
+    );
   },
 };

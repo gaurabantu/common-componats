@@ -31,6 +31,15 @@ function toCssLength(v: number | string | undefined): string | undefined {
   return typeof v === "number" ? `${v}px` : v;
 }
 
+/**
+ * A tab value as an id fragment. ids may not contain whitespace — an IDREF like
+ * `aria-controls="tabs-x-panel-Draft 1"` is read as two ids and fails (axe critical) — so any
+ * whitespace run becomes `_`. Trigger and panel both use this, so they stay linked.
+ */
+function idPart(value: string): string {
+  return value.replace(/\s+/g, "_");
+}
+
 const TabsContext = createContext<TabsContextValue | null>(null);
 
 function useTabsContext(component: string): TabsContextValue {
@@ -332,16 +341,20 @@ export const TabsTrigger = React.memo(function TabsTrigger({
   type = "button",
   triggerLayout: triggerLayoutProp,
   triggerAlign: triggerAlignProp,
+  onClose,
+  closeLabel = "Close tab",
   onClick,
   onKeyDown,
+  onAuxClick,
   ...rest
 }: TabsTriggerProps) {
   const ctx = useTabsContext("TabsTrigger");
   const selected = ctx.value === value;
-  const tabId = `${ctx.baseId}-tab-${value}`;
-  const panelId = `${ctx.baseId}-panel-${value}`;
+  const tabId = `${ctx.baseId}-tab-${idPart(value)}`;
+  const panelId = `${ctx.baseId}-panel-${idPart(value)}`;
   const triggerLayout: TabsTriggerLayout = triggerLayoutProp ?? ctx.triggerLayout;
   const triggerAlign: TabsTriggerAlign = triggerAlignProp ?? ctx.triggerAlign;
+  const closable = onClose != null && !disabled;
 
   return (
     <button
@@ -360,10 +373,17 @@ export const TabsTrigger = React.memo(function TabsTrigger({
       data-state={selected ? "active" : "inactive"}
       data-tab-value={value}
       data-disabled={disabled ? "true" : undefined}
+      data-closable={closable ? "true" : undefined}
+      aria-keyshortcuts={closable ? "Delete" : undefined}
       disabled={disabled}
       onKeyDown={(e) => {
         onKeyDown?.(e);
         if (e.defaultPrevented || disabled) return;
+        if (closable && e.key === "Delete") {
+          e.preventDefault();
+          onClose?.();
+          return;
+        }
         if (
           ctx.activationMode === "manual" &&
           (e.key === "Enter" || e.key === " " || e.code === "Space")
@@ -376,6 +396,14 @@ export const TabsTrigger = React.memo(function TabsTrigger({
         onClick?.(e);
         if (!disabled) ctx.setValue(value);
       }}
+      onAuxClick={(e) => {
+        onAuxClick?.(e);
+        // Middle-click closes, as in browsers and editors.
+        if (closable && e.button === 1 && !e.defaultPrevented) {
+          e.preventDefault();
+          onClose?.();
+        }
+      }}
     >
       {icon != null ? (
         <span className="ds-tabs__trigger-icon" aria-hidden>
@@ -383,6 +411,25 @@ export const TabsTrigger = React.memo(function TabsTrigger({
         </span>
       ) : null}
       <span className="ds-tabs__trigger-text">{children}</span>
+      {closable ? (
+        // Pointer-only: a nested <button> inside role="tab" is invalid, so keyboard users close
+        // with Delete (aria-keyshortcuts above). stopPropagation keeps the click from selecting.
+        <span
+          className="ds-tabs__trigger-close"
+          aria-hidden
+          title={closeLabel}
+          data-testid="tabs-trigger-close"
+          onMouseDown={(e) => e.stopPropagation()}
+          onClick={(e) => {
+            e.stopPropagation();
+            onClose?.();
+          }}
+        >
+          <svg viewBox="0 0 16 16" width="1em" height="1em" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round">
+            <path d="M4 4l8 8M12 4l-8 8" />
+          </svg>
+        </span>
+      ) : null}
     </button>
   );
 });
@@ -405,8 +452,8 @@ export const TabsContent = React.memo(function TabsContent({
     <div
       {...rest}
       role="tabpanel"
-      id={`${ctx.baseId}-panel-${value}`}
-      aria-labelledby={`${ctx.baseId}-tab-${value}`}
+      id={`${ctx.baseId}-panel-${idPart(value)}`}
+      aria-labelledby={`${ctx.baseId}-tab-${idPart(value)}`}
       className={cls("ds-tabs__panel", className)}
       data-state={selected ? "active" : "inactive"}
       data-value={value}

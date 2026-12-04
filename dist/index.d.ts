@@ -909,6 +909,19 @@ interface TabsTriggerProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>,
     triggerLayout?: TabsTriggerLayout;
     /** Override parent `Tabs` `triggerAlign` for this tab only */
     triggerAlign?: TabsTriggerAlign;
+    /**
+     * Makes the tab closable (document / editor tabs). Shows a close (×) icon after the label and
+     * calls this when it is clicked, when the focused tab gets <kbd>Delete</kbd>, or on a
+     * middle-click. The caller removes the tab (and picks the next selected value) — the component
+     * never removes it on its own. Not offered on a disabled tab.
+     */
+    onClose?: () => void;
+    /**
+     * Tooltip for the close icon. The icon is pointer-only (a button cannot sit inside the tab
+     * button); keyboard and screen-reader users close with Delete, announced via `aria-keyshortcuts`.
+     * @default "Close tab"
+     */
+    closeLabel?: string;
 }
 interface TabsContentProps extends HTMLAttributes<HTMLDivElement> {
     value: string;
@@ -1224,6 +1237,12 @@ interface FileUploadProps extends Omit<HTMLAttributes<HTMLDivElement>, "onChange
     scanPdfForSqlInjection?: boolean;
     /** Max bytes read for magic-byte and content scans (default 256 KiB) */
     maxScanBytes?: number;
+    /**
+     * Refuse programs and server-side scripts — by content (EXE/ELF/Mach-O, `#!`, PHP/JSP/ASP) and by
+     * extension, including a hidden double extension (`invoice.php.xlsx`) — even without an allow-list.
+     * @default true
+     */
+    blockExecutableContent?: boolean;
     /** Passed to the native file input */
     capture?: boolean | "user" | "environment";
     onFilesChange?: (files: File[]) => void;
@@ -1266,6 +1285,11 @@ interface UseFilePickerOptions {
     scanPdfForSqlInjection?: boolean;
     /** Max bytes read for magic-byte / content scans (default 256 KiB). */
     maxScanBytes?: number;
+    /**
+     * Refuse programs and server-side scripts (by content and by extension, incl. hidden double
+     * extensions) even without an allow-list. @default true
+     */
+    blockExecutableContent?: boolean;
     /** Passed to the native input. */
     capture?: boolean | "user" | "environment";
     /** Called with the validated files. */
@@ -1338,14 +1362,39 @@ interface FileUploadSecurityOptions {
     scanPdfForSqlInjection?: boolean;
     /** Bytes read for magic + content scan (default 256 KiB) */
     maxScanBytes?: number;
+    /**
+     * Refuse files whose content is a program or server-side script (Windows/Linux/macOS
+     * executables, `#!` scripts, PHP / JSP / ASP pages) whatever their extension or allow-list.
+     * @default true
+     */
+    blockExecutableContent?: boolean;
 }
 declare function parseAcceptString(accept: string | undefined): {
     extensions: string[];
     mimes: string[];
 };
+/**
+ * Extensions of programs, scripts and active web content. A file name may not carry one of these
+ * anywhere — as its last extension (when there is no allow-list) or hidden before the real one
+ * (`invoice.php.xlsx`, `report.exe.csv`).
+ */
+declare const DANGEROUS_EXTENSIONS: readonly string[];
 declare function validateFilename(name: string): string | null;
-type DetectedKind = "pdf" | "png" | "jpeg" | "gif" | "webp" | "svg" | "zip" | "unknown";
+type DetectedKind = "pdf" | "png" | "jpeg" | "gif" | "webp" | "svg" | "zip"
+/** Microsoft compound file (legacy .xls / .doc / .ppt / .msg). */
+ | "ole"
+/** TrueType / OpenType / WOFF fonts. */
+ | "font"
+/** Plain text (CSV, TXT, TSV, DAT, JSON, XML …): no binary bytes. */
+ | "text"
+/** A program or server-side script — never a business document. */
+ | "executable" | "unknown";
 declare function detectFileKindFromBuffer(buffer: ArrayBuffer): DetectedKind;
+/**
+ * True when the bytes are plain text: UTF-16 with a byte-order mark, or no NUL byte and almost
+ * no control characters (tab, CR, LF, form feed and ESC are allowed).
+ */
+declare function isLikelyText(buffer: ArrayBuffer): boolean;
 declare function validateFileSecurity(file: File, options: FileUploadSecurityOptions & {
     accept?: string;
 }): Promise<string | null>;
@@ -2618,6 +2667,39 @@ interface AlertDialogProps {
 }
 
 declare function AlertDialog({ isOpen, onClose, title, description, variant, iconAnimated, icon: customIcon, confirmText, cancelText, onConfirm, onCancel, showCancel, destructive, confirmDisabled, size, closeOnBackdropClick, closeOnEscape, zIndex, confirmButtonVariant, confirmButtonColor, confirmButtonBackground, confirmButtonBorder, cancelButtonVariant, cancelButtonColor, cancelButtonBackground, cancelButtonBorder, }: AlertDialogProps): react_jsx_runtime.JSX.Element;
+
+/** Options for {@link confirmDialog} / {@link alertDialog}. A plain string is used as the title. */
+interface ConfirmDialogOptions {
+    /** Dialog title (the question, e.g. "Delete 3 rules?") */
+    title: string;
+    /** Body text under the title */
+    description?: React__default.ReactNode;
+    /** Icon / colour variant. @default "warning" for confirm, "info" for alert */
+    variant?: AlertDialogVariant;
+    /** Confirm button text. @default "OK" for alert, "Confirm" for confirm */
+    confirmText?: string;
+    /** Cancel button text (confirm only). @default "Cancel" */
+    cancelText?: string;
+    /** Destructive action: outlined confirm button and no dismiss on backdrop click. */
+    destructive?: boolean;
+}
+interface ConfirmDialogHostProps {
+    /** z-index passed to the dialog. @default 400 */
+    zIndex?: number;
+}
+/**
+ * Ask the user to confirm, as a Promise — `if (!(await confirmDialog("Delete this item?"))) return;`.
+ * Resolves `true` on confirm and `false` on cancel, Escape or backdrop close. Requires one
+ * {@link ConfirmDialogHost} mounted in the app. Calls made while a dialog is open are queued.
+ */
+declare function confirmDialog(opts: string | ConfirmDialogOptions): Promise<boolean>;
+/** Show a message with a single OK button; resolves when it is closed. */
+declare function alertDialog(opts: string | ConfirmDialogOptions): Promise<void>;
+/**
+ * Renders the dialogs requested by {@link confirmDialog} / {@link alertDialog}. Mount it once,
+ * near the app root. If several are mounted, only the first one shows dialogs.
+ */
+declare function ConfirmDialogHost({ zIndex }: ConfirmDialogHostProps): react_jsx_runtime.JSX.Element | null;
 
 /**
  * Visual role of the link.
@@ -4827,4 +4909,4 @@ interface ThemeToggleProps {
  */
 declare function ThemeToggle({ size, getLabel, className, onToggle, }: ThemeToggleProps): react_jsx_runtime.JSX.Element | null;
 
-export { Accordion, AccordionContent, AccordionContentProps, AccordionContextValue, AccordionDensity, AccordionItem, AccordionItemProps, AccordionMotion, AccordionProps, AccordionTrigger, AccordionTriggerProps, AccordionType, AccordionVariant, Alert, AlertAppearance, AlertDialog, AlertDialogProps, AlertDialogVariant, AlertLive, AlertProps, AlertVariant, AvatarGroup, AvatarGroupItem, AvatarGroupProps, AvatarGroupSize, AvatarGroupSpacing, AvatarProps, Avatar as Avtar, BUILT_IN_THEMES, Badge, BadgeProps, BadgeShape, BadgeSize, BadgeTone, BadgeVariant, BeforeCloseGuard, BottomSheet, BottomSheetProps, Breadcrumb, BreadcrumbItem, BreadcrumbItemData, BreadcrumbItemProps, BreadcrumbLinkRenderProps, BreadcrumbProps, BreadcrumbRenderLink, BreadcrumbSeparator, BreadcrumbSeparatorProp, BreadcrumbSize, Button, ButtonElement, ButtonGroup, ButtonGroupContextValue, ButtonGroupOrientation, ButtonGroupProps, ButtonGroupSeparator, ButtonGroupSeparatorProps, ButtonGroupSize, ButtonGroupText, ButtonGroupTextProps, ButtonGroupVariant, ButtonProps, Calendar, CalendarAnimation, CalendarCaptionLayout, CalendarElevation, CalendarProps, CalendarSize, CalendarTheme, CalendarVariant, Card, CardAction, CardActionProps, CardContent, CardContentProps, CardDescription, CardDescriptionProps, CardFooter, CardFooterProps, CardHeader, CardHeaderProps, CardProps, CardSize, CardTitle, CardTitleProps, CardVariantName, Checkbox as CheckBox, CheckboxNativeProps, CheckboxProps, CheckboxSize, Chip, ChipProps, CodeBlock, CodeBlockProps, CodeBlockTone, ColorPicker, ColorPickerProps, ColorPickerSwatch, ColorPickerSwatchSize, Combobox, ComboboxGroup, ComboboxOption, ComboboxProps, CommandGroup, CommandItem, CommandPalette, CommandPaletteProps, CommandSearchContext, CompleteDateRange, ContextMenu, ContextMenuCheckboxItem, ContextMenuContent, ContextMenuContentProps, ContextMenuGroup, ContextMenuItem, ContextMenuLabel, ContextMenuPosition, ContextMenuProps, ContextMenuRadioGroup, ContextMenuRadioItem, ContextMenuSeparator, ContextMenuTrigger, ContextMenuTriggerProps, DEFAULT_COLOR_PICKER_PALETTE, DEFAULT_RANGE_PRESETS, DataTable, DataTableBulkAction, DataTableBulkActionHelpers, DataTableColumn, DataTableError, DataTableExportOptions, DataTableFilterBarProps, DataTableLabels, DataTableProps, DataTableRow, DataTableServerPagination, DataTableSort, DataTableSortDirection, DatePicker, DatePickerProps, DateRange, DateRangePicker, DateRangePickerProps, DateRangePreset, DateRangeWeekStart, DetectedKind, Divider, Drawer, DrawerProps, DrawerSide, DrawerSize, DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuCheckboxItemProps, DropdownMenuContent, DropdownMenuGroup, DropdownMenuGroupProps, DropdownMenuItem, DropdownMenuItemProps, DropdownMenuLabel, DropdownMenuLabelProps, DropdownMenuRadioGroup, DropdownMenuRadioGroupProps, DropdownMenuRadioItem, DropdownMenuRadioItemProps, DropdownMenuSeparator, DropdownMenuSeparatorProps, DropdownMenuTrigger, Dropzone, DropzoneProps, EmptyState, EmptyStateProps, ErrorAnimation, ErrorState, ErrorStateProps, FEEDBACK_ANIMATIONS, FeedbackAnimationName, FeedbackSize, FeedbackState, FeedbackStateProps, FeedbackStateVariant, FeedbackVisualTone, FilePickerInputProps, FileUpload, FileUploadProps, FileUploadSecurityOptions, FileUploadSize, FileUploadVariant, FilterBar, FilterBarFilter, FilterBarFilterType, FilterBarFilterValue, FilterBarLabels, FilterBarOption, FilterBarProps, FilterBarValue, Form, FormClassNames, FormColumnBreakpoint, FormColumns, FormErrorSummaryItem, FormField, FormFieldContextValue, FormFieldCounter, FormFieldLayout, FormFieldProps, FormLayout, FormProps, FormResponsiveColumns, FormSlot, FormStyles, FormSubmitValues, FormTitleElement, GradientText, GradientTextProps, Grid, GridItem, GridItemProps, GridProps, Hyperlink, HyperlinkProps, HyperlinkSize, HyperlinkUnderline, HyperlinkVariant, IconBox, IconBoxProps, IconBoxShape, IconBoxSize, IconBoxTone, IconSource, InfoAnimation, TextInput as Input, TextInputProps as InputProps, Kbd, KbdKeyLabel, KbdPlatform, KbdProps, KbdSize, List, ListItem, ListItemProps, ListProps, ListSize, Listbox, ListboxOption, ListboxOptionProps, ListboxProps, LoadingOverlay, LoadingOverlayBackdrop, LoadingOverlayProps, Menu, MenuCheckboxItem, MenuCheckboxItemProps, MenuContent, MenuContentProps, MenuFocusIntent, MenuGroup, MenuGroupProps, MenuItem, MenuItemProps, MenuItemVariant, MenuLabel, MenuLabelProps, MenuPlacement, MenuProps, MenuRadioGroup, MenuRadioGroupProps, MenuRadioItem, MenuRadioItemProps, MenuSelectEvent, MenuSeparator, MenuSeparatorProps, MenuSub, MenuSubContent, MenuSubContentProps, MenuSubProps, MenuSubTrigger, MenuSubTriggerProps, MenuTrigger, MenuTriggerProps, Modal, ModalAnimation, ModalAutoFocusEvent, ModalProps, ModalRootProps, ModalScrollBehavior, ModalSize, NoDataAnimation, NoSearchResultsAnimation, NumberInput, NumberInputProps, NumberInputSize, OfflineAnimation, OfflineBanner, OfflineBannerProps, OtpBox, OtpBoxHandle, OtpBoxProps, OtpBoxSize, OtpBoxType, OtpBoxVariant, PageHeader, PageHeaderAction, PageHeaderProps, PageHeaderTitleAs, Pagination, PaginationItem, PaginationLabels, PaginationProps, PaginationRange, PaginationSize, Popover, PopoverAnchor, PopoverAnchorProps, PopoverContent, PopoverContentProps, PopoverPlacement, PopoverProps, PopoverTrigger, PopoverTriggerProps, ProgressBar, ProgressBarProps, RadioButtonProps, RadioGroup, Rating, RatingPrecision, RatingProps, RatingSize, SEGMENTED_CONTROL_DEFAULTS, SEGMENTED_CONTROL_SIZES, SYSTEM_THEME, SegmentedControl, SegmentedControlOption, SegmentedControlProps, SegmentedControlSize, Select, SelectOptionGroup, SelectProps, SelectSize, Sheet, SheetProps, Skeleton, SkeletonDimension, SkeletonGroup, SkeletonGroupProps, SkeletonProps, SkeletonShape, Slider, SliderProps, SliderRangeProps, SliderSingleProps, SliderSize, Spinner, SpinnerProps, SpinnerSize, SpinnerSpeed, SpinnerThickness, SpinnerTone, SpinnerVariant, StatCard, StatCardProps, StatDelta, StatTrend, Stepper, StepperAppearance, StepperContextValue, StepperProps, StepperSize, StepperStep, StepperStepProps, StepperTrackMode, SuccessAnimation, Switch, SwitchNativeProps, SwitchProps, SwitchSize, TableColumn, TableProps, Tabs, TabsActivationMode, TabsContent, TabsContentAnimation, TabsContentProps, TabsContextValue, TabsList, TabsListLayout, TabsListProps, TabsOrientation, TabsProps, TabsSize, TabsTrigger, TabsTriggerAlign, TabsTriggerLayout, TabsTriggerProps, TabsVariant, Tag, TagInput, TagInputLabels, TagInputProps, TagInputSize, TagInputValidateResult, TagProps, TextArea, TextAreaProps, TextView, TextViewProps, ThemeConfig, ThemeDefinition, ThemeMode, ThemeModeIcon, ThemeModeIconProps, ThemePicker, ThemePickerProps, ThemeProvider, ThemeProviderProps, ThemeState, ThemeToggle, ThemeToggleProps, ThemedTitlesOptions, TimePicker, TimePickerFormat, TimePickerLabels, TimePickerProps, TimePickerSegment, TimePickerSize, Timeline, TimelineAlign, TimelineItem, TimelineItemData, TimelineItemProps, TimelineOrientation, TimelineProps, TimelineSize, TimelineStatus, Toast, ToastAction, ToastContextValue, ToastOptions, ToastPosition, ToastProps, ToastProvider, ToastProviderProps, ToastVariant, ToggleButton, ToggleButtonProps, ToggleButtonSize, ToggleButtonVariant, ToggleGroup, ToggleGroupItem, ToggleGroupMultipleProps, ToggleGroupProps, ToggleGroupSingleProps, ToolTip, Tooltip, TooltipAlign, TooltipIconProps, TooltipPlacement, TooltipProps, TooltipSide, TooltipVariant, UseFilePickerOptions, UseFilePickerResult, UseThemeResult, WIZARD_DEFAULTS, Wizard, WizardHeadingLevel, WizardProps, WizardStep, WizardValidationResult, computeContextMenuPosition, createDefaultRangePresets, detectFileKindFromBuffer, detectIsMac, enableThemedTitles, escapeCsvCell, formatLocaleNumber, formatShortcut, getItemRange, getPageCount, getPaginationRange, getThemeState, getThemes, getToggleTarget, initTheme, normalizeHex, parseAcceptString, parseLocaleNumber, registerTheme, setTheme, subscribeTheme, toAriaKeyShortcuts, toCsv, toggleThemeMode, useButtonGroupContext, useFilePicker, useFormField, useTheme, useToast, validateFileSecurity, validateFilename, validateFilesSecurity };
+export { Accordion, AccordionContent, AccordionContentProps, AccordionContextValue, AccordionDensity, AccordionItem, AccordionItemProps, AccordionMotion, AccordionProps, AccordionTrigger, AccordionTriggerProps, AccordionType, AccordionVariant, Alert, AlertAppearance, AlertDialog, AlertDialogProps, AlertDialogVariant, AlertLive, AlertProps, AlertVariant, AvatarGroup, AvatarGroupItem, AvatarGroupProps, AvatarGroupSize, AvatarGroupSpacing, AvatarProps, Avatar as Avtar, BUILT_IN_THEMES, Badge, BadgeProps, BadgeShape, BadgeSize, BadgeTone, BadgeVariant, BeforeCloseGuard, BottomSheet, BottomSheetProps, Breadcrumb, BreadcrumbItem, BreadcrumbItemData, BreadcrumbItemProps, BreadcrumbLinkRenderProps, BreadcrumbProps, BreadcrumbRenderLink, BreadcrumbSeparator, BreadcrumbSeparatorProp, BreadcrumbSize, Button, ButtonElement, ButtonGroup, ButtonGroupContextValue, ButtonGroupOrientation, ButtonGroupProps, ButtonGroupSeparator, ButtonGroupSeparatorProps, ButtonGroupSize, ButtonGroupText, ButtonGroupTextProps, ButtonGroupVariant, ButtonProps, Calendar, CalendarAnimation, CalendarCaptionLayout, CalendarElevation, CalendarProps, CalendarSize, CalendarTheme, CalendarVariant, Card, CardAction, CardActionProps, CardContent, CardContentProps, CardDescription, CardDescriptionProps, CardFooter, CardFooterProps, CardHeader, CardHeaderProps, CardProps, CardSize, CardTitle, CardTitleProps, CardVariantName, Checkbox as CheckBox, CheckboxNativeProps, CheckboxProps, CheckboxSize, Chip, ChipProps, CodeBlock, CodeBlockProps, CodeBlockTone, ColorPicker, ColorPickerProps, ColorPickerSwatch, ColorPickerSwatchSize, Combobox, ComboboxGroup, ComboboxOption, ComboboxProps, CommandGroup, CommandItem, CommandPalette, CommandPaletteProps, CommandSearchContext, CompleteDateRange, ConfirmDialogHost, ConfirmDialogHostProps, ConfirmDialogOptions, ContextMenu, ContextMenuCheckboxItem, ContextMenuContent, ContextMenuContentProps, ContextMenuGroup, ContextMenuItem, ContextMenuLabel, ContextMenuPosition, ContextMenuProps, ContextMenuRadioGroup, ContextMenuRadioItem, ContextMenuSeparator, ContextMenuTrigger, ContextMenuTriggerProps, DANGEROUS_EXTENSIONS, DEFAULT_COLOR_PICKER_PALETTE, DEFAULT_RANGE_PRESETS, DataTable, DataTableBulkAction, DataTableBulkActionHelpers, DataTableColumn, DataTableError, DataTableExportOptions, DataTableFilterBarProps, DataTableLabels, DataTableProps, DataTableRow, DataTableServerPagination, DataTableSort, DataTableSortDirection, DatePicker, DatePickerProps, DateRange, DateRangePicker, DateRangePickerProps, DateRangePreset, DateRangeWeekStart, DetectedKind, Divider, Drawer, DrawerProps, DrawerSide, DrawerSize, DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuCheckboxItemProps, DropdownMenuContent, DropdownMenuGroup, DropdownMenuGroupProps, DropdownMenuItem, DropdownMenuItemProps, DropdownMenuLabel, DropdownMenuLabelProps, DropdownMenuRadioGroup, DropdownMenuRadioGroupProps, DropdownMenuRadioItem, DropdownMenuRadioItemProps, DropdownMenuSeparator, DropdownMenuSeparatorProps, DropdownMenuTrigger, Dropzone, DropzoneProps, EmptyState, EmptyStateProps, ErrorAnimation, ErrorState, ErrorStateProps, FEEDBACK_ANIMATIONS, FeedbackAnimationName, FeedbackSize, FeedbackState, FeedbackStateProps, FeedbackStateVariant, FeedbackVisualTone, FilePickerInputProps, FileUpload, FileUploadProps, FileUploadSecurityOptions, FileUploadSize, FileUploadVariant, FilterBar, FilterBarFilter, FilterBarFilterType, FilterBarFilterValue, FilterBarLabels, FilterBarOption, FilterBarProps, FilterBarValue, Form, FormClassNames, FormColumnBreakpoint, FormColumns, FormErrorSummaryItem, FormField, FormFieldContextValue, FormFieldCounter, FormFieldLayout, FormFieldProps, FormLayout, FormProps, FormResponsiveColumns, FormSlot, FormStyles, FormSubmitValues, FormTitleElement, GradientText, GradientTextProps, Grid, GridItem, GridItemProps, GridProps, Hyperlink, HyperlinkProps, HyperlinkSize, HyperlinkUnderline, HyperlinkVariant, IconBox, IconBoxProps, IconBoxShape, IconBoxSize, IconBoxTone, IconSource, InfoAnimation, TextInput as Input, TextInputProps as InputProps, Kbd, KbdKeyLabel, KbdPlatform, KbdProps, KbdSize, List, ListItem, ListItemProps, ListProps, ListSize, Listbox, ListboxOption, ListboxOptionProps, ListboxProps, LoadingOverlay, LoadingOverlayBackdrop, LoadingOverlayProps, Menu, MenuCheckboxItem, MenuCheckboxItemProps, MenuContent, MenuContentProps, MenuFocusIntent, MenuGroup, MenuGroupProps, MenuItem, MenuItemProps, MenuItemVariant, MenuLabel, MenuLabelProps, MenuPlacement, MenuProps, MenuRadioGroup, MenuRadioGroupProps, MenuRadioItem, MenuRadioItemProps, MenuSelectEvent, MenuSeparator, MenuSeparatorProps, MenuSub, MenuSubContent, MenuSubContentProps, MenuSubProps, MenuSubTrigger, MenuSubTriggerProps, MenuTrigger, MenuTriggerProps, Modal, ModalAnimation, ModalAutoFocusEvent, ModalProps, ModalRootProps, ModalScrollBehavior, ModalSize, NoDataAnimation, NoSearchResultsAnimation, NumberInput, NumberInputProps, NumberInputSize, OfflineAnimation, OfflineBanner, OfflineBannerProps, OtpBox, OtpBoxHandle, OtpBoxProps, OtpBoxSize, OtpBoxType, OtpBoxVariant, PageHeader, PageHeaderAction, PageHeaderProps, PageHeaderTitleAs, Pagination, PaginationItem, PaginationLabels, PaginationProps, PaginationRange, PaginationSize, Popover, PopoverAnchor, PopoverAnchorProps, PopoverContent, PopoverContentProps, PopoverPlacement, PopoverProps, PopoverTrigger, PopoverTriggerProps, ProgressBar, ProgressBarProps, RadioButtonProps, RadioGroup, Rating, RatingPrecision, RatingProps, RatingSize, SEGMENTED_CONTROL_DEFAULTS, SEGMENTED_CONTROL_SIZES, SYSTEM_THEME, SegmentedControl, SegmentedControlOption, SegmentedControlProps, SegmentedControlSize, Select, SelectOptionGroup, SelectProps, SelectSize, Sheet, SheetProps, Skeleton, SkeletonDimension, SkeletonGroup, SkeletonGroupProps, SkeletonProps, SkeletonShape, Slider, SliderProps, SliderRangeProps, SliderSingleProps, SliderSize, Spinner, SpinnerProps, SpinnerSize, SpinnerSpeed, SpinnerThickness, SpinnerTone, SpinnerVariant, StatCard, StatCardProps, StatDelta, StatTrend, Stepper, StepperAppearance, StepperContextValue, StepperProps, StepperSize, StepperStep, StepperStepProps, StepperTrackMode, SuccessAnimation, Switch, SwitchNativeProps, SwitchProps, SwitchSize, TableColumn, TableProps, Tabs, TabsActivationMode, TabsContent, TabsContentAnimation, TabsContentProps, TabsContextValue, TabsList, TabsListLayout, TabsListProps, TabsOrientation, TabsProps, TabsSize, TabsTrigger, TabsTriggerAlign, TabsTriggerLayout, TabsTriggerProps, TabsVariant, Tag, TagInput, TagInputLabels, TagInputProps, TagInputSize, TagInputValidateResult, TagProps, TextArea, TextAreaProps, TextView, TextViewProps, ThemeConfig, ThemeDefinition, ThemeMode, ThemeModeIcon, ThemeModeIconProps, ThemePicker, ThemePickerProps, ThemeProvider, ThemeProviderProps, ThemeState, ThemeToggle, ThemeToggleProps, ThemedTitlesOptions, TimePicker, TimePickerFormat, TimePickerLabels, TimePickerProps, TimePickerSegment, TimePickerSize, Timeline, TimelineAlign, TimelineItem, TimelineItemData, TimelineItemProps, TimelineOrientation, TimelineProps, TimelineSize, TimelineStatus, Toast, ToastAction, ToastContextValue, ToastOptions, ToastPosition, ToastProps, ToastProvider, ToastProviderProps, ToastVariant, ToggleButton, ToggleButtonProps, ToggleButtonSize, ToggleButtonVariant, ToggleGroup, ToggleGroupItem, ToggleGroupMultipleProps, ToggleGroupProps, ToggleGroupSingleProps, ToolTip, Tooltip, TooltipAlign, TooltipIconProps, TooltipPlacement, TooltipProps, TooltipSide, TooltipVariant, UseFilePickerOptions, UseFilePickerResult, UseThemeResult, WIZARD_DEFAULTS, Wizard, WizardHeadingLevel, WizardProps, WizardStep, WizardValidationResult, alertDialog, computeContextMenuPosition, confirmDialog, createDefaultRangePresets, detectFileKindFromBuffer, detectIsMac, enableThemedTitles, escapeCsvCell, formatLocaleNumber, formatShortcut, getItemRange, getPageCount, getPaginationRange, getThemeState, getThemes, getToggleTarget, initTheme, isLikelyText, normalizeHex, parseAcceptString, parseLocaleNumber, registerTheme, setTheme, subscribeTheme, toAriaKeyShortcuts, toCsv, toggleThemeMode, useButtonGroupContext, useFilePicker, useFormField, useTheme, useToast, validateFileSecurity, validateFilename, validateFilesSecurity };

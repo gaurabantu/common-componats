@@ -96,3 +96,83 @@ describe("Tabs — segmented without ResizeObserver (H-TABS-1)", () => {
     }
   });
 });
+
+describe("Tabs — closable", () => {
+  function Closable({ onClose, onValueChange }: { onClose: (v: string) => void; onValueChange?: (v: string) => void }) {
+    return (
+      <Tabs defaultValue="a" onValueChange={onValueChange}>
+        <TabsList ariaLabel="Documents">
+          <TabsTrigger value="a" onClose={() => onClose("a")} closeLabel="Close Alpha">
+            Alpha
+          </TabsTrigger>
+          <TabsTrigger value="b" onClose={() => onClose("b")}>
+            Beta
+          </TabsTrigger>
+          <TabsTrigger value="c" disabled onClose={() => onClose("c")}>
+            Gamma
+          </TabsTrigger>
+          <TabsTrigger value="d">Delta</TabsTrigger>
+        </TabsList>
+      </Tabs>
+    );
+  }
+
+  it("clicking the close icon closes without selecting the tab", () => {
+    const onClose = vi.fn();
+    const onValueChange = vi.fn();
+    render(<Closable onClose={onClose} onValueChange={onValueChange} />);
+    const beta = screen.getByRole("tab", { name: "Beta" });
+    fireEvent.click(beta.querySelector(".ds-tabs__trigger-close")!);
+    expect(onClose).toHaveBeenCalledWith("b");
+    expect(onValueChange).not.toHaveBeenCalled();
+  });
+
+  it("Delete on the focused tab closes it, and is announced via aria-keyshortcuts", () => {
+    const onClose = vi.fn();
+    render(<Closable onClose={onClose} />);
+    const alpha = screen.getByRole("tab", { name: "Alpha" });
+    expect(alpha).toHaveAttribute("aria-keyshortcuts", "Delete");
+    fireEvent.keyDown(alpha, { key: "Delete" });
+    expect(onClose).toHaveBeenCalledWith("a");
+  });
+
+  it("middle-click closes", () => {
+    const onClose = vi.fn();
+    render(<Closable onClose={onClose} />);
+    fireEvent(screen.getByRole("tab", { name: "Beta" }), new MouseEvent("auxclick", { bubbles: true, button: 1 }));
+    expect(onClose).toHaveBeenCalledWith("b");
+  });
+
+  it("keeps the accessible name to the label and hides the icon from assistive tech", () => {
+    render(<Closable onClose={vi.fn()} />);
+    const close = screen.getByRole("tab", { name: "Alpha" }).querySelector(".ds-tabs__trigger-close")!;
+    expect(close).toHaveAttribute("aria-hidden", "true");
+    expect(close).toHaveAttribute("title", "Close Alpha");
+  });
+
+  it("disabled and non-closable tabs show no close icon", () => {
+    const onClose = vi.fn();
+    render(<Closable onClose={onClose} />);
+    expect(screen.getByRole("tab", { name: "Gamma" }).querySelector(".ds-tabs__trigger-close")).toBeNull();
+    expect(screen.getByRole("tab", { name: "Delta" }).querySelector(".ds-tabs__trigger-close")).toBeNull();
+    expect(screen.getByRole("tab", { name: "Delta" })).not.toHaveAttribute("aria-keyshortcuts");
+  });
+});
+
+describe("Tabs — values with spaces", () => {
+  it("links tab and panel with valid ids when the value contains whitespace", () => {
+    render(
+      <Tabs defaultValue="Draft 1">
+        <TabsList ariaLabel="Docs">
+          <TabsTrigger value="Draft 1">Draft 1</TabsTrigger>
+        </TabsList>
+        <TabsContent value="Draft 1">Body</TabsContent>
+      </Tabs>,
+    );
+    const tab = screen.getByRole("tab", { name: "Draft 1" });
+    const panel = screen.getByRole("tabpanel");
+    expect(tab.id).not.toMatch(/\s/);
+    expect(tab.getAttribute("aria-controls")).toBe(panel.id);
+    expect(panel.getAttribute("aria-labelledby")).toBe(tab.id);
+  });
+});

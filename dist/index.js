@@ -68,6 +68,7 @@ __export(src_exports, {
   Combobox: () => Combobox,
   CommandPalette: () => CommandPalette_default,
   ComposedChart: () => ComposedChart_default,
+  ConfirmDialogHost: () => ConfirmDialogHost,
   ContextMenu: () => ContextMenu,
   ContextMenuCheckboxItem: () => ContextMenuCheckboxItem,
   ContextMenuContent: () => ContextMenuContent,
@@ -78,6 +79,7 @@ __export(src_exports, {
   ContextMenuRadioItem: () => ContextMenuRadioItem,
   ContextMenuSeparator: () => ContextMenuSeparator,
   ContextMenuTrigger: () => ContextMenuTrigger,
+  DANGEROUS_EXTENSIONS: () => DANGEROUS_EXTENSIONS,
   DEFAULT_COLOR_PICKER_PALETTE: () => DEFAULT_COLOR_PICKER_PALETTE,
   DEFAULT_RANGE_PRESETS: () => DEFAULT_RANGE_PRESETS,
   DashboardShell: () => DashboardShell_default,
@@ -203,8 +205,10 @@ __export(src_exports, {
   WIZARD_DEFAULTS: () => WIZARD_DEFAULTS,
   WaterfallChart: () => WaterfallChart_default,
   Wizard: () => Wizard_default,
+  alertDialog: () => alertDialog,
   computeContextMenuPosition: () => computeContextMenuPosition,
   computeWaterfallSteps: () => computeWaterfallSteps,
+  confirmDialog: () => confirmDialog,
   createDefaultRangePresets: () => createDefaultRangePresets,
   detectFileKindFromBuffer: () => detectFileKindFromBuffer,
   detectIsMac: () => detectIsMac,
@@ -219,6 +223,7 @@ __export(src_exports, {
   getThemes: () => getThemes,
   getToggleTarget: () => getToggleTarget,
   initTheme: () => initTheme,
+  isLikelyText: () => isLikelyText,
   mergeSidebarTokensStyle: () => mergeSidebarTokensStyle,
   mergeTopbarTokensStyle: () => mergeTopbarTokensStyle,
   normalizeHex: () => normalizeHex,
@@ -3882,6 +3887,9 @@ function toCssLength(v) {
     return void 0;
   return typeof v === "number" ? `${v}px` : v;
 }
+function idPart(value) {
+  return value.replace(/\s+/g, "_");
+}
 var TabsContext = (0, import_react16.createContext)(null);
 function useTabsContext(component) {
   const ctx = (0, import_react16.useContext)(TabsContext);
@@ -4160,16 +4168,20 @@ var TabsTrigger = import_react16.default.memo(function TabsTrigger2({
   type = "button",
   triggerLayout: triggerLayoutProp,
   triggerAlign: triggerAlignProp,
+  onClose,
+  closeLabel = "Close tab",
   onClick,
   onKeyDown,
+  onAuxClick,
   ...rest
 }) {
   const ctx = useTabsContext("TabsTrigger");
   const selected = ctx.value === value;
-  const tabId = `${ctx.baseId}-tab-${value}`;
-  const panelId = `${ctx.baseId}-panel-${value}`;
+  const tabId = `${ctx.baseId}-tab-${idPart(value)}`;
+  const panelId = `${ctx.baseId}-panel-${idPart(value)}`;
   const triggerLayout = triggerLayoutProp != null ? triggerLayoutProp : ctx.triggerLayout;
   const triggerAlign = triggerAlignProp != null ? triggerAlignProp : ctx.triggerAlign;
+  const closable = onClose != null && !disabled;
   return /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)(
     "button",
     {
@@ -4186,11 +4198,18 @@ var TabsTrigger = import_react16.default.memo(function TabsTrigger2({
       "data-state": selected ? "active" : "inactive",
       "data-tab-value": value,
       "data-disabled": disabled ? "true" : void 0,
+      "data-closable": closable ? "true" : void 0,
+      "aria-keyshortcuts": closable ? "Delete" : void 0,
       disabled,
       onKeyDown: (e) => {
         onKeyDown == null ? void 0 : onKeyDown(e);
         if (e.defaultPrevented || disabled)
           return;
+        if (closable && e.key === "Delete") {
+          e.preventDefault();
+          onClose == null ? void 0 : onClose();
+          return;
+        }
         if (ctx.activationMode === "manual" && (e.key === "Enter" || e.key === " " || e.code === "Space")) {
           e.preventDefault();
           ctx.setValue(value);
@@ -4201,9 +4220,35 @@ var TabsTrigger = import_react16.default.memo(function TabsTrigger2({
         if (!disabled)
           ctx.setValue(value);
       },
+      onAuxClick: (e) => {
+        onAuxClick == null ? void 0 : onAuxClick(e);
+        if (closable && e.button === 1 && !e.defaultPrevented) {
+          e.preventDefault();
+          onClose == null ? void 0 : onClose();
+        }
+      },
       children: [
         icon != null ? /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("span", { className: "ds-tabs__trigger-icon", "aria-hidden": true, children: icon }) : null,
-        /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("span", { className: "ds-tabs__trigger-text", children })
+        /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("span", { className: "ds-tabs__trigger-text", children }),
+        closable ? (
+          // Pointer-only: a nested <button> inside role="tab" is invalid, so keyboard users close
+          // with Delete (aria-keyshortcuts above). stopPropagation keeps the click from selecting.
+          /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(
+            "span",
+            {
+              className: "ds-tabs__trigger-close",
+              "aria-hidden": true,
+              title: closeLabel,
+              "data-testid": "tabs-trigger-close",
+              onMouseDown: (e) => e.stopPropagation(),
+              onClick: (e) => {
+                e.stopPropagation();
+                onClose == null ? void 0 : onClose();
+              },
+              children: /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("svg", { viewBox: "0 0 16 16", width: "1em", height: "1em", fill: "none", stroke: "currentColor", strokeWidth: "1.75", strokeLinecap: "round", children: /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("path", { d: "M4 4l8 8M12 4l-8 8" }) })
+            }
+          )
+        ) : null
       ]
     }
   );
@@ -4225,8 +4270,8 @@ var TabsContent = import_react16.default.memo(function TabsContent2({
     {
       ...rest,
       role: "tabpanel",
-      id: `${ctx.baseId}-panel-${value}`,
-      "aria-labelledby": `${ctx.baseId}-tab-${value}`,
+      id: `${ctx.baseId}-panel-${idPart(value)}`,
+      "aria-labelledby": `${ctx.baseId}-tab-${idPart(value)}`,
       className: cls11("ds-tabs__panel", className),
       "data-state": selected ? "active" : "inactive",
       "data-value": value,
@@ -4882,18 +4927,90 @@ function parseAcceptString(accept) {
   }
   return { extensions, mimes };
 }
+var DANGEROUS_EXTENSIONS = [
+  ".php",
+  ".php3",
+  ".php4",
+  ".php5",
+  ".php7",
+  ".phtml",
+  ".phar",
+  ".pht",
+  ".phps",
+  ".jsp",
+  ".jspx",
+  ".jsw",
+  ".jsv",
+  ".asp",
+  ".aspx",
+  ".ascx",
+  ".ashx",
+  ".asmx",
+  ".asa",
+  ".cer",
+  ".cshtml",
+  ".vbhtml",
+  ".cgi",
+  ".pl",
+  ".py",
+  ".pyc",
+  ".rb",
+  ".sh",
+  ".bash",
+  ".zsh",
+  ".ksh",
+  ".csh",
+  ".exe",
+  ".dll",
+  ".com",
+  ".scr",
+  ".msi",
+  ".msp",
+  ".bat",
+  ".cmd",
+  ".ps1",
+  ".psm1",
+  ".vbs",
+  ".vbe",
+  ".js",
+  ".jse",
+  ".mjs",
+  ".wsf",
+  ".wsh",
+  ".hta",
+  ".jar",
+  ".war",
+  ".lnk",
+  ".reg",
+  ".cpl",
+  ".so",
+  ".dylib",
+  ".elf",
+  ".bin",
+  ".html",
+  ".htm",
+  ".xhtml",
+  ".shtml",
+  ".svgz"
+];
 function validateFilename(name) {
   if (!name || !name.trim())
     return "Invalid file name.";
   const base = name.replace(/^.*[/\\]/, "");
   if (base !== name)
     return "File name cannot contain path segments.";
-  if (/[\0\x00-\x08\x0b\x0c\x0e-\x1f]/.test(name))
+  if (/[\0\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/.test(name))
     return "File name contains invalid characters.";
   if (name.includes(".."))
     return "Invalid file name.";
   if (name.length > 240)
     return "File name is too long.";
+  if (/[. ]$/.test(name))
+    return "File name cannot end with a dot or a space.";
+  const segments = name.toLowerCase().split(".").slice(1, -1);
+  if (segments.some((seg) => DANGEROUS_EXTENSIONS.includes(`.${seg.trim()}`))) {
+    return `\u201C${name}\u201D has a hidden program or script extension.`;
+  }
   return null;
 }
 function getExtension(filename) {
@@ -4921,12 +5038,56 @@ function detectFileKindFromBuffer(buffer) {
   }
   if (u[0] === 80 && u[1] === 75 && (u[2] === 3 || u[2] === 5 || u[2] === 7))
     return "zip";
+  if (u.length >= 8 && u[0] === 208 && u[1] === 207 && u[2] === 17 && u[3] === 224 && u[4] === 161 && u[5] === 177 && u[6] === 26 && u[7] === 225) {
+    return "ole";
+  }
+  const tag = String.fromCharCode(u[0], u[1], u[2], u[3]);
+  if (u[0] === 0 && u[1] === 1 && u[2] === 0 && u[3] === 0 || ["true", "OTTO", "wOFF", "wOF2"].includes(tag)) {
+    return "font";
+  }
+  if (isExecutableHead(u))
+    return "executable";
   const head = new TextDecoder("utf-8", { fatal: false }).decode(u.slice(0, Math.min(256, u.length)));
   const trimmed = head.trimStart().toLowerCase();
   const lower = head.toLowerCase();
   if (trimmed.startsWith("<svg") || trimmed.startsWith("<?xml") && lower.includes("<svg"))
     return "svg";
   return "unknown";
+}
+function isExecutableHead(u) {
+  if (u.length < 2)
+    return false;
+  if (u[0] === 77 && u[1] === 90)
+    return true;
+  if (u.length >= 4) {
+    const b = u[0] << 24 | u[1] << 16 | u[2] << 8 | u[3];
+    const magics = [2135247942, 4277009102, 4277009103, 3472551422, 3489328638, 3405691582];
+    if (magics.includes(b >>> 0) || magics.includes(b))
+      return true;
+  }
+  let start = u[0] === 239 && u[1] === 187 && u[2] === 191 ? 3 : 0;
+  while (start < u.length && (u[start] === 32 || u[start] === 9 || u[start] === 10 || u[start] === 13))
+    start++;
+  const text = new TextDecoder("utf-8", { fatal: false }).decode(u.slice(start, start + 16)).toLowerCase();
+  return SCRIPT_OPENERS.some((p) => text.startsWith(p));
+}
+var SCRIPT_OPENERS = ["#!", "<?php", "<?=", "<%@", "<%=", "<% ", "<jsp:"];
+var SERVER_SCRIPT_IN_TEXT = /<\?php|<%@\s*page|<jsp:|<%=|<script[^>]+runat\s*=\s*["']?server/i;
+function isLikelyText(buffer) {
+  const u = new Uint8Array(buffer);
+  if (u.length === 0)
+    return false;
+  if (u[0] === 255 && u[1] === 254 || u[0] === 254 && u[1] === 255)
+    return true;
+  let control = 0;
+  for (let i = 0; i < u.length; i++) {
+    const c = u[i];
+    if (c === 0)
+      return false;
+    if (c < 32 && c !== 9 && c !== 10 && c !== 13 && c !== 12 && c !== 27)
+      control++;
+  }
+  return control / u.length < 0.01;
 }
 var KIND_TO_MIMES = {
   pdf: ["application/pdf"],
@@ -4938,8 +5099,23 @@ var KIND_TO_MIMES = {
   zip: [
     "application/zip",
     "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+    "application/vnd.ms-excel.sheet.macroenabled.12"
   ],
+  ole: ["application/vnd.ms-excel", "application/msword", "application/vnd.ms-powerpoint", "application/x-cfb"],
+  font: ["font/ttf", "font/otf", "font/woff", "font/woff2", "application/font-woff", "application/x-font-ttf"],
+  text: [
+    "text/plain",
+    "text/csv",
+    "text/tab-separated-values",
+    "application/json",
+    "application/xml",
+    "text/xml",
+    // Windows reports .csv as Excel.
+    "application/vnd.ms-excel"
+  ],
+  executable: [],
   unknown: []
 };
 var EXT_TO_KIND = {
@@ -4952,7 +5128,26 @@ var EXT_TO_KIND = {
   ".svg": "svg",
   ".zip": "zip",
   ".docx": "zip",
-  ".xlsx": "zip"
+  ".xlsx": "zip",
+  ".xlsm": "zip",
+  ".pptx": "zip",
+  ".xls": "ole",
+  ".doc": "ole",
+  ".ppt": "ole",
+  ".msg": "ole",
+  ".ttf": "font",
+  ".otf": "font",
+  ".woff": "font",
+  ".woff2": "font",
+  ".csv": "text",
+  ".txt": "text",
+  ".tsv": "text",
+  ".dat": "text",
+  ".prn": "text",
+  ".log": "text",
+  ".out": "text",
+  ".json": "text",
+  ".xml": "text"
 };
 function mimeMatchesDeclared(mime, declared) {
   const d = declared.toLowerCase().trim();
@@ -4982,7 +5177,7 @@ function mimeInAllowlist(mime, allowed) {
 function kindMatchesMimeAllowlist(kind, allowedMimeTypes) {
   if (allowedMimeTypes.length === 0)
     return true;
-  if (kind === "unknown")
+  if (kind === "unknown" || kind === "executable")
     return false;
   const expectedMimes = KIND_TO_MIMES[kind];
   return expectedMimes.some((m) => mimeInAllowlist(m, allowedMimeTypes));
@@ -5014,6 +5209,10 @@ async function validateFileSecurity(file, options) {
   const verifyMagic = options.verifyMagicBytes !== false && (hasRestriction || options.verifyMagicBytes === true);
   const scanContent = options.scanPdfForSqlInjection === true;
   const ext = getExtension(file.name);
+  const blockExecutables = options.blockExecutableContent !== false;
+  if (blockExecutables && !hasRestriction && DANGEROUS_EXTENSIONS.includes(ext)) {
+    return `\u201C${file.name}\u201D is a program or script and cannot be uploaded.`;
+  }
   if (hasRestriction) {
     if (allowedExtensions.length > 0 && !extensionAllowed(ext, allowedExtensions)) {
       return `\u201C${file.name}\u201D has a type that is not allowed.`;
@@ -5022,14 +5221,24 @@ async function validateFileSecurity(file, options) {
       return `\u201C${file.name}\u201D does not match an allowed file type.`;
     }
   }
-  if (!(verifyMagic && hasRestriction || scanContent)) {
+  if (!(verifyMagic && hasRestriction || scanContent || blockExecutables)) {
     return null;
   }
   const maxScan = Math.min((_c = options.maxScanBytes) != null ? _c : DEFAULT_SCAN_BYTES, DEFAULT_SCAN_BYTES * 4);
   const head = await file.slice(0, maxScan).arrayBuffer();
-  if (head.byteLength === 0)
-    return "File is empty.";
-  const kind = detectFileKindFromBuffer(head);
+  if (head.byteLength === 0) {
+    return verifyMagic && hasRestriction || scanContent ? "File is empty." : null;
+  }
+  let kind = detectFileKindFromBuffer(head);
+  if (kind === "unknown" && isLikelyText(head))
+    kind = "text";
+  if (blockExecutables) {
+    if (kind === "executable")
+      return `\u201C${file.name}\u201D is a program or script and cannot be uploaded.`;
+    if (kind === "text" && SERVER_SCRIPT_IN_TEXT.test(new TextDecoder("utf-8", { fatal: false }).decode(head))) {
+      return `\u201C${file.name}\u201D contains server-side script code and cannot be uploaded.`;
+    }
+  }
   if (verifyMagic && hasRestriction) {
     if (kind === "unknown") {
       return `\u201C${file.name}\u201D could not be verified as a supported file format.`;
@@ -5088,6 +5297,7 @@ function useFilePicker(options = {}) {
     verifyMagicBytes,
     scanPdfForSqlInjection = false,
     maxScanBytes,
+    blockExecutableContent,
     capture,
     onFiles,
     onError,
@@ -5104,9 +5314,10 @@ function useFilePicker(options = {}) {
       allowedMimeTypes,
       verifyMagicBytes: verifyMagicBytes !== void 0 ? verifyMagicBytes : hasAllowlist,
       scanPdfForSqlInjection,
-      maxScanBytes
+      maxScanBytes,
+      blockExecutableContent
     }),
-    [accept, allowedExtensions, allowedMimeTypes, verifyMagicBytes, hasAllowlist, scanPdfForSqlInjection, maxScanBytes]
+    [accept, allowedExtensions, allowedMimeTypes, verifyMagicBytes, hasAllowlist, scanPdfForSqlInjection, maxScanBytes, blockExecutableContent]
   );
   const validateSync = (0, import_react20.useCallback)(
     (files) => {
@@ -5223,6 +5434,7 @@ var FileUpload = import_react21.default.memo(function FileUpload2({
   verifyMagicBytes,
   scanPdfForSqlInjection = false,
   maxScanBytes,
+  blockExecutableContent,
   capture,
   onFilesChange,
   onError,
@@ -5258,6 +5470,7 @@ var FileUpload = import_react21.default.memo(function FileUpload2({
     verifyMagicBytes,
     scanPdfForSqlInjection,
     maxScanBytes,
+    blockExecutableContent,
     capture,
     onFiles: onFilesChange,
     onError,
@@ -13220,11 +13433,93 @@ function AlertDialog({
   );
 }
 
+// src/components/molecules/AlertDialog/confirm.tsx
+var import_react43 = require("react");
+var import_jsx_runtime45 = require("react/jsx-runtime");
+var queue = [];
+var listeners = /* @__PURE__ */ new Set();
+var hosts = [];
+var nextId = 1;
+function notify() {
+  listeners.forEach((l) => l());
+}
+function normalise(opts) {
+  return typeof opts === "string" ? { title: opts } : opts;
+}
+function enqueue(kind, opts) {
+  if (hosts.length === 0) {
+    if (typeof console !== "undefined") {
+      console.warn("[ui-common-components] confirmDialog/alertDialog called with no <ConfirmDialogHost /> mounted.");
+    }
+    return Promise.resolve(false);
+  }
+  return new Promise((resolve2) => {
+    queue.push({ id: nextId++, kind, options: normalise(opts), resolve: resolve2 });
+    notify();
+  });
+}
+function confirmDialog(opts) {
+  return enqueue("confirm", opts);
+}
+function alertDialog(opts) {
+  return enqueue("alert", opts).then(() => void 0);
+}
+function ConfirmDialogHost({ zIndex }) {
+  var _a, _b, _c;
+  const [, force] = (0, import_react43.useState)(0);
+  const [token] = (0, import_react43.useState)(() => Symbol("ConfirmDialogHost"));
+  (0, import_react43.useEffect)(() => {
+    hosts.push(token);
+    const listener = () => force((n) => n + 1);
+    listeners.add(listener);
+    notify();
+    return () => {
+      hosts.splice(hosts.indexOf(token), 1);
+      listeners.delete(listener);
+      if (hosts.length === 0)
+        queue.splice(0).forEach((r) => r.resolve(false));
+      notify();
+    };
+  }, [token]);
+  const current = hosts[0] === token ? queue[0] : void 0;
+  if (!current)
+    return null;
+  const { kind, options } = current;
+  let answered = false;
+  const settle = (value) => {
+    if (answered)
+      return;
+    answered = true;
+    if (queue[0] === current)
+      queue.shift();
+    current.resolve(value);
+    notify();
+  };
+  return /* @__PURE__ */ (0, import_jsx_runtime45.jsx)(
+    AlertDialog,
+    {
+      isOpen: true,
+      title: options.title,
+      description: options.description,
+      variant: (_a = options.variant) != null ? _a : kind === "confirm" ? "warning" : "info",
+      destructive: options.destructive,
+      showCancel: kind === "confirm",
+      confirmText: (_b = options.confirmText) != null ? _b : kind === "confirm" ? "Confirm" : "OK",
+      cancelText: (_c = options.cancelText) != null ? _c : "Cancel",
+      zIndex,
+      onConfirm: () => settle(true),
+      onCancel: () => settle(false),
+      onClose: () => settle(false)
+    },
+    current.id
+  );
+}
+
 // src/components/molecules/Table/Table.tsx
-var import_react45 = require("react");
+var import_react46 = require("react");
 
 // src/components/atoms/TextInputSearch/index.tsx
-var import_react43 = __toESM(require("react"));
+var import_react44 = __toESM(require("react"));
 
 // src/components/atoms/TextInputSearch/TextInputSearch.utils.ts
 function railButtonSize(inputSize) {
@@ -13239,7 +13534,7 @@ function railButtonSize(inputSize) {
 }
 
 // src/components/atoms/TextInputSearch/index.tsx
-var import_jsx_runtime45 = require("react/jsx-runtime");
+var import_jsx_runtime46 = require("react/jsx-runtime");
 var pxToRem2 = (px) => `${px / 16}rem`;
 function railKey(inputSize) {
   if (inputSize === "lg")
@@ -13249,7 +13544,7 @@ function railKey(inputSize) {
   return "sm";
 }
 var SEARCH_SHELL_ROUNDED = "3";
-var TextInputSearch = import_react43.default.forwardRef(function TextInputSearch2({
+var TextInputSearch = import_react44.default.forwardRef(function TextInputSearch2({
   id: idProp,
   leftIcon = search_default,
   leftIconHeight,
@@ -13284,7 +13579,7 @@ var TextInputSearch = import_react43.default.forwardRef(function TextInputSearch
   autoComplete = "off"
 }, ref) {
   var _a, _b, _c, _d, _e;
-  const autoId = import_react43.default.useId();
+  const autoId = import_react44.default.useId();
   const id = idProp != null ? idProp : `search-${autoId.replace(/[^A-Za-z0-9_-]/g, "")}`;
   const errorId = `${id}-error`;
   const labelId = `${id}-label`;
@@ -13346,11 +13641,11 @@ var TextInputSearch = import_react43.default.forwardRef(function TextInputSearch
   if (searchButtonDisplay === "icon") {
     mergedActionStyle.minWidth = 0;
   }
-  const suffixForInput = suffix !== void 0 ? suffix : showSearchButton ? /* @__PURE__ */ (0, import_jsx_runtime45.jsx)(
+  const suffixForInput = suffix !== void 0 ? suffix : showSearchButton ? /* @__PURE__ */ (0, import_jsx_runtime46.jsx)(
     "span",
     {
       className: useIntegratedRail ? "ucs-search-input__integrated-action-slot inline-flex h-full min-h-0 shrink-0 items-stretch self-stretch" : "ucs-search-input__integrated-action-slot inline-flex shrink-0 items-center",
-      children: /* @__PURE__ */ (0, import_jsx_runtime45.jsx)(
+      children: /* @__PURE__ */ (0, import_jsx_runtime46.jsx)(
         Button_default,
         {
           ...restSearchActionBtn,
@@ -13373,7 +13668,7 @@ var TextInputSearch = import_react43.default.forwardRef(function TextInputSearch
       )
     }
   ) : null;
-  return /* @__PURE__ */ (0, import_jsx_runtime45.jsxs)(
+  return /* @__PURE__ */ (0, import_jsx_runtime46.jsxs)(
     "div",
     {
       className: [containerClassName.trim(), fullWidth ? "ds-input-search--full" : ""].filter(Boolean).join(" "),
@@ -13384,8 +13679,8 @@ var TextInputSearch = import_react43.default.forwardRef(function TextInputSearch
       role: "search",
       "aria-labelledby": labelId,
       children: [
-        /* @__PURE__ */ (0, import_jsx_runtime45.jsx)("label", { id: labelId, htmlFor: id, className: "visually-hidden", children: ariaLabel }),
-        /* @__PURE__ */ (0, import_jsx_runtime45.jsx)(
+        /* @__PURE__ */ (0, import_jsx_runtime46.jsx)("label", { id: labelId, htmlFor: id, className: "visually-hidden", children: ariaLabel }),
+        /* @__PURE__ */ (0, import_jsx_runtime46.jsx)(
           TextInput_default,
           {
             ref,
@@ -13405,7 +13700,7 @@ var TextInputSearch = import_react43.default.forwardRef(function TextInputSearch
             variant: "outlined",
             rounded: SEARCH_SHELL_ROUNDED,
             allowClear: allowClearResolved,
-            prefix: leftIcon ? /* @__PURE__ */ (0, import_jsx_runtime45.jsx)(
+            prefix: leftIcon ? /* @__PURE__ */ (0, import_jsx_runtime46.jsx)(
               Icon_default,
               {
                 src: leftIcon,
@@ -13424,7 +13719,7 @@ var TextInputSearch = import_react43.default.forwardRef(function TextInputSearch
             trailingRail: trailingRailResolved
           }
         ),
-        errorMessage && /* @__PURE__ */ (0, import_jsx_runtime45.jsx)("span", { id: errorId, role: "alert", className: "visually-hidden", children: errorMessage })
+        errorMessage && /* @__PURE__ */ (0, import_jsx_runtime46.jsx)("span", { id: errorId, role: "alert", className: "visually-hidden", children: errorMessage })
       ]
     }
   );
@@ -13463,7 +13758,7 @@ var cls23 = (...classes) => {
 };
 
 // src/components/molecules/Table/parts/TableHeader.tsx
-var import_jsx_runtime46 = require("react/jsx-runtime");
+var import_jsx_runtime47 = require("react/jsx-runtime");
 function TableHeader({
   expandable,
   selectionMode,
@@ -13474,9 +13769,9 @@ function TableHeader({
   onSelectAll,
   className
 }) {
-  return /* @__PURE__ */ (0, import_jsx_runtime46.jsx)("thead", { className, children: /* @__PURE__ */ (0, import_jsx_runtime46.jsxs)("tr", { children: [
-    expandable && /* @__PURE__ */ (0, import_jsx_runtime46.jsx)("th", { scope: "col", style: { width: 40 }, children: /* @__PURE__ */ (0, import_jsx_runtime46.jsx)("span", { className: "visually-hidden", children: "Expand" }) }),
-    selectionMode === "multiple" && /* @__PURE__ */ (0, import_jsx_runtime46.jsx)("th", { scope: "col", style: { width: 48 }, "aria-label": "Select all", children: /* @__PURE__ */ (0, import_jsx_runtime46.jsx)(
+  return /* @__PURE__ */ (0, import_jsx_runtime47.jsx)("thead", { className, children: /* @__PURE__ */ (0, import_jsx_runtime47.jsxs)("tr", { children: [
+    expandable && /* @__PURE__ */ (0, import_jsx_runtime47.jsx)("th", { scope: "col", style: { width: 40 }, children: /* @__PURE__ */ (0, import_jsx_runtime47.jsx)("span", { className: "visually-hidden", children: "Expand" }) }),
+    selectionMode === "multiple" && /* @__PURE__ */ (0, import_jsx_runtime47.jsx)("th", { scope: "col", style: { width: 48 }, "aria-label": "Select all", children: /* @__PURE__ */ (0, import_jsx_runtime47.jsx)(
       Checkbox_default,
       {
         name: "table-select-all",
@@ -13487,8 +13782,8 @@ function TableHeader({
         onChange: (e) => onSelectAll(e.target.checked)
       }
     ) }),
-    selectionMode === "single" && /* @__PURE__ */ (0, import_jsx_runtime46.jsx)("th", { scope: "col", style: { width: 48 }, children: /* @__PURE__ */ (0, import_jsx_runtime46.jsx)("span", { className: "visually-hidden", children: "Select" }) }),
-    visibleColumns.map((col) => /* @__PURE__ */ (0, import_jsx_runtime46.jsxs)(
+    selectionMode === "single" && /* @__PURE__ */ (0, import_jsx_runtime47.jsx)("th", { scope: "col", style: { width: 48 }, children: /* @__PURE__ */ (0, import_jsx_runtime47.jsx)("span", { className: "visually-hidden", children: "Select" }) }),
+    visibleColumns.map((col) => /* @__PURE__ */ (0, import_jsx_runtime47.jsxs)(
       "th",
       {
         scope: "col",
@@ -13514,7 +13809,7 @@ function TableHeader({
         "aria-sort": col.sortable && sortState.key === col.key ? sortState.dir === "asc" ? "ascending" : sortState.dir === "desc" ? "descending" : "none" : void 0,
         children: [
           col.headerRender ? col.headerRender(col) : col.header,
-          col.sortable && /* @__PURE__ */ (0, import_jsx_runtime46.jsx)("span", { className: "table-sort-icon", "aria-hidden": true, children: sortState.key !== col.key || !sortState.dir ? " \u2195" : sortState.dir === "asc" ? " \u25B2" : " \u25BC" })
+          col.sortable && /* @__PURE__ */ (0, import_jsx_runtime47.jsx)("span", { className: "table-sort-icon", "aria-hidden": true, children: sortState.key !== col.key || !sortState.dir ? " \u2195" : sortState.dir === "asc" ? " \u25B2" : " \u25BC" })
         ]
       },
       col.key
@@ -13523,12 +13818,12 @@ function TableHeader({
 }
 
 // src/components/molecules/Table/parts/TableRow.tsx
-var import_react44 = __toESM(require("react"));
+var import_react45 = __toESM(require("react"));
 
 // src/components/molecules/Table/parts/TableCell.tsx
-var import_jsx_runtime47 = require("react/jsx-runtime");
+var import_jsx_runtime48 = require("react/jsx-runtime");
 function TableCell({ align = "left", children }) {
-  return /* @__PURE__ */ (0, import_jsx_runtime47.jsx)(
+  return /* @__PURE__ */ (0, import_jsx_runtime48.jsx)(
     "td",
     {
       className: cls23(
@@ -13541,7 +13836,7 @@ function TableCell({ align = "left", children }) {
 }
 
 // src/components/molecules/Table/parts/TableRow.tsx
-var import_jsx_runtime48 = require("react/jsx-runtime");
+var import_jsx_runtime49 = require("react/jsx-runtime");
 function TableRow({
   row,
   rowIndex,
@@ -13558,8 +13853,8 @@ function TableRow({
   renderCell
 }) {
   var _a, _b, _c, _d;
-  return /* @__PURE__ */ (0, import_jsx_runtime48.jsxs)(import_react44.default.Fragment, { children: [
-    /* @__PURE__ */ (0, import_jsx_runtime48.jsxs)(
+  return /* @__PURE__ */ (0, import_jsx_runtime49.jsxs)(import_react45.default.Fragment, { children: [
+    /* @__PURE__ */ (0, import_jsx_runtime49.jsxs)(
       "tr",
       {
         className: cls23(selected && "table-row-selected"),
@@ -13570,7 +13865,7 @@ function TableRow({
         },
         style: { cursor: hover || onRowClick ? "pointer" : void 0 },
         children: [
-          expandable && /* @__PURE__ */ (0, import_jsx_runtime48.jsx)("td", { style: { width: 40 }, children: /* @__PURE__ */ (0, import_jsx_runtime48.jsx)(
+          expandable && /* @__PURE__ */ (0, import_jsx_runtime49.jsx)("td", { style: { width: 40 }, children: /* @__PURE__ */ (0, import_jsx_runtime49.jsx)(
             "button",
             {
               type: "button",
@@ -13581,10 +13876,10 @@ function TableRow({
                 e.stopPropagation();
                 onToggleExpand(rowKeyValue);
               },
-              children: /* @__PURE__ */ (0, import_jsx_runtime48.jsx)("span", { className: "table-expand-btn-icon", "aria-hidden": true, children: "\u25B6" })
+              children: /* @__PURE__ */ (0, import_jsx_runtime49.jsx)("span", { className: "table-expand-btn-icon", "aria-hidden": true, children: "\u25B6" })
             }
           ) }),
-          selectionMode === "multiple" && /* @__PURE__ */ (0, import_jsx_runtime48.jsx)("td", { onClick: (e) => e.stopPropagation(), children: /* @__PURE__ */ (0, import_jsx_runtime48.jsx)(
+          selectionMode === "multiple" && /* @__PURE__ */ (0, import_jsx_runtime49.jsx)("td", { onClick: (e) => e.stopPropagation(), children: /* @__PURE__ */ (0, import_jsx_runtime49.jsx)(
             Checkbox_default,
             {
               name: "table-row",
@@ -13595,7 +13890,7 @@ function TableRow({
               onChange: () => onToggleSelect(rowKeyValue, row)
             }
           ) }),
-          selectionMode === "single" && /* @__PURE__ */ (0, import_jsx_runtime48.jsx)("td", { className: "text-center", children: /* @__PURE__ */ (0, import_jsx_runtime48.jsx)(
+          selectionMode === "single" && /* @__PURE__ */ (0, import_jsx_runtime49.jsx)("td", { className: "text-center", children: /* @__PURE__ */ (0, import_jsx_runtime49.jsx)(
             "input",
             {
               type: "radio",
@@ -13606,11 +13901,11 @@ function TableRow({
               "aria-label": `Select row ${String((_d = row[(_c = visibleColumns[0]) == null ? void 0 : _c.key]) != null ? _d : rowKeyValue)}`
             }
           ) }),
-          visibleColumns.map((col) => /* @__PURE__ */ (0, import_jsx_runtime48.jsx)(TableCell, { align: col.align, children: renderCell(col, row, rowIndex) }, col.key))
+          visibleColumns.map((col) => /* @__PURE__ */ (0, import_jsx_runtime49.jsx)(TableCell, { align: col.align, children: renderCell(col, row, rowIndex) }, col.key))
         ]
       }
     ),
-    expandable && isExpanded && /* @__PURE__ */ (0, import_jsx_runtime48.jsx)("tr", { className: "table-expanded-row", children: /* @__PURE__ */ (0, import_jsx_runtime48.jsx)(
+    expandable && isExpanded && /* @__PURE__ */ (0, import_jsx_runtime49.jsx)("tr", { className: "table-expanded-row", children: /* @__PURE__ */ (0, import_jsx_runtime49.jsx)(
       "td",
       {
         colSpan: visibleColumns.length + (selectionMode !== "none" ? 1 : 0) + (expandable ? 1 : 0),
@@ -13621,7 +13916,7 @@ function TableRow({
 }
 
 // src/components/molecules/Table/Table.tsx
-var import_jsx_runtime49 = require("react/jsx-runtime");
+var import_jsx_runtime50 = require("react/jsx-runtime");
 function getRowKey(row, index, rowKey) {
   var _a, _b;
   if (typeof rowKey === "function")
@@ -13702,26 +13997,26 @@ function TableInner({
 }) {
   var _a, _b, _c, _d;
   const config2 = tableConfig.default;
-  const [searchValue, setSearchValue] = (0, import_react45.useState)("");
-  const [sortState, setSortState] = (0, import_react45.useState)({ key: "", dir: null });
-  const [currentPage, setCurrentPage] = (0, import_react45.useState)(1);
+  const [searchValue, setSearchValue] = (0, import_react46.useState)("");
+  const [sortState, setSortState] = (0, import_react46.useState)({ key: "", dir: null });
+  const [currentPage, setCurrentPage] = (0, import_react46.useState)(1);
   const paginationConfig = typeof pagination === "object" ? pagination : {};
   const pageSizeOptions = (_a = paginationConfig.pageSizeOptions) != null ? _a : [5, 10, 15, 25, 50];
-  const [itemsPerPage, setItemsPerPage] = (0, import_react45.useState)((_b = paginationConfig.pageSize) != null ? _b : 10);
-  const selectedSet = (0, import_react45.useMemo)(() => {
+  const [itemsPerPage, setItemsPerPage] = (0, import_react46.useState)((_b = paginationConfig.pageSize) != null ? _b : 10);
+  const selectedSet = (0, import_react46.useMemo)(() => {
     const keys = selectedRowKeys != null ? selectedRowKeys : selectedRow;
     if (!keys)
       return /* @__PURE__ */ new Set();
     const arr = Array.isArray(keys) ? keys : [keys];
     return new Set(arr);
   }, [selectedRowKeys, selectedRow]);
-  const expandedSet = (0, import_react45.useMemo)(() => {
+  const expandedSet = (0, import_react46.useMemo)(() => {
     if (!(expandable == null ? void 0 : expandable.expandedRowKeys))
       return /* @__PURE__ */ new Set();
     return new Set(expandable.expandedRowKeys);
   }, [expandable == null ? void 0 : expandable.expandedRowKeys]);
-  const visibleColumns = (0, import_react45.useMemo)(() => columns.filter((c) => !c.hidden), [columns]);
-  const filteredData = (0, import_react45.useMemo)(() => {
+  const visibleColumns = (0, import_react46.useMemo)(() => columns.filter((c) => !c.hidden), [columns]);
+  const filteredData = (0, import_react46.useMemo)(() => {
     if (!searchValue.trim())
       return data;
     const lower = searchValue.toLowerCase();
@@ -13733,7 +14028,7 @@ function TableInner({
       })
     );
   }, [data, searchValue, searchColumns, visibleColumns]);
-  const sortedData = (0, import_react45.useMemo)(() => {
+  const sortedData = (0, import_react46.useMemo)(() => {
     var _a2;
     if (!sortState.key || !sortState.dir)
       return filteredData;
@@ -13758,10 +14053,10 @@ function TableInner({
   const totalPages = Math.max(1, Math.ceil(totalItems / itemsPerPage));
   const startIndex = (currentPage - 1) * itemsPerPage;
   const paginatedData = pagination ? sortedData.slice(startIndex, startIndex + itemsPerPage) : sortedData;
-  (0, import_react45.useEffect)(() => {
+  (0, import_react46.useEffect)(() => {
     setCurrentPage((p) => p > totalPages ? totalPages : p < 1 ? 1 : p);
   }, [totalPages]);
-  const handleSort = (0, import_react45.useCallback)(
+  const handleSort = (0, import_react46.useCallback)(
     (key) => {
       const col = visibleColumns.find((c) => c.key === key);
       if (!(col == null ? void 0 : col.sortable))
@@ -13773,7 +14068,7 @@ function TableInner({
     },
     [visibleColumns]
   );
-  const handleSelectRow = (0, import_react45.useCallback)(
+  const handleSelectRow = (0, import_react46.useCallback)(
     (key, row) => {
       if (selectionMode === "single") {
         const keys = [key];
@@ -13792,7 +14087,7 @@ function TableInner({
     },
     [selectionMode, selectedSet, data, rowKey, onSelectionChange, onRowSelect]
   );
-  const handleSelectAll = (0, import_react45.useCallback)(
+  const handleSelectAll = (0, import_react46.useCallback)(
     (checked) => {
       if (selectionMode !== "multiple")
         return;
@@ -13803,7 +14098,7 @@ function TableInner({
     [selectionMode, paginatedData, startIndex, rowKey, onSelectionChange]
   );
   const allSelected = selectionMode === "multiple" && paginatedData.length > 0 && paginatedData.every((r, i) => selectedSet.has(getRowKey(r, startIndex + i, rowKey)));
-  const handleExpand = (0, import_react45.useCallback)(
+  const handleExpand = (0, import_react46.useCallback)(
     (key) => {
       if (!(expandable == null ? void 0 : expandable.onExpandedRowsChange))
         return;
@@ -13823,7 +14118,7 @@ function TableInner({
       return column.render(val2, row, rowIndex);
     }
     const val = row[column.key];
-    return /* @__PURE__ */ (0, import_jsx_runtime49.jsx)(TextView_default, { as: "span", children: val != null ? String(val) : "" });
+    return /* @__PURE__ */ (0, import_jsx_runtime50.jsx)(TextView_default, { as: "span", children: val != null ? String(val) : "" });
   };
   const renderPageNumbers = () => {
     const pages = [];
@@ -13855,7 +14150,7 @@ function TableInner({
   const showLoadingOverlay = loading && loadingVariant !== "skeleton";
   const extraColumnsCount = (expandable ? 1 : 0) + (selectionMode !== "none" ? 1 : 0);
   const tableInlineStyle = (scroll == null ? void 0 : scroll.x) ? { minWidth: typeof scroll.x === "number" ? `${scroll.x}px` : scroll.x } : void 0;
-  const tableContent = /* @__PURE__ */ (0, import_jsx_runtime49.jsxs)(
+  const tableContent = /* @__PURE__ */ (0, import_jsx_runtime50.jsxs)(
     "table",
     {
       className: cls23(
@@ -13874,7 +14169,7 @@ function TableInner({
       ),
       style: tableInlineStyle,
       children: [
-        /* @__PURE__ */ (0, import_jsx_runtime49.jsx)(
+        /* @__PURE__ */ (0, import_jsx_runtime50.jsx)(
           TableHeader,
           {
             expandable: Boolean(expandable),
@@ -13887,9 +14182,9 @@ function TableInner({
             className: getHeaderClass()
           }
         ),
-        /* @__PURE__ */ (0, import_jsx_runtime49.jsx)("tbody", { className: "table-tbody", children: shouldUseSkeleton ? Array.from({ length: Math.max(1, loadingRows) }).map((_, idx) => /* @__PURE__ */ (0, import_jsx_runtime49.jsx)("tr", { className: "table-skeleton-row", "aria-hidden": "true", children: Array.from({ length: visibleColumns.length + extraColumnsCount }).map((__, cellIdx) => /* @__PURE__ */ (0, import_jsx_runtime49.jsx)("td", { children: /* @__PURE__ */ (0, import_jsx_runtime49.jsx)("div", { className: "table-skeleton-line" }) }, `table-skeleton-cell-${idx}-${cellIdx}`)) }, `table-skeleton-row-${idx}`)) : paginatedData.map((row, idx) => {
+        /* @__PURE__ */ (0, import_jsx_runtime50.jsx)("tbody", { className: "table-tbody", children: shouldUseSkeleton ? Array.from({ length: Math.max(1, loadingRows) }).map((_, idx) => /* @__PURE__ */ (0, import_jsx_runtime50.jsx)("tr", { className: "table-skeleton-row", "aria-hidden": "true", children: Array.from({ length: visibleColumns.length + extraColumnsCount }).map((__, cellIdx) => /* @__PURE__ */ (0, import_jsx_runtime50.jsx)("td", { children: /* @__PURE__ */ (0, import_jsx_runtime50.jsx)("div", { className: "table-skeleton-line" }) }, `table-skeleton-cell-${idx}-${cellIdx}`)) }, `table-skeleton-row-${idx}`)) : paginatedData.map((row, idx) => {
           const rk = getRowKey(row, startIndex + idx, rowKey);
-          return /* @__PURE__ */ (0, import_jsx_runtime49.jsx)(
+          return /* @__PURE__ */ (0, import_jsx_runtime50.jsx)(
             TableRow,
             {
               row,
@@ -13909,7 +14204,7 @@ function TableInner({
             rk
           );
         }) }),
-        footer && /* @__PURE__ */ (0, import_jsx_runtime49.jsx)("tfoot", { children: /* @__PURE__ */ (0, import_jsx_runtime49.jsx)("tr", { children: footer }) })
+        footer && /* @__PURE__ */ (0, import_jsx_runtime50.jsx)("tfoot", { children: /* @__PURE__ */ (0, import_jsx_runtime50.jsx)("tr", { children: footer }) })
       ]
     }
   );
@@ -13917,7 +14212,7 @@ function TableInner({
   const showPagination = Boolean(pagination) && totalItems > 0;
   const searchMaxWidth = (_c = searchProps == null ? void 0 : searchProps.maxWidth) != null ? _c : 280;
   const searchSize = (_d = searchProps == null ? void 0 : searchProps.size) != null ? _d : "sm";
-  const searchBar = showSearchBar && /* @__PURE__ */ (0, import_jsx_runtime49.jsx)("div", { style: { marginBottom: 0, maxWidth: typeof searchMaxWidth === "number" ? `${searchMaxWidth}px` : searchMaxWidth, flex: toolbarRight ? "0 1 auto" : "1 1 auto" }, children: /* @__PURE__ */ (0, import_jsx_runtime49.jsx)(
+  const searchBar = showSearchBar && /* @__PURE__ */ (0, import_jsx_runtime50.jsx)("div", { style: { marginBottom: 0, maxWidth: typeof searchMaxWidth === "number" ? `${searchMaxWidth}px` : searchMaxWidth, flex: toolbarRight ? "0 1 auto" : "1 1 auto" }, children: /* @__PURE__ */ (0, import_jsx_runtime50.jsx)(
     TextInputSearch_default,
     {
       leftIcon: search_default,
@@ -13936,9 +14231,9 @@ function TableInner({
   ) });
   const leftContent = toolbarLeft != null ? toolbarLeft : showSearchBar ? searchBar : null;
   const hasToolbar = toolbar || leftContent || toolbarRight;
-  const toolbarContent = toolbar != null ? toolbar : hasToolbar ? /* @__PURE__ */ (0, import_jsx_runtime49.jsxs)("div", { className: "table-toolbar", children: [
-    leftContent && /* @__PURE__ */ (0, import_jsx_runtime49.jsx)("div", { className: "table-toolbar-left", children: leftContent }),
-    toolbarRight && /* @__PURE__ */ (0, import_jsx_runtime49.jsx)("div", { className: "table-toolbar-right", children: toolbarRight })
+  const toolbarContent = toolbar != null ? toolbar : hasToolbar ? /* @__PURE__ */ (0, import_jsx_runtime50.jsxs)("div", { className: "table-toolbar", children: [
+    leftContent && /* @__PURE__ */ (0, import_jsx_runtime50.jsx)("div", { className: "table-toolbar-left", children: leftContent }),
+    toolbarRight && /* @__PURE__ */ (0, import_jsx_runtime50.jsx)("div", { className: "table-toolbar-right", children: toolbarRight })
   ] }) : null;
   const wrapperClass = cls23("table-wrapper", theme === "dark" && "table-theme-dark");
   const scrollWrapperStyle = (scroll == null ? void 0 : scroll.y) ? {
@@ -13946,31 +14241,31 @@ function TableInner({
     overflowY: "auto",
     overflowX: "auto"
   } : { overflowX: "auto" };
-  return /* @__PURE__ */ (0, import_jsx_runtime49.jsxs)("div", { className: wrapperClass, style: { position: "relative" }, "aria-busy": loading, children: [
+  return /* @__PURE__ */ (0, import_jsx_runtime50.jsxs)("div", { className: wrapperClass, style: { position: "relative" }, "aria-busy": loading, children: [
     toolbarContent,
-    showLoadingOverlay && /* @__PURE__ */ (0, import_jsx_runtime49.jsx)(
+    showLoadingOverlay && /* @__PURE__ */ (0, import_jsx_runtime50.jsx)(
       "div",
       {
         className: "table-loading-overlay",
         role: "status",
         "aria-live": "polite",
         "aria-busy": "true",
-        children: /* @__PURE__ */ (0, import_jsx_runtime49.jsx)(TextView_default, { children: "Loading..." })
+        children: /* @__PURE__ */ (0, import_jsx_runtime50.jsx)(TextView_default, { children: "Loading..." })
       }
     ),
-    /* @__PURE__ */ (0, import_jsx_runtime49.jsx)(
+    /* @__PURE__ */ (0, import_jsx_runtime50.jsx)(
       "div",
       {
         className: cls23(stickyHeader && "table-scroll-body", "table-scroll-wrapper"),
         style: scrollWrapperStyle,
         role: "region",
         "aria-label": "Data table",
-        children: sortedData.length === 0 && !loading ? emptyComponent != null ? emptyComponent : /* @__PURE__ */ (0, import_jsx_runtime49.jsx)("div", { className: "table-empty", children: /* @__PURE__ */ (0, import_jsx_runtime49.jsx)(TextView_default, { as: "p", children: emptyText }) }) : tableContent
+        children: sortedData.length === 0 && !loading ? emptyComponent != null ? emptyComponent : /* @__PURE__ */ (0, import_jsx_runtime50.jsx)("div", { className: "table-empty", children: /* @__PURE__ */ (0, import_jsx_runtime50.jsx)(TextView_default, { as: "p", children: emptyText }) }) : tableContent
       }
     ),
-    showPagination && totalPages > 1 && /* @__PURE__ */ (0, import_jsx_runtime49.jsxs)("div", { className: "table-pagination", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime49.jsxs)("div", { className: "table-pagination-nav", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime49.jsx)(
+    showPagination && totalPages > 1 && /* @__PURE__ */ (0, import_jsx_runtime50.jsxs)("div", { className: "table-pagination", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime50.jsxs)("div", { className: "table-pagination-nav", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime50.jsx)(
           "button",
           {
             type: "button",
@@ -13982,7 +14277,7 @@ function TableInner({
           }
         ),
         renderPageNumbers().map(
-          (page, i) => page === "..." ? /* @__PURE__ */ (0, import_jsx_runtime49.jsx)("span", { className: "table-pagination-ellipsis", children: "\u2026" }, `ellipsis-${i}`) : /* @__PURE__ */ (0, import_jsx_runtime49.jsx)(
+          (page, i) => page === "..." ? /* @__PURE__ */ (0, import_jsx_runtime50.jsx)("span", { className: "table-pagination-ellipsis", children: "\u2026" }, `ellipsis-${i}`) : /* @__PURE__ */ (0, import_jsx_runtime50.jsx)(
             "button",
             {
               type: "button",
@@ -13996,7 +14291,7 @@ function TableInner({
             page
           )
         ),
-        /* @__PURE__ */ (0, import_jsx_runtime49.jsx)(
+        /* @__PURE__ */ (0, import_jsx_runtime50.jsx)(
           "button",
           {
             type: "button",
@@ -14008,9 +14303,9 @@ function TableInner({
           }
         )
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime49.jsxs)("div", { style: { display: "flex", alignItems: "center", gap: 8 }, children: [
-        /* @__PURE__ */ (0, import_jsx_runtime49.jsx)(TextView_default, { as: "small", style: { color: "var(--color-text-secondary)" }, children: "Show" }),
-        /* @__PURE__ */ (0, import_jsx_runtime49.jsx)("div", { style: { minWidth: 70 }, children: /* @__PURE__ */ (0, import_jsx_runtime49.jsx)(
+      /* @__PURE__ */ (0, import_jsx_runtime50.jsxs)("div", { style: { display: "flex", alignItems: "center", gap: 8 }, children: [
+        /* @__PURE__ */ (0, import_jsx_runtime50.jsx)(TextView_default, { as: "small", style: { color: "var(--color-text-secondary)" }, children: "Show" }),
+        /* @__PURE__ */ (0, import_jsx_runtime50.jsx)("div", { style: { minWidth: 70 }, children: /* @__PURE__ */ (0, import_jsx_runtime50.jsx)(
           Select_default,
           {
             options: pageSizeOptions.map((n) => ({ label: String(n), value: String(n) })),
@@ -14023,7 +14318,7 @@ function TableInner({
             }
           }
         ) }),
-        /* @__PURE__ */ (0, import_jsx_runtime49.jsxs)(TextView_default, { as: "small", style: { color: "var(--color-text-secondary)" }, children: [
+        /* @__PURE__ */ (0, import_jsx_runtime50.jsxs)(TextView_default, { as: "small", style: { color: "var(--color-text-secondary)" }, children: [
           "of ",
           totalItems,
           " ",
@@ -14034,13 +14329,13 @@ function TableInner({
   ] });
 }
 function Table(props) {
-  return /* @__PURE__ */ (0, import_jsx_runtime49.jsx)(TableInner, { ...props });
+  return /* @__PURE__ */ (0, import_jsx_runtime50.jsx)(TableInner, { ...props });
 }
 
 // src/components/molecules/Table/TablePrimitives.tsx
-var import_react46 = require("react");
-var import_jsx_runtime50 = require("react/jsx-runtime");
-var TableRoot = (0, import_react46.forwardRef)(function TableRoot2({
+var import_react47 = require("react");
+var import_jsx_runtime51 = require("react/jsx-runtime");
+var TableRoot = (0, import_react47.forwardRef)(function TableRoot2({
   className,
   containerClassName,
   scroll = true,
@@ -14051,7 +14346,7 @@ var TableRoot = (0, import_react46.forwardRef)(function TableRoot2({
   children,
   ...rest
 }, ref) {
-  const table = /* @__PURE__ */ (0, import_jsx_runtime50.jsx)(
+  const table = /* @__PURE__ */ (0, import_jsx_runtime51.jsx)(
     "table",
     {
       ref,
@@ -14067,7 +14362,7 @@ var TableRoot = (0, import_react46.forwardRef)(function TableRoot2({
   );
   if (!scroll)
     return table;
-  return /* @__PURE__ */ (0, import_jsx_runtime50.jsx)(
+  return /* @__PURE__ */ (0, import_jsx_runtime51.jsx)(
     "div",
     {
       className: cls23("table-ui-wrap", flush && "table-ui-wrap--flush", containerClassName),
@@ -14077,30 +14372,30 @@ var TableRoot = (0, import_react46.forwardRef)(function TableRoot2({
   );
 });
 TableRoot.displayName = "TableRoot";
-var TableCaption = (0, import_react46.forwardRef)(
+var TableCaption = (0, import_react47.forwardRef)(
   function TableCaption2({ className, ...rest }, ref) {
-    return /* @__PURE__ */ (0, import_jsx_runtime50.jsx)("caption", { ref, className: cls23("table-ui-caption", className), ...rest });
+    return /* @__PURE__ */ (0, import_jsx_runtime51.jsx)("caption", { ref, className: cls23("table-ui-caption", className), ...rest });
   }
 );
 TableCaption.displayName = "TableCaption";
-var TableHeader2 = (0, import_react46.forwardRef)(
+var TableHeader2 = (0, import_react47.forwardRef)(
   function TableHeader3({ className, ...rest }, ref) {
-    return /* @__PURE__ */ (0, import_jsx_runtime50.jsx)("thead", { ref, className: cls23("table-ui-thead", className), ...rest });
+    return /* @__PURE__ */ (0, import_jsx_runtime51.jsx)("thead", { ref, className: cls23("table-ui-thead", className), ...rest });
   }
 );
 TableHeader2.displayName = "TableHeader";
-var TableBody = (0, import_react46.forwardRef)(function TableBody2({ className, ...rest }, ref) {
-  return /* @__PURE__ */ (0, import_jsx_runtime50.jsx)("tbody", { ref, className: cls23("table-ui-tbody", className), ...rest });
+var TableBody = (0, import_react47.forwardRef)(function TableBody2({ className, ...rest }, ref) {
+  return /* @__PURE__ */ (0, import_jsx_runtime51.jsx)("tbody", { ref, className: cls23("table-ui-tbody", className), ...rest });
 });
 TableBody.displayName = "TableBody";
-var TableFooter = (0, import_react46.forwardRef)(
+var TableFooter = (0, import_react47.forwardRef)(
   function TableFooter2({ className, ...rest }, ref) {
-    return /* @__PURE__ */ (0, import_jsx_runtime50.jsx)("tfoot", { ref, className: cls23("table-ui-tfoot", className), ...rest });
+    return /* @__PURE__ */ (0, import_jsx_runtime51.jsx)("tfoot", { ref, className: cls23("table-ui-tfoot", className), ...rest });
   }
 );
 TableFooter.displayName = "TableFooter";
-var TableRow2 = (0, import_react46.forwardRef)(function TableRow3({ className, selected, ...rest }, ref) {
-  return /* @__PURE__ */ (0, import_jsx_runtime50.jsx)(
+var TableRow2 = (0, import_react47.forwardRef)(function TableRow3({ className, selected, ...rest }, ref) {
+  return /* @__PURE__ */ (0, import_jsx_runtime51.jsx)(
     "tr",
     {
       ref,
@@ -14112,8 +14407,8 @@ var TableRow2 = (0, import_react46.forwardRef)(function TableRow3({ className, s
   );
 });
 TableRow2.displayName = "TableRow";
-var TableHead = (0, import_react46.forwardRef)(function TableHead2({ className, scope = "col", casing = "upper", wrap = false, ...rest }, ref) {
-  return /* @__PURE__ */ (0, import_jsx_runtime50.jsx)(
+var TableHead = (0, import_react47.forwardRef)(function TableHead2({ className, scope = "col", casing = "upper", wrap = false, ...rest }, ref) {
+  return /* @__PURE__ */ (0, import_jsx_runtime51.jsx)(
     "th",
     {
       ref,
@@ -14129,8 +14424,8 @@ var TableHead = (0, import_react46.forwardRef)(function TableHead2({ className, 
   );
 });
 TableHead.displayName = "TableHead";
-var TableCell2 = (0, import_react46.forwardRef)(function TableCell3({ className, ...rest }, ref) {
-  return /* @__PURE__ */ (0, import_jsx_runtime50.jsx)("td", { ref, className: cls23("table-ui-td", className), ...rest });
+var TableCell2 = (0, import_react47.forwardRef)(function TableCell3({ className, ...rest }, ref) {
+  return /* @__PURE__ */ (0, import_jsx_runtime51.jsx)("td", { ref, className: cls23("table-ui-td", className), ...rest });
 });
 TableCell2.displayName = "TableCell";
 
@@ -14148,7 +14443,7 @@ var Table2 = Object.assign(Table, {
 var Table_default = Table2;
 
 // src/components/molecules/AppSidebar/index.tsx
-var import_react50 = __toESM(require("react"));
+var import_react51 = __toESM(require("react"));
 var import_react_dom7 = require("react-dom");
 
 // src/components/molecules/AppSidebar/AppSidebar.chrome.ts
@@ -14186,29 +14481,29 @@ function mergeSidebarTokensStyle(tokens, base) {
 }
 
 // src/components/molecules/AppSidebar/AppSidebar.utils.tsx
-var import_react47 = __toESM(require("react"));
-var import_jsx_runtime51 = require("react/jsx-runtime");
+var import_react48 = __toESM(require("react"));
+var import_jsx_runtime52 = require("react/jsx-runtime");
 function cls24(...parts) {
   return parts.filter(Boolean).join(" ");
 }
-var lockSvg = /* @__PURE__ */ (0, import_jsx_runtime51.jsxs)("svg", { viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: "2", strokeLinecap: "round", "aria-hidden": true, children: [
-  /* @__PURE__ */ (0, import_jsx_runtime51.jsx)("rect", { x: "5", y: "11", width: "14", height: "10", rx: "2", ry: "2" }),
-  /* @__PURE__ */ (0, import_jsx_runtime51.jsx)("path", { d: "M8 11V7a4 4 0 0 1 8 0v4" })
+var lockSvg = /* @__PURE__ */ (0, import_jsx_runtime52.jsxs)("svg", { viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: "2", strokeLinecap: "round", "aria-hidden": true, children: [
+  /* @__PURE__ */ (0, import_jsx_runtime52.jsx)("rect", { x: "5", y: "11", width: "14", height: "10", rx: "2", ry: "2" }),
+  /* @__PURE__ */ (0, import_jsx_runtime52.jsx)("path", { d: "M8 11V7a4 4 0 0 1 8 0v4" })
 ] });
-var checkSvg = /* @__PURE__ */ (0, import_jsx_runtime51.jsx)("svg", { viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: "2", strokeLinecap: "round", "aria-hidden": true, children: /* @__PURE__ */ (0, import_jsx_runtime51.jsx)("path", { d: "M20 6L9 17l-5-5" }) });
+var checkSvg = /* @__PURE__ */ (0, import_jsx_runtime52.jsx)("svg", { viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: "2", strokeLinecap: "round", "aria-hidden": true, children: /* @__PURE__ */ (0, import_jsx_runtime52.jsx)("path", { d: "M20 6L9 17l-5-5" }) });
 function renderTrailingIcon(trailing, size) {
   if (trailing == null || trailing === "none")
     return null;
   if (trailing === "lock") {
-    return /* @__PURE__ */ (0, import_jsx_runtime51.jsx)(Icon_default, { src: lockSvg, decorative: true, width: size, height: size, color: "currentColor", className: "app-sidebar__trailing-icon" });
+    return /* @__PURE__ */ (0, import_jsx_runtime52.jsx)(Icon_default, { src: lockSvg, decorative: true, width: size, height: size, color: "currentColor", className: "app-sidebar__trailing-icon" });
   }
   if (trailing === "check") {
-    return /* @__PURE__ */ (0, import_jsx_runtime51.jsx)(Icon_default, { src: checkSvg, decorative: true, width: size, height: size, color: "currentColor", className: "app-sidebar__trailing-icon" });
+    return /* @__PURE__ */ (0, import_jsx_runtime52.jsx)(Icon_default, { src: checkSvg, decorative: true, width: size, height: size, color: "currentColor", className: "app-sidebar__trailing-icon" });
   }
-  if (import_react47.default.isValidElement(trailing)) {
-    return /* @__PURE__ */ (0, import_jsx_runtime51.jsx)("span", { className: "app-sidebar__trailing-custom", children: trailing });
+  if (import_react48.default.isValidElement(trailing)) {
+    return /* @__PURE__ */ (0, import_jsx_runtime52.jsx)("span", { className: "app-sidebar__trailing-custom", children: trailing });
   }
-  return /* @__PURE__ */ (0, import_jsx_runtime51.jsx)(Icon_default, { src: trailing, decorative: true, width: size, height: size, className: "app-sidebar__trailing-icon" });
+  return /* @__PURE__ */ (0, import_jsx_runtime52.jsx)(Icon_default, { src: trailing, decorative: true, width: size, height: size, className: "app-sidebar__trailing-icon" });
 }
 
 // src/components/molecules/AppSidebar/AppSidebar.tree.ts
@@ -14265,15 +14560,15 @@ function getInitialExpandedSet(sections) {
 }
 
 // src/components/molecules/AppSidebar/AppSidebarTooltipHost.tsx
-var import_react48 = __toESM(require("react"));
+var import_react49 = __toESM(require("react"));
 var import_react_dom6 = require("react-dom");
-var import_jsx_runtime52 = require("react/jsx-runtime");
+var import_jsx_runtime53 = require("react/jsx-runtime");
 function AppSidebarTooltipHost({ collapsed, label, children }) {
-  const tipId = (0, import_react48.useId)();
-  const [visible, setVisible] = (0, import_react48.useState)(false);
-  const [coords, setCoords] = (0, import_react48.useState)({ top: 0, left: 0 });
-  const hostRef = (0, import_react48.useRef)(null);
-  const position = (0, import_react48.useCallback)(() => {
+  const tipId = (0, import_react49.useId)();
+  const [visible, setVisible] = (0, import_react49.useState)(false);
+  const [coords, setCoords] = (0, import_react49.useState)({ top: 0, left: 0 });
+  const hostRef = (0, import_react49.useRef)(null);
+  const position = (0, import_react49.useCallback)(() => {
     const el = hostRef.current;
     if (!el)
       return;
@@ -14286,7 +14581,7 @@ function AppSidebarTooltipHost({ collapsed, label, children }) {
       return { top, left };
     });
   }, []);
-  (0, import_react48.useLayoutEffect)(() => {
+  (0, import_react49.useLayoutEffect)(() => {
     if (!visible || !collapsed)
       return;
     position();
@@ -14301,11 +14596,11 @@ function AppSidebarTooltipHost({ collapsed, label, children }) {
   if (!collapsed) {
     return children;
   }
-  const child = import_react48.default.cloneElement(children, {
+  const child = import_react49.default.cloneElement(children, {
     "aria-describedby": visible ? tipId : void 0
   });
   const tooltip = visible && typeof document !== "undefined" ? (0, import_react_dom6.createPortal)(
-    /* @__PURE__ */ (0, import_jsx_runtime52.jsx)(
+    /* @__PURE__ */ (0, import_jsx_runtime53.jsx)(
       "span",
       {
         id: tipId,
@@ -14323,7 +14618,7 @@ function AppSidebarTooltipHost({ collapsed, label, children }) {
     ),
     document.body
   ) : null;
-  return /* @__PURE__ */ (0, import_jsx_runtime52.jsxs)(
+  return /* @__PURE__ */ (0, import_jsx_runtime53.jsxs)(
     "span",
     {
       ref: hostRef,
@@ -14362,10 +14657,10 @@ function writeAppSidebarPersist(key, collapsed, expanded) {
 }
 
 // src/components/molecules/AppSidebar/AppSidebar.responsive.ts
-var import_react49 = require("react");
+var import_react50 = require("react");
 function useBelowWidth(collapseBelowWidth, enabled) {
   const q = `(max-width: ${Math.max(0, collapseBelowWidth - 1)}px)`;
-  return (0, import_react49.useSyncExternalStore)(
+  return (0, import_react50.useSyncExternalStore)(
     (onStoreChange) => {
       if (typeof window === "undefined" || !enabled) {
         return () => {
@@ -14385,20 +14680,20 @@ function useBelowWidth(collapseBelowWidth, enabled) {
 }
 
 // src/components/molecules/AppSidebar/index.tsx
-var import_jsx_runtime53 = require("react/jsx-runtime");
+var import_jsx_runtime54 = require("react/jsx-runtime");
 var NAV_ICON = 24;
 var TRAIL_ICON = 24;
 var FOOTER_ACTION_ICON = 18;
-var chevronRailLeft = /* @__PURE__ */ (0, import_jsx_runtime53.jsx)("svg", { viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: "2", strokeLinecap: "round", "aria-hidden": true, children: /* @__PURE__ */ (0, import_jsx_runtime53.jsx)("path", { d: "M15 6l-6 6 6 6" }) });
-var chevronRailRight = /* @__PURE__ */ (0, import_jsx_runtime53.jsx)("svg", { viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: "2", strokeLinecap: "round", "aria-hidden": true, children: /* @__PURE__ */ (0, import_jsx_runtime53.jsx)("path", { d: "M9 6l6 6-6 6" }) });
-var chevronNested = /* @__PURE__ */ (0, import_jsx_runtime53.jsx)("svg", { viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: "2", strokeLinecap: "round", "aria-hidden": true, children: /* @__PURE__ */ (0, import_jsx_runtime53.jsx)("path", { d: "M9 6l6 6-6 6" }) });
+var chevronRailLeft = /* @__PURE__ */ (0, import_jsx_runtime54.jsx)("svg", { viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: "2", strokeLinecap: "round", "aria-hidden": true, children: /* @__PURE__ */ (0, import_jsx_runtime54.jsx)("path", { d: "M15 6l-6 6 6 6" }) });
+var chevronRailRight = /* @__PURE__ */ (0, import_jsx_runtime54.jsx)("svg", { viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: "2", strokeLinecap: "round", "aria-hidden": true, children: /* @__PURE__ */ (0, import_jsx_runtime54.jsx)("path", { d: "M9 6l6 6-6 6" }) });
+var chevronNested = /* @__PURE__ */ (0, import_jsx_runtime54.jsx)("svg", { viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: "2", strokeLinecap: "round", "aria-hidden": true, children: /* @__PURE__ */ (0, import_jsx_runtime54.jsx)("path", { d: "M9 6l6 6-6 6" }) });
 function renderItemIcon(icon) {
   if (icon == null)
     return null;
-  if (import_react50.default.isValidElement(icon)) {
-    return /* @__PURE__ */ (0, import_jsx_runtime53.jsx)("span", { className: "app-sidebar__item-icon", children: icon });
+  if (import_react51.default.isValidElement(icon)) {
+    return /* @__PURE__ */ (0, import_jsx_runtime54.jsx)("span", { className: "app-sidebar__item-icon", children: icon });
   }
-  return /* @__PURE__ */ (0, import_jsx_runtime53.jsx)("span", { className: "app-sidebar__item-icon", children: /* @__PURE__ */ (0, import_jsx_runtime53.jsx)(Icon_default, { src: icon, decorative: true, width: NAV_ICON, height: NAV_ICON, color: "currentColor" }) });
+  return /* @__PURE__ */ (0, import_jsx_runtime54.jsx)("span", { className: "app-sidebar__item-icon", children: /* @__PURE__ */ (0, import_jsx_runtime54.jsx)(Icon_default, { src: icon, decorative: true, width: NAV_ICON, height: NAV_ICON, color: "currentColor" }) });
 }
 function AppSidebar({
   sections: sectionsProp,
@@ -14440,28 +14735,28 @@ function AppSidebar({
   ...rest
 }) {
   var _a, _b, _c;
-  const baseId = (0, import_react50.useId)().replace(/:/g, "");
+  const baseId = (0, import_react51.useId)().replace(/:/g, "");
   const panelId = `app-sidebar-panel-${baseId}`;
-  const navRef = (0, import_react50.useRef)(null);
-  const drawerFocusSentinel = (0, import_react50.useRef)(false);
-  const prevNarrowRef = (0, import_react50.useRef)(null);
-  const railFocusItemIdRef = (0, import_react50.useRef)(null);
-  const skipDrawerAutofocusRef = (0, import_react50.useRef)(false);
-  const [, setRailActivation] = (0, import_react50.useState)(0);
+  const navRef = (0, import_react51.useRef)(null);
+  const drawerFocusSentinel = (0, import_react51.useRef)(false);
+  const prevNarrowRef = (0, import_react51.useRef)(null);
+  const railFocusItemIdRef = (0, import_react51.useRef)(null);
+  const skipDrawerAutofocusRef = (0, import_react51.useRef)(false);
+  const [, setRailActivation] = (0, import_react51.useState)(0);
   const isNarrow = useBelowWidth(collapseBelowWidth, responsive);
   const isMobileDrawerViewport = useBelowWidth(drawerOverlayBelowWidth, responsive);
-  const sections = (0, import_react50.useMemo)(
+  const sections = (0, import_react51.useMemo)(
     () => normalizeSections(sectionsProp, itemsProp),
     [sectionsProp, itemsProp]
   );
-  const visibleFooterActions = (0, import_react50.useMemo)(() => {
+  const visibleFooterActions = (0, import_react51.useMemo)(() => {
     if (!(footerActions == null ? void 0 : footerActions.length))
       return [];
     if (maxFooterActions == null)
       return footerActions;
     return footerActions.slice(0, Math.max(0, maxFooterActions));
   }, [footerActions, maxFooterActions]);
-  const [uncontrolledCollapsed, setUncontrolledCollapsed] = (0, import_react50.useState)(() => {
+  const [uncontrolledCollapsed, setUncontrolledCollapsed] = (0, import_react51.useState)(() => {
     const pr = readAppSidebarPersist(persistenceKey);
     if ((pr == null ? void 0 : pr.collapsed) !== void 0)
       return pr.collapsed;
@@ -14473,7 +14768,7 @@ function AppSidebar({
   );
   const useViewportFixedChrome = Boolean(fixed);
   const sidebarWidthPx = collapsed ? widthCollapsed : widthExpanded;
-  (0, import_react50.useLayoutEffect)(() => {
+  (0, import_react51.useLayoutEffect)(() => {
     if (typeof document === "undefined")
       return;
     const root = document.documentElement;
@@ -14504,7 +14799,7 @@ function AppSidebar({
     sidebarWidthPx,
     widthCollapsed
   ]);
-  (0, import_react50.useLayoutEffect)(() => {
+  (0, import_react51.useLayoutEffect)(() => {
     if (!responsive || collapsedProp !== void 0)
       return;
     if (prevNarrowRef.current === null) {
@@ -14521,21 +14816,21 @@ function AppSidebar({
     }
     prevNarrowRef.current = isNarrow;
   }, [isNarrow, responsive, collapsedProp, persistenceKey]);
-  const [uncontrolledActive, setUncontrolledActive] = (0, import_react50.useState)(defaultActiveItemId);
+  const [uncontrolledActive, setUncontrolledActive] = (0, import_react51.useState)(defaultActiveItemId);
   const activeItemId = activeItemIdProp !== void 0 ? activeItemIdProp : uncontrolledActive;
-  const [internalExpanded, setInternalExpanded] = (0, import_react50.useState)(() => {
+  const [internalExpanded, setInternalExpanded] = (0, import_react51.useState)(() => {
     var _a2, _b2;
     const s = new Set(getInitialExpandedSet(sections));
     defaultExpandedIds == null ? void 0 : defaultExpandedIds.forEach((id) => s.add(id));
     (_b2 = (_a2 = readAppSidebarPersist(persistenceKey)) == null ? void 0 : _a2.expanded) == null ? void 0 : _b2.forEach((id) => s.add(id));
     return s;
   });
-  const expandedSet = (0, import_react50.useMemo)(() => {
+  const expandedSet = (0, import_react51.useMemo)(() => {
     if (expandedIdsProp != null)
       return new Set(expandedIdsProp);
     return internalExpanded;
   }, [expandedIdsProp, internalExpanded]);
-  (0, import_react50.useEffect)(() => {
+  (0, import_react51.useEffect)(() => {
     if (!activeItemId)
       return;
     const parents = findParentIdsForActiveItem(sections, activeItemId);
@@ -14566,7 +14861,7 @@ function AppSidebar({
       return changed ? n : prev;
     });
   }, [activeItemId, sections, expandedIdsProp, onExpandedChange]);
-  (0, import_react50.useEffect)(() => {
+  (0, import_react51.useEffect)(() => {
     if (!persistenceKey)
       return;
     if (typeof window === "undefined")
@@ -14581,7 +14876,7 @@ function AppSidebar({
     expandedIdsProp,
     internalExpanded
   ]);
-  const setCollapsed = (0, import_react50.useCallback)(
+  const setCollapsed = (0, import_react51.useCallback)(
     (next) => {
       if (collapsedProp === void 0)
         setUncontrolledCollapsed(next);
@@ -14589,7 +14884,7 @@ function AppSidebar({
     },
     [collapsedProp, onCollapsedChange]
   );
-  (0, import_react50.useEffect)(() => {
+  (0, import_react51.useEffect)(() => {
     if (!showDrawerOverlay || !lockBodyScrollWhenDrawer || typeof document === "undefined")
       return;
     const prev = document.body.style.overflow;
@@ -14598,7 +14893,7 @@ function AppSidebar({
       document.body.style.overflow = prev;
     };
   }, [showDrawerOverlay, lockBodyScrollWhenDrawer]);
-  (0, import_react50.useEffect)(() => {
+  (0, import_react51.useEffect)(() => {
     if (!showDrawerOverlay || typeof document === "undefined")
       return;
     const onKey = (e) => {
@@ -14610,7 +14905,7 @@ function AppSidebar({
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
   }, [showDrawerOverlay, setCollapsed]);
-  (0, import_react50.useLayoutEffect)(() => {
+  (0, import_react51.useLayoutEffect)(() => {
     if (!showDrawerOverlay) {
       drawerFocusSentinel.current = false;
       return;
@@ -14634,7 +14929,7 @@ function AppSidebar({
     });
     return () => cancelAnimationFrame(id);
   }, [showDrawerOverlay]);
-  const toggleExpand = (0, import_react50.useCallback)(
+  const toggleExpand = (0, import_react51.useCallback)(
     (id) => {
       if (expandedIdsProp != null) {
         const n2 = new Set(expandedIdsProp);
@@ -14655,7 +14950,7 @@ function AppSidebar({
     },
     [expandedIdsProp, onExpandedChange, internalExpanded]
   );
-  const ensureExpanded = (0, import_react50.useCallback)(
+  const ensureExpanded = (0, import_react51.useCallback)(
     (id) => {
       if (expandedIdsProp != null) {
         if (expandedIdsProp.includes(id))
@@ -14672,7 +14967,7 @@ function AppSidebar({
     },
     [expandedIdsProp, onExpandedChange, internalExpanded]
   );
-  const activateParent = (0, import_react50.useCallback)(
+  const activateParent = (0, import_react51.useCallback)(
     (item) => {
       if (item.disabled)
         return;
@@ -14687,7 +14982,7 @@ function AppSidebar({
     },
     [collapsed, toggleExpand, ensureExpanded, setCollapsed]
   );
-  (0, import_react50.useLayoutEffect)(() => {
+  (0, import_react51.useLayoutEffect)(() => {
     var _a2, _b2;
     const id = railFocusItemIdRef.current;
     if (id == null)
@@ -14705,7 +15000,7 @@ function AppSidebar({
     if (showDrawerOverlay)
       skipDrawerAutofocusRef.current = true;
   });
-  const handleSelect = (0, import_react50.useCallback)(
+  const handleSelect = (0, import_react51.useCallback)(
     (item) => {
       var _a2;
       if (item.disabled)
@@ -14729,10 +15024,10 @@ function AppSidebar({
       opts.nested && "app-sidebar__link--nested",
       isActive && "app-sidebar__link--active"
     );
-    const inner = /* @__PURE__ */ (0, import_jsx_runtime53.jsxs)(import_jsx_runtime53.Fragment, { children: [
+    const inner = /* @__PURE__ */ (0, import_jsx_runtime54.jsxs)(import_jsx_runtime54.Fragment, { children: [
       renderItemIcon(item.icon),
-      /* @__PURE__ */ (0, import_jsx_runtime53.jsx)("span", { className: "app-sidebar__item-label", children: item.label }),
-      trailing ? /* @__PURE__ */ (0, import_jsx_runtime53.jsx)(
+      /* @__PURE__ */ (0, import_jsx_runtime54.jsx)("span", { className: "app-sidebar__item-label", children: item.label }),
+      trailing ? /* @__PURE__ */ (0, import_jsx_runtime54.jsx)(
         "span",
         {
           className: "app-sidebar__trailing-wrap",
@@ -14743,7 +15038,7 @@ function AppSidebar({
     ] });
     const control = (
       // Unsafe schemes (javascript:, data: …) fall back to a <button> (B1).
-      item.href && isSafeHref(item.href) && !item.disabled ? /* @__PURE__ */ (0, import_jsx_runtime53.jsx)(
+      item.href && isSafeHref(item.href) && !item.disabled ? /* @__PURE__ */ (0, import_jsx_runtime54.jsx)(
         "a",
         {
           href: item.href,
@@ -14758,7 +15053,7 @@ function AppSidebar({
           },
           children: inner
         }
-      ) : /* @__PURE__ */ (0, import_jsx_runtime53.jsx)(
+      ) : /* @__PURE__ */ (0, import_jsx_runtime54.jsx)(
         "button",
         {
           type: "button",
@@ -14770,7 +15065,7 @@ function AppSidebar({
         }
       )
     );
-    return /* @__PURE__ */ (0, import_jsx_runtime53.jsx)(AppSidebarTooltipHost, { collapsed, label: item.label, children: control });
+    return /* @__PURE__ */ (0, import_jsx_runtime54.jsx)(AppSidebarTooltipHost, { collapsed, label: item.label, children: control });
   };
   const renderBranch = (item, level) => {
     const hasChildren = !!(item.children && item.children.length > 0);
@@ -14782,10 +15077,10 @@ function AppSidebar({
       return renderLeaf(item, level, { nested: level > 0 });
     }
     const trailing = renderTrailingIcon(item.trailing, TRAIL_ICON);
-    const parentInner = /* @__PURE__ */ (0, import_jsx_runtime53.jsxs)(import_jsx_runtime53.Fragment, { children: [
+    const parentInner = /* @__PURE__ */ (0, import_jsx_runtime54.jsxs)(import_jsx_runtime54.Fragment, { children: [
       renderItemIcon(item.icon),
-      /* @__PURE__ */ (0, import_jsx_runtime53.jsx)("span", { className: "app-sidebar__item-label", children: item.label }),
-      /* @__PURE__ */ (0, import_jsx_runtime53.jsx)(
+      /* @__PURE__ */ (0, import_jsx_runtime54.jsx)("span", { className: "app-sidebar__item-label", children: item.label }),
+      /* @__PURE__ */ (0, import_jsx_runtime54.jsx)(
         "span",
         {
           className: cls24("app-sidebar__chevron", isOpen && "app-sidebar__chevron--open"),
@@ -14793,7 +15088,7 @@ function AppSidebar({
           children: chevronNested
         }
       ),
-      trailing ? /* @__PURE__ */ (0, import_jsx_runtime53.jsx)(
+      trailing ? /* @__PURE__ */ (0, import_jsx_runtime54.jsx)(
         "span",
         {
           className: "app-sidebar__trailing-wrap",
@@ -14802,7 +15097,7 @@ function AppSidebar({
         }
       ) : null
     ] });
-    const parentBtn = /* @__PURE__ */ (0, import_jsx_runtime53.jsx)(
+    const parentBtn = /* @__PURE__ */ (0, import_jsx_runtime54.jsx)(
       "button",
       {
         type: "button",
@@ -14819,21 +15114,21 @@ function AppSidebar({
         children: parentInner
       }
     );
-    return /* @__PURE__ */ (0, import_jsx_runtime53.jsxs)(import_jsx_runtime53.Fragment, { children: [
-      /* @__PURE__ */ (0, import_jsx_runtime53.jsx)(AppSidebarTooltipHost, { collapsed, label: item.label, children: parentBtn }),
-      submenuShown ? /* @__PURE__ */ (0, import_jsx_runtime53.jsxs)("ul", { id: submenuId, className: "app-sidebar__list app-sidebar__list--nested", role: "list", children: [
+    return /* @__PURE__ */ (0, import_jsx_runtime54.jsxs)(import_jsx_runtime54.Fragment, { children: [
+      /* @__PURE__ */ (0, import_jsx_runtime54.jsx)(AppSidebarTooltipHost, { collapsed, label: item.label, children: parentBtn }),
+      submenuShown ? /* @__PURE__ */ (0, import_jsx_runtime54.jsxs)("ul", { id: submenuId, className: "app-sidebar__list app-sidebar__list--nested", role: "list", children: [
         item.children.map((child) => {
           var _a2;
-          return /* @__PURE__ */ (0, import_jsx_runtime53.jsx)("li", { className: "app-sidebar__item", children: !((_a2 = child.children) == null ? void 0 : _a2.length) ? renderLeaf(child, level + 1, { nested: true }) : renderBranch(child, level + 1) }, child.id);
+          return /* @__PURE__ */ (0, import_jsx_runtime54.jsx)("li", { className: "app-sidebar__item", children: !((_a2 = child.children) == null ? void 0 : _a2.length) ? renderLeaf(child, level + 1, { nested: true }) : renderBranch(child, level + 1) }, child.id);
         }),
-        item.createAction ? /* @__PURE__ */ (0, import_jsx_runtime53.jsx)("li", { className: "app-sidebar__item", children: /* @__PURE__ */ (0, import_jsx_runtime53.jsxs)(
+        item.createAction ? /* @__PURE__ */ (0, import_jsx_runtime54.jsx)("li", { className: "app-sidebar__item", children: /* @__PURE__ */ (0, import_jsx_runtime54.jsxs)(
           "button",
           {
             type: "button",
             className: "app-sidebar__create",
             onClick: item.createAction.onClick,
             children: [
-              item.createAction.icon ? /* @__PURE__ */ (0, import_jsx_runtime53.jsx)("span", { className: "app-sidebar__item-icon", children: import_react50.default.isValidElement(item.createAction.icon) ? item.createAction.icon : /* @__PURE__ */ (0, import_jsx_runtime53.jsx)(
+              item.createAction.icon ? /* @__PURE__ */ (0, import_jsx_runtime54.jsx)("span", { className: "app-sidebar__item-icon", children: import_react51.default.isValidElement(item.createAction.icon) ? item.createAction.icon : /* @__PURE__ */ (0, import_jsx_runtime54.jsx)(
                 Icon_default,
                 {
                   src: item.createAction.icon,
@@ -14842,35 +15137,35 @@ function AppSidebar({
                   height: 20,
                   color: "currentColor"
                 }
-              ) }) : /* @__PURE__ */ (0, import_jsx_runtime53.jsx)("span", { "aria-hidden": true, className: "app-sidebar__item-label", style: { flex: "none", width: 24 }, children: "+" }),
-              /* @__PURE__ */ (0, import_jsx_runtime53.jsx)("span", { children: item.createAction.label })
+              ) }) : /* @__PURE__ */ (0, import_jsx_runtime54.jsx)("span", { "aria-hidden": true, className: "app-sidebar__item-label", style: { flex: "none", width: 24 }, children: "+" }),
+              /* @__PURE__ */ (0, import_jsx_runtime54.jsx)("span", { children: item.createAction.label })
             ]
           }
         ) }) : null
       ] }) : null
     ] });
   };
-  const renderSection = (section, idx) => /* @__PURE__ */ (0, import_jsx_runtime53.jsxs)("div", { className: "app-sidebar__section", "data-tier": section.tier, "data-grouping": section.grouping, children: [
-    idx > 0 && section.grouping === "divider" ? /* @__PURE__ */ (0, import_jsx_runtime53.jsx)("div", { role: "separator", className: "app-sidebar__section-divider" }) : null,
-    section.grouping === "label" && section.label ? /* @__PURE__ */ (0, import_jsx_runtime53.jsx)("div", { className: "app-sidebar__section-label", children: section.label }) : null,
-    /* @__PURE__ */ (0, import_jsx_runtime53.jsx)("ul", { className: "app-sidebar__list", role: "list", children: section.items.map((item) => {
+  const renderSection = (section, idx) => /* @__PURE__ */ (0, import_jsx_runtime54.jsxs)("div", { className: "app-sidebar__section", "data-tier": section.tier, "data-grouping": section.grouping, children: [
+    idx > 0 && section.grouping === "divider" ? /* @__PURE__ */ (0, import_jsx_runtime54.jsx)("div", { role: "separator", className: "app-sidebar__section-divider" }) : null,
+    section.grouping === "label" && section.label ? /* @__PURE__ */ (0, import_jsx_runtime54.jsx)("div", { className: "app-sidebar__section-label", children: section.label }) : null,
+    /* @__PURE__ */ (0, import_jsx_runtime54.jsx)("ul", { className: "app-sidebar__list", role: "list", children: section.items.map((item) => {
       var _a2;
-      return /* @__PURE__ */ (0, import_jsx_runtime53.jsx)("li", { className: "app-sidebar__item", children: !((_a2 = item.children) == null ? void 0 : _a2.length) ? renderLeaf(item, 0, {}) : renderBranch(item, 0) }, item.id);
+      return /* @__PURE__ */ (0, import_jsx_runtime54.jsx)("li", { className: "app-sidebar__item", children: !((_a2 = item.children) == null ? void 0 : _a2.length) ? renderLeaf(item, 0, {}) : renderBranch(item, 0) }, item.id);
     }) })
   ] }, section.id);
   const roleLine = (_a = user == null ? void 0 : user.role) != null ? _a : user == null ? void 0 : user.description;
   const profileTip = user && collapsed ? [user.name, roleLine].filter(Boolean).join(" \xB7 ") : "";
   let profileWrapped = null;
   if (user) {
-    const body = /* @__PURE__ */ (0, import_jsx_runtime53.jsxs)(import_jsx_runtime53.Fragment, { children: [
-      /* @__PURE__ */ (0, import_jsx_runtime53.jsx)("div", { className: "app-sidebar__profile-avatar", children: user.avatar ? user.avatar : /* @__PURE__ */ (0, import_jsx_runtime53.jsx)(Avatar_default, { size: 34, shape: "circle", name: user.name, ...user.avatarProps }) }),
-      /* @__PURE__ */ (0, import_jsx_runtime53.jsxs)("div", { className: "app-sidebar__profile-text", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime53.jsx)("p", { className: "app-sidebar__profile-name", children: user.name }),
-        roleLine ? /* @__PURE__ */ (0, import_jsx_runtime53.jsx)("p", { className: "app-sidebar__profile-role", children: roleLine }) : null
+    const body = /* @__PURE__ */ (0, import_jsx_runtime54.jsxs)(import_jsx_runtime54.Fragment, { children: [
+      /* @__PURE__ */ (0, import_jsx_runtime54.jsx)("div", { className: "app-sidebar__profile-avatar", children: user.avatar ? user.avatar : /* @__PURE__ */ (0, import_jsx_runtime54.jsx)(Avatar_default, { size: 34, shape: "circle", name: user.name, ...user.avatarProps }) }),
+      /* @__PURE__ */ (0, import_jsx_runtime54.jsxs)("div", { className: "app-sidebar__profile-text", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime54.jsx)("p", { className: "app-sidebar__profile-name", children: user.name }),
+        roleLine ? /* @__PURE__ */ (0, import_jsx_runtime54.jsx)("p", { className: "app-sidebar__profile-role", children: roleLine }) : null
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime53.jsx)("span", { className: "app-sidebar__profile-arrow", "aria-hidden": true, children: chevronNested })
+      /* @__PURE__ */ (0, import_jsx_runtime54.jsx)("span", { className: "app-sidebar__profile-arrow", "aria-hidden": true, children: chevronNested })
     ] });
-    const control = user.onClick ? /* @__PURE__ */ (0, import_jsx_runtime53.jsx)(
+    const control = user.onClick ? /* @__PURE__ */ (0, import_jsx_runtime54.jsx)(
       "button",
       {
         type: "button",
@@ -14879,7 +15174,7 @@ function AppSidebar({
         "aria-label": (_b = user.profileRowLabel) != null ? _b : `${user.name}, open account menu`,
         children: body
       }
-    ) : /* @__PURE__ */ (0, import_jsx_runtime53.jsx)(
+    ) : /* @__PURE__ */ (0, import_jsx_runtime54.jsx)(
       "div",
       {
         className: "app-sidebar__profile app-sidebar__profile--static",
@@ -14888,7 +15183,7 @@ function AppSidebar({
         children: body
       }
     );
-    profileWrapped = collapsed && profileTip ? /* @__PURE__ */ (0, import_jsx_runtime53.jsx)(AppSidebarTooltipHost, { collapsed: true, label: profileTip, children: control }) : control;
+    profileWrapped = collapsed && profileTip ? /* @__PURE__ */ (0, import_jsx_runtime54.jsx)(AppSidebarTooltipHost, { collapsed: true, label: profileTip, children: control }) : control;
   }
   const rootStyle = mergeSidebarTokensStyle(tokens, {
     width,
@@ -14897,7 +15192,7 @@ function AppSidebar({
     ...style
   });
   const backdrop = showDrawerOverlay && typeof document !== "undefined" ? (0, import_react_dom7.createPortal)(
-    /* @__PURE__ */ (0, import_jsx_runtime53.jsx)(
+    /* @__PURE__ */ (0, import_jsx_runtime54.jsx)(
       "button",
       {
         type: "button",
@@ -14908,9 +15203,9 @@ function AppSidebar({
     ),
     document.body
   ) : null;
-  return /* @__PURE__ */ (0, import_jsx_runtime53.jsxs)(import_jsx_runtime53.Fragment, { children: [
+  return /* @__PURE__ */ (0, import_jsx_runtime54.jsxs)(import_jsx_runtime54.Fragment, { children: [
     backdrop,
-    /* @__PURE__ */ (0, import_jsx_runtime53.jsxs)(
+    /* @__PURE__ */ (0, import_jsx_runtime54.jsxs)(
       "aside",
       {
         ...rest,
@@ -14927,8 +15222,8 @@ function AppSidebar({
         ),
         style: rootStyle,
         children: [
-          header ? /* @__PURE__ */ (0, import_jsx_runtime53.jsxs)("div", { className: cls24("app-sidebar__header", classNames == null ? void 0 : classNames.header), children: [
-            showCollapseToggle ? /* @__PURE__ */ (0, import_jsx_runtime53.jsx)(
+          header ? /* @__PURE__ */ (0, import_jsx_runtime54.jsxs)("div", { className: cls24("app-sidebar__header", classNames == null ? void 0 : classNames.header), children: [
+            showCollapseToggle ? /* @__PURE__ */ (0, import_jsx_runtime54.jsx)(
               "button",
               {
                 type: "button",
@@ -14937,20 +15232,20 @@ function AppSidebar({
                 "aria-expanded": !collapsed,
                 "aria-controls": isNarrow ? panelId : void 0,
                 onClick: () => setCollapsed(!collapsed),
-                children: /* @__PURE__ */ (0, import_jsx_runtime53.jsx)(Icon_default, { src: collapsed ? chevronRailRight : chevronRailLeft, decorative: true, width: 22, height: 22 })
+                children: /* @__PURE__ */ (0, import_jsx_runtime54.jsx)(Icon_default, { src: collapsed ? chevronRailRight : chevronRailLeft, decorative: true, width: 22, height: 22 })
               }
             ) : null,
-            /* @__PURE__ */ (0, import_jsx_runtime53.jsxs)("div", { className: "app-sidebar__header-body", children: [
-              /* @__PURE__ */ (0, import_jsx_runtime53.jsxs)("div", { className: "app-sidebar__header-main", children: [
-                header.icon ? /* @__PURE__ */ (0, import_jsx_runtime53.jsx)("div", { className: "app-sidebar__header-icon", children: header.icon }) : null,
-                /* @__PURE__ */ (0, import_jsx_runtime53.jsxs)("div", { className: "app-sidebar__header-text", children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime53.jsx)("p", { className: "app-sidebar__title", children: header.title }),
-                  header.subtitle ? /* @__PURE__ */ (0, import_jsx_runtime53.jsx)("p", { className: "app-sidebar__subtitle", children: header.subtitle }) : null
+            /* @__PURE__ */ (0, import_jsx_runtime54.jsxs)("div", { className: "app-sidebar__header-body", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime54.jsxs)("div", { className: "app-sidebar__header-main", children: [
+                header.icon ? /* @__PURE__ */ (0, import_jsx_runtime54.jsx)("div", { className: "app-sidebar__header-icon", children: header.icon }) : null,
+                /* @__PURE__ */ (0, import_jsx_runtime54.jsxs)("div", { className: "app-sidebar__header-text", children: [
+                  /* @__PURE__ */ (0, import_jsx_runtime54.jsx)("p", { className: "app-sidebar__title", children: header.title }),
+                  header.subtitle ? /* @__PURE__ */ (0, import_jsx_runtime54.jsx)("p", { className: "app-sidebar__subtitle", children: header.subtitle }) : null
                 ] })
               ] }),
-              header.trailing ? /* @__PURE__ */ (0, import_jsx_runtime53.jsx)("div", { className: cls24("app-sidebar__header-trailing", classNames == null ? void 0 : classNames.headerTrailing), children: header.trailing }) : null
+              header.trailing ? /* @__PURE__ */ (0, import_jsx_runtime54.jsx)("div", { className: cls24("app-sidebar__header-trailing", classNames == null ? void 0 : classNames.headerTrailing), children: header.trailing }) : null
             ] })
-          ] }) : showCollapseToggle ? /* @__PURE__ */ (0, import_jsx_runtime53.jsx)("div", { className: cls24("app-sidebar__header", classNames == null ? void 0 : classNames.header), children: /* @__PURE__ */ (0, import_jsx_runtime53.jsx)(
+          ] }) : showCollapseToggle ? /* @__PURE__ */ (0, import_jsx_runtime54.jsx)("div", { className: cls24("app-sidebar__header", classNames == null ? void 0 : classNames.header), children: /* @__PURE__ */ (0, import_jsx_runtime54.jsx)(
             "button",
             {
               type: "button",
@@ -14959,10 +15254,10 @@ function AppSidebar({
               "aria-expanded": !collapsed,
               "aria-controls": isNarrow ? panelId : void 0,
               onClick: () => setCollapsed(!collapsed),
-              children: /* @__PURE__ */ (0, import_jsx_runtime53.jsx)(Icon_default, { src: collapsed ? chevronRailRight : chevronRailLeft, decorative: true, width: 22, height: 22 })
+              children: /* @__PURE__ */ (0, import_jsx_runtime54.jsx)(Icon_default, { src: collapsed ? chevronRailRight : chevronRailLeft, decorative: true, width: 22, height: 22 })
             }
           ) }) : null,
-          /* @__PURE__ */ (0, import_jsx_runtime53.jsx)(
+          /* @__PURE__ */ (0, import_jsx_runtime54.jsx)(
             "nav",
             {
               ref: navRef,
@@ -14971,7 +15266,7 @@ function AppSidebar({
               children: sections.map((s, i) => renderSection(s, i))
             }
           ),
-          footerSlot ? /* @__PURE__ */ (0, import_jsx_runtime53.jsx)("div", { className: cls24("app-sidebar__footer", classNames == null ? void 0 : classNames.footer), children: footerSlot }) : user || visibleFooterActions.length > 0 ? /* @__PURE__ */ (0, import_jsx_runtime53.jsx)("div", { className: cls24("app-sidebar__footer", classNames == null ? void 0 : classNames.footer), children: /* @__PURE__ */ (0, import_jsx_runtime53.jsxs)(
+          footerSlot ? /* @__PURE__ */ (0, import_jsx_runtime54.jsx)("div", { className: cls24("app-sidebar__footer", classNames == null ? void 0 : classNames.footer), children: footerSlot }) : user || visibleFooterActions.length > 0 ? /* @__PURE__ */ (0, import_jsx_runtime54.jsx)("div", { className: cls24("app-sidebar__footer", classNames == null ? void 0 : classNames.footer), children: /* @__PURE__ */ (0, import_jsx_runtime54.jsxs)(
             "div",
             {
               className: cls24(
@@ -14980,15 +15275,15 @@ function AppSidebar({
                 classNames == null ? void 0 : classNames.footerRow
               ),
               children: [
-                profileWrapped ? /* @__PURE__ */ (0, import_jsx_runtime53.jsx)("div", { className: cls24("app-sidebar__footer-profile", classNames == null ? void 0 : classNames.footerProfile), children: profileWrapped }) : null,
-                visibleFooterActions.length > 0 ? /* @__PURE__ */ (0, import_jsx_runtime53.jsx)(
+                profileWrapped ? /* @__PURE__ */ (0, import_jsx_runtime54.jsx)("div", { className: cls24("app-sidebar__footer-profile", classNames == null ? void 0 : classNames.footerProfile), children: profileWrapped }) : null,
+                visibleFooterActions.length > 0 ? /* @__PURE__ */ (0, import_jsx_runtime54.jsx)(
                   "div",
                   {
                     className: cls24("app-sidebar__footer-utilities", classNames == null ? void 0 : classNames.footerUtilities),
                     role: "group",
                     "aria-label": "Utility actions",
                     children: visibleFooterActions.map((action) => {
-                      const iconNode = import_react50.default.isValidElement(action.icon) ? action.icon : /* @__PURE__ */ (0, import_jsx_runtime53.jsx)(
+                      const iconNode = import_react51.default.isValidElement(action.icon) ? action.icon : /* @__PURE__ */ (0, import_jsx_runtime54.jsx)(
                         Icon_default,
                         {
                           src: action.icon,
@@ -14998,7 +15293,7 @@ function AppSidebar({
                           color: "currentColor"
                         }
                       );
-                      const node = action.href && isSafeHref(action.href) ? /* @__PURE__ */ (0, import_jsx_runtime53.jsx)(
+                      const node = action.href && isSafeHref(action.href) ? /* @__PURE__ */ (0, import_jsx_runtime54.jsx)(
                         "a",
                         {
                           href: action.href,
@@ -15007,7 +15302,7 @@ function AppSidebar({
                           onClick: action.onClick,
                           children: iconNode
                         }
-                      ) : /* @__PURE__ */ (0, import_jsx_runtime53.jsx)(
+                      ) : /* @__PURE__ */ (0, import_jsx_runtime54.jsx)(
                         "button",
                         {
                           type: "button",
@@ -15017,7 +15312,7 @@ function AppSidebar({
                           children: iconNode
                         }
                       );
-                      return /* @__PURE__ */ (0, import_jsx_runtime53.jsx)(AppSidebarTooltipHost, { collapsed, label: action.label, children: node }, action.id);
+                      return /* @__PURE__ */ (0, import_jsx_runtime54.jsx)(AppSidebarTooltipHost, { collapsed, label: action.label, children: node }, action.id);
                     })
                   }
                 ) : null
@@ -15031,10 +15326,10 @@ function AppSidebar({
 }
 
 // src/components/molecules/DashboardShell/index.tsx
-var import_react53 = __toESM(require("react"));
+var import_react54 = __toESM(require("react"));
 
 // src/components/molecules/AppTopbar/index.tsx
-var import_react52 = require("react");
+var import_react53 = require("react");
 
 // src/components/molecules/AppTopbar/AppTopbar.chrome.ts
 var TOKENS_CSS_VARS2 = {
@@ -15064,14 +15359,14 @@ function mergeTopbarTokensStyle(tokens, base) {
 }
 
 // src/components/molecules/AppTopbar/AppTopbarMenu.tsx
-var import_react51 = __toESM(require("react"));
+var import_react52 = __toESM(require("react"));
 var import_react_dom8 = require("react-dom");
-var import_jsx_runtime54 = require("react/jsx-runtime");
+var import_jsx_runtime55 = require("react/jsx-runtime");
 function cls25(...parts) {
   return parts.filter(Boolean).join(" ");
 }
 function AppTopbarMenu({ id, open, onClose, triggerRef, items, theme }) {
-  const menuRef = (0, import_react51.useRef)(null);
+  const menuRef = (0, import_react52.useRef)(null);
   const positionMenu = () => {
     const el = triggerRef.current;
     const menu = menuRef.current;
@@ -15093,12 +15388,12 @@ function AppTopbarMenu({ id, open, onClose, triggerRef, items, theme }) {
     menu.style.zIndex = "70";
     menu.style.maxHeight = `${Math.max(120, maxH)}px`;
   };
-  (0, import_react51.useLayoutEffect)(() => {
+  (0, import_react52.useLayoutEffect)(() => {
     if (!open)
       return;
     positionMenu();
   }, [open]);
-  (0, import_react51.useEffect)(() => {
+  (0, import_react52.useEffect)(() => {
     if (!open)
       return;
     const onScrollResize = () => positionMenu();
@@ -15109,7 +15404,7 @@ function AppTopbarMenu({ id, open, onClose, triggerRef, items, theme }) {
       window.removeEventListener("resize", onScrollResize);
     };
   }, [open]);
-  (0, import_react51.useEffect)(() => {
+  (0, import_react52.useEffect)(() => {
     if (!open)
       return;
     const onDoc = (e) => {
@@ -15132,7 +15427,7 @@ function AppTopbarMenu({ id, open, onClose, triggerRef, items, theme }) {
       document.removeEventListener("keydown", onKey);
     };
   }, [open, onClose, triggerRef]);
-  (0, import_react51.useEffect)(() => {
+  (0, import_react52.useEffect)(() => {
     if (!open || !menuRef.current)
       return;
     const first = menuRef.current.querySelector(
@@ -15143,7 +15438,7 @@ function AppTopbarMenu({ id, open, onClose, triggerRef, items, theme }) {
   if (!open || typeof document === "undefined")
     return null;
   return (0, import_react_dom8.createPortal)(
-    /* @__PURE__ */ (0, import_jsx_runtime54.jsx)(
+    /* @__PURE__ */ (0, import_jsx_runtime55.jsx)(
       "div",
       {
         ref: menuRef,
@@ -15152,9 +15447,9 @@ function AppTopbarMenu({ id, open, onClose, triggerRef, items, theme }) {
         "aria-orientation": "vertical",
         className: cls25("app-topbar-menu", theme === "dark" && "app-topbar-menu--dark"),
         children: items.map((item) => {
-          const content = /* @__PURE__ */ (0, import_jsx_runtime54.jsxs)(import_jsx_runtime54.Fragment, { children: [
-            item.icon ? /* @__PURE__ */ (0, import_jsx_runtime54.jsx)("span", { className: "app-topbar-menu__icon", "aria-hidden": true, children: /* @__PURE__ */ (0, import_jsx_runtime54.jsx)(Icon_default, { src: item.icon, width: 18, height: 18, color: "currentColor", decorative: true }) }) : null,
-            /* @__PURE__ */ (0, import_jsx_runtime54.jsx)("span", { className: "app-topbar-menu__label", children: item.label })
+          const content = /* @__PURE__ */ (0, import_jsx_runtime55.jsxs)(import_jsx_runtime55.Fragment, { children: [
+            item.icon ? /* @__PURE__ */ (0, import_jsx_runtime55.jsx)("span", { className: "app-topbar-menu__icon", "aria-hidden": true, children: /* @__PURE__ */ (0, import_jsx_runtime55.jsx)(Icon_default, { src: item.icon, width: 18, height: 18, color: "currentColor", decorative: true }) }) : null,
+            /* @__PURE__ */ (0, import_jsx_runtime55.jsx)("span", { className: "app-topbar-menu__label", children: item.label })
           ] });
           const className = cls25(
             "app-topbar-menu__item",
@@ -15166,7 +15461,7 @@ function AppTopbarMenu({ id, open, onClose, triggerRef, items, theme }) {
             className,
             tabIndex: item.disabled ? -1 : void 0
           };
-          const node = item.href && !item.disabled ? /* @__PURE__ */ (0, import_jsx_runtime54.jsx)(
+          const node = item.href && !item.disabled ? /* @__PURE__ */ (0, import_jsx_runtime55.jsx)(
             "a",
             {
               ...common,
@@ -15176,7 +15471,7 @@ function AppTopbarMenu({ id, open, onClose, triggerRef, items, theme }) {
               },
               children: content
             }
-          ) : /* @__PURE__ */ (0, import_jsx_runtime54.jsx)(
+          ) : /* @__PURE__ */ (0, import_jsx_runtime55.jsx)(
             "button",
             {
               ...common,
@@ -15192,7 +15487,7 @@ function AppTopbarMenu({ id, open, onClose, triggerRef, items, theme }) {
               children: content
             }
           );
-          return /* @__PURE__ */ (0, import_jsx_runtime54.jsx)(import_react51.default.Fragment, { children: node }, item.id);
+          return /* @__PURE__ */ (0, import_jsx_runtime55.jsx)(import_react52.default.Fragment, { children: node }, item.id);
         })
       }
     ),
@@ -15201,12 +15496,12 @@ function AppTopbarMenu({ id, open, onClose, triggerRef, items, theme }) {
 }
 
 // src/components/molecules/AppTopbar/index.tsx
-var import_jsx_runtime55 = require("react/jsx-runtime");
-var TOPBAR_SEARCH_ICON = /* @__PURE__ */ (0, import_jsx_runtime55.jsxs)("svg", { viewBox: "0 0 24 24", width: 18, height: 18, fill: "none", "aria-hidden": true, children: [
-  /* @__PURE__ */ (0, import_jsx_runtime55.jsx)("circle", { cx: "11", cy: "11", r: "7", stroke: "currentColor", strokeWidth: "2" }),
-  /* @__PURE__ */ (0, import_jsx_runtime55.jsx)("path", { d: "M20 20l-4.3-4.3", stroke: "currentColor", strokeWidth: "2", strokeLinecap: "round" })
+var import_jsx_runtime56 = require("react/jsx-runtime");
+var TOPBAR_SEARCH_ICON = /* @__PURE__ */ (0, import_jsx_runtime56.jsxs)("svg", { viewBox: "0 0 24 24", width: 18, height: 18, fill: "none", "aria-hidden": true, children: [
+  /* @__PURE__ */ (0, import_jsx_runtime56.jsx)("circle", { cx: "11", cy: "11", r: "7", stroke: "currentColor", strokeWidth: "2" }),
+  /* @__PURE__ */ (0, import_jsx_runtime56.jsx)("path", { d: "M20 20l-4.3-4.3", stroke: "currentColor", strokeWidth: "2", strokeLinecap: "round" })
 ] });
-var MENU_ICON = /* @__PURE__ */ (0, import_jsx_runtime55.jsx)("svg", { viewBox: "0 0 20 20", width: 20, height: 20, fill: "none", "aria-hidden": true, children: /* @__PURE__ */ (0, import_jsx_runtime55.jsx)("path", { d: "M3 5h14M3 10h14M3 15h14", stroke: "currentColor", strokeWidth: "1.5", strokeLinecap: "round" }) });
+var MENU_ICON = /* @__PURE__ */ (0, import_jsx_runtime56.jsx)("svg", { viewBox: "0 0 20 20", width: 20, height: 20, fill: "none", "aria-hidden": true, children: /* @__PURE__ */ (0, import_jsx_runtime56.jsx)("path", { d: "M3 5h14M3 10h14M3 15h14", stroke: "currentColor", strokeWidth: "1.5", strokeLinecap: "round" }) });
 function cls26(...parts) {
   return parts.filter(Boolean).join(" ");
 }
@@ -15243,28 +15538,28 @@ var AppTopbar = ({
   classNames
 }) => {
   var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l, _m, _n, _o, _p;
-  const rootId = (0, import_react52.useId)();
+  const rootId = (0, import_react53.useId)();
   const baseId = rootId.replace(/[^a-zA-Z0-9_-]/g, "");
   const searchInputId = (_a = search == null ? void 0 : search.inputId) != null ? _a : `app-topbar-search-${baseId}`;
-  const menuDomId = (0, import_react52.useMemo)(() => `app-topbar-menu-root-${baseId}`, [baseId]);
+  const menuDomId = (0, import_react53.useMemo)(() => `app-topbar-menu-root-${baseId}`, [baseId]);
   const isNarrow = useBelowWidth(collapseCenterBelowWidth, responsive);
   const hasMenuItems = Boolean(mobileMenuItems && mobileMenuItems.length > 0);
   const showHamburger = isNarrow && (hasMenuItems || Boolean(onMobileMenuClick));
   const hasCenterContent = centerSlot != null || search != null;
   const hideCenterColumn = isNarrow && search != null && centerSlot == null;
   const showCenterCell = hasCenterContent && !hideCenterColumn;
-  const [mobileSearchOpen, setMobileSearchOpen] = (0, import_react52.useState)(false);
-  const [menuOpen, setMenuOpen] = (0, import_react52.useState)(false);
-  const menuTriggerWrapRef = (0, import_react52.useRef)(null);
+  const [mobileSearchOpen, setMobileSearchOpen] = (0, import_react53.useState)(false);
+  const [menuOpen, setMenuOpen] = (0, import_react53.useState)(false);
+  const menuTriggerWrapRef = (0, import_react53.useRef)(null);
   const hasProfileMenu = Boolean((profile == null ? void 0 : profile.menuItems) && profile.menuItems.length > 0);
-  const [profileMenuOpen, setProfileMenuOpen] = (0, import_react52.useState)(false);
-  (0, import_react52.useEffect)(() => {
+  const [profileMenuOpen, setProfileMenuOpen] = (0, import_react53.useState)(false);
+  (0, import_react53.useEffect)(() => {
     if (!isNarrow) {
       setMobileSearchOpen(false);
       setMenuOpen(false);
     }
   }, [isNarrow]);
-  (0, import_react52.useEffect)(() => {
+  (0, import_react53.useEffect)(() => {
     if (!mobileSearchOpen)
       return;
     const onKey = (e) => {
@@ -15274,7 +15569,7 @@ var AppTopbar = ({
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
   }, [mobileSearchOpen]);
-  (0, import_react52.useEffect)(() => {
+  (0, import_react53.useEffect)(() => {
     if (!mobileSearchOpen || !hideCenterColumn)
       return;
     const id = requestAnimationFrame(() => {
@@ -15283,7 +15578,7 @@ var AppTopbar = ({
     });
     return () => cancelAnimationFrame(id);
   }, [mobileSearchOpen, hideCenterColumn, searchInputId]);
-  (0, import_react52.useEffect)(() => {
+  (0, import_react53.useEffect)(() => {
     if (!search)
       return;
     const onKey = (e) => {
@@ -15328,7 +15623,7 @@ var AppTopbar = ({
   const rootStyle = mergeTopbarTokensStyle(tokens, {
     ...sticky ? { zIndex } : {}
   });
-  const searchField = search ? /* @__PURE__ */ (0, import_jsx_runtime55.jsx)(
+  const searchField = search ? /* @__PURE__ */ (0, import_jsx_runtime56.jsx)(
     TextInputSearch_default,
     {
       id: searchInputId,
@@ -15357,8 +15652,8 @@ var AppTopbar = ({
     }
     onMobileMenuClick == null ? void 0 : onMobileMenuClick();
   };
-  return /* @__PURE__ */ (0, import_jsx_runtime55.jsxs)(import_jsx_runtime55.Fragment, { children: [
-    /* @__PURE__ */ (0, import_jsx_runtime55.jsxs)(
+  return /* @__PURE__ */ (0, import_jsx_runtime56.jsxs)(import_jsx_runtime56.Fragment, { children: [
+    /* @__PURE__ */ (0, import_jsx_runtime56.jsxs)(
       "header",
       {
         className: cls26(
@@ -15373,9 +15668,9 @@ var AppTopbar = ({
         ),
         style: rootStyle,
         children: [
-          /* @__PURE__ */ (0, import_jsx_runtime55.jsxs)("div", { className: cls26("app-topbar__inner", classNames == null ? void 0 : classNames.inner), children: [
-            /* @__PURE__ */ (0, import_jsx_runtime55.jsxs)("div", { className: cls26("app-topbar__left", classNames == null ? void 0 : classNames.left), children: [
-              showHamburger ? /* @__PURE__ */ (0, import_jsx_runtime55.jsx)("div", { ref: menuTriggerWrapRef, className: "app-topbar__menu", children: /* @__PURE__ */ (0, import_jsx_runtime55.jsx)(
+          /* @__PURE__ */ (0, import_jsx_runtime56.jsxs)("div", { className: cls26("app-topbar__inner", classNames == null ? void 0 : classNames.inner), children: [
+            /* @__PURE__ */ (0, import_jsx_runtime56.jsxs)("div", { className: cls26("app-topbar__left", classNames == null ? void 0 : classNames.left), children: [
+              showHamburger ? /* @__PURE__ */ (0, import_jsx_runtime56.jsx)("div", { ref: menuTriggerWrapRef, className: "app-topbar__menu", children: /* @__PURE__ */ (0, import_jsx_runtime56.jsx)(
                 Button_default,
                 {
                   type: "button",
@@ -15392,9 +15687,9 @@ var AppTopbar = ({
                 }
               ) }) : null,
               leftSlot,
-              /* @__PURE__ */ (0, import_jsx_runtime55.jsx)("div", { className: "app-topbar__context", children: /* @__PURE__ */ (0, import_jsx_runtime55.jsx)(TitleTag, { className: cls26("app-topbar__title", classNames == null ? void 0 : classNames.title), children: title }) })
+              /* @__PURE__ */ (0, import_jsx_runtime56.jsx)("div", { className: "app-topbar__context", children: /* @__PURE__ */ (0, import_jsx_runtime56.jsx)(TitleTag, { className: cls26("app-topbar__title", classNames == null ? void 0 : classNames.title), children: title }) })
             ] }),
-            showCenterCell ? /* @__PURE__ */ (0, import_jsx_runtime55.jsx)(
+            showCenterCell ? /* @__PURE__ */ (0, import_jsx_runtime56.jsx)(
               "div",
               {
                 className: cls26(
@@ -15405,8 +15700,8 @@ var AppTopbar = ({
                 children: centerSlot != null ? centerSlot : searchField
               }
             ) : null,
-            /* @__PURE__ */ (0, import_jsx_runtime55.jsxs)("div", { className: cls26("app-topbar__right", classNames == null ? void 0 : classNames.right), children: [
-              hideCenterColumn && search ? /* @__PURE__ */ (0, import_jsx_runtime55.jsx)(
+            /* @__PURE__ */ (0, import_jsx_runtime56.jsxs)("div", { className: cls26("app-topbar__right", classNames == null ? void 0 : classNames.right), children: [
+              hideCenterColumn && search ? /* @__PURE__ */ (0, import_jsx_runtime56.jsx)(
                 Button_default,
                 {
                   type: "button",
@@ -15428,8 +15723,8 @@ var AppTopbar = ({
                 const count = action.badgeCount;
                 const hasBadge = showDot || count != null && count > 0;
                 const showCountChip = hasBadge && !showDot && count != null && count > 0;
-                return /* @__PURE__ */ (0, import_jsx_runtime55.jsxs)("span", { className: "app-topbar__action-wrap", children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime55.jsx)(
+                return /* @__PURE__ */ (0, import_jsx_runtime56.jsxs)("span", { className: "app-topbar__action-wrap", children: [
+                  /* @__PURE__ */ (0, import_jsx_runtime56.jsx)(
                     Button_default,
                     {
                       type: "button",
@@ -15444,7 +15739,7 @@ var AppTopbar = ({
                       onClick: action.onClick
                     }
                   ),
-                  hasBadge ? /* @__PURE__ */ (0, import_jsx_runtime55.jsx)(
+                  hasBadge ? /* @__PURE__ */ (0, import_jsx_runtime56.jsx)(
                     "span",
                     {
                       className: cls26("app-topbar__badge", showCountChip && "app-topbar__badge--count"),
@@ -15454,17 +15749,17 @@ var AppTopbar = ({
                   ) : null
                 ] }, action.id);
               }),
-              profile && hasProfileMenu ? /* @__PURE__ */ (0, import_jsx_runtime55.jsxs)(DropdownMenu, { open: profileMenuOpen, onOpenChange: setProfileMenuOpen, placement: "bottom-end", children: [
-                /* @__PURE__ */ (0, import_jsx_runtime55.jsx)(
+              profile && hasProfileMenu ? /* @__PURE__ */ (0, import_jsx_runtime56.jsxs)(DropdownMenu, { open: profileMenuOpen, onOpenChange: setProfileMenuOpen, placement: "bottom-end", children: [
+                /* @__PURE__ */ (0, import_jsx_runtime56.jsx)(
                   DropdownMenuTrigger,
                   {
                     className: "app-topbar__profile",
                     "aria-label": (_g = profile.menuLabel) != null ? _g : profile.name ? `Account menu for ${profile.name}` : "Account menu",
                     onClick: () => setMenuOpen(false),
-                    children: (_i = profile.avatar) != null ? _i : /* @__PURE__ */ (0, import_jsx_runtime55.jsx)(Avatar_default, { size: 32, shape: "circle", name: (_h = profile.name) != null ? _h : "User", ...profile.avatarProps })
+                    children: (_i = profile.avatar) != null ? _i : /* @__PURE__ */ (0, import_jsx_runtime56.jsx)(Avatar_default, { size: 32, shape: "circle", name: (_h = profile.name) != null ? _h : "User", ...profile.avatarProps })
                   }
                 ),
-                /* @__PURE__ */ (0, import_jsx_runtime55.jsx)(DropdownMenuContent, { showPointer: true, className: "app-topbar__profile-menu", children: profile.menuItems.map((item) => /* @__PURE__ */ (0, import_jsx_runtime55.jsxs)(
+                /* @__PURE__ */ (0, import_jsx_runtime56.jsx)(DropdownMenuContent, { showPointer: true, className: "app-topbar__profile-menu", children: profile.menuItems.map((item) => /* @__PURE__ */ (0, import_jsx_runtime56.jsxs)(
                   DropdownMenuItem,
                   {
                     variant: item.destructive ? "danger" : "default",
@@ -15477,37 +15772,37 @@ var AppTopbar = ({
                         (_a2 = item.onClick) == null ? void 0 : _a2.call(item);
                     },
                     children: [
-                      item.icon ? /* @__PURE__ */ (0, import_jsx_runtime55.jsx)("span", { className: "ds-dropdown-menu__icon", "aria-hidden": true, children: /* @__PURE__ */ (0, import_jsx_runtime55.jsx)(Icon_default, { src: item.icon, width: 16, height: 16, color: "currentColor", decorative: true }) }) : null,
+                      item.icon ? /* @__PURE__ */ (0, import_jsx_runtime56.jsx)("span", { className: "ds-dropdown-menu__icon", "aria-hidden": true, children: /* @__PURE__ */ (0, import_jsx_runtime56.jsx)(Icon_default, { src: item.icon, width: 16, height: 16, color: "currentColor", decorative: true }) }) : null,
                       item.label
                     ]
                   },
                   item.id
                 )) })
-              ] }) : profile ? profile.onClick ? /* @__PURE__ */ (0, import_jsx_runtime55.jsx)(
+              ] }) : profile ? profile.onClick ? /* @__PURE__ */ (0, import_jsx_runtime56.jsx)(
                 "button",
                 {
                   type: "button",
                   className: "app-topbar__profile",
                   "aria-label": (_j = profile.menuLabel) != null ? _j : profile.name ? `Account menu for ${profile.name}` : "Account menu",
                   onClick: profile.onClick,
-                  children: (_l = profile.avatar) != null ? _l : /* @__PURE__ */ (0, import_jsx_runtime55.jsx)(Avatar_default, { size: 32, shape: "circle", name: (_k = profile.name) != null ? _k : "User", ...profile.avatarProps })
+                  children: (_l = profile.avatar) != null ? _l : /* @__PURE__ */ (0, import_jsx_runtime56.jsx)(Avatar_default, { size: 32, shape: "circle", name: (_k = profile.name) != null ? _k : "User", ...profile.avatarProps })
                 }
-              ) : /* @__PURE__ */ (0, import_jsx_runtime55.jsx)(
+              ) : /* @__PURE__ */ (0, import_jsx_runtime56.jsx)(
                 "span",
                 {
                   className: "app-topbar__profile app-topbar__profile--static",
                   "aria-label": (_n = (_m = profile.menuLabel) != null ? _m : profile.name) != null ? _n : "Profile",
-                  children: (_p = profile.avatar) != null ? _p : /* @__PURE__ */ (0, import_jsx_runtime55.jsx)(Avatar_default, { size: 32, shape: "circle", name: (_o = profile.name) != null ? _o : "User", ...profile.avatarProps })
+                  children: (_p = profile.avatar) != null ? _p : /* @__PURE__ */ (0, import_jsx_runtime56.jsx)(Avatar_default, { size: 32, shape: "circle", name: (_o = profile.name) != null ? _o : "User", ...profile.avatarProps })
                 }
               ) : null,
               rightSlot
             ] })
           ] }),
-          hideCenterColumn && mobileSearchOpen && search ? /* @__PURE__ */ (0, import_jsx_runtime55.jsx)("div", { id: `${searchInputId}-panel`, className: "app-topbar__mobile-search", children: searchField }) : null
+          hideCenterColumn && mobileSearchOpen && search ? /* @__PURE__ */ (0, import_jsx_runtime56.jsx)("div", { id: `${searchInputId}-panel`, className: "app-topbar__mobile-search", children: searchField }) : null
         ]
       }
     ),
-    hasMenuItems ? /* @__PURE__ */ (0, import_jsx_runtime55.jsx)(
+    hasMenuItems ? /* @__PURE__ */ (0, import_jsx_runtime56.jsx)(
       AppTopbarMenu,
       {
         id: menuDomId,
@@ -15543,7 +15838,7 @@ var DASHBOARD_SHELL_CLASSES = {
 };
 
 // src/components/molecules/DashboardShell/index.tsx
-var import_jsx_runtime56 = require("react/jsx-runtime");
+var import_jsx_runtime57 = require("react/jsx-runtime");
 function cls27(...parts) {
   return parts.filter(Boolean).join(" ");
 }
@@ -15552,12 +15847,12 @@ function isAppTopbarElement(node) {
   return t === AppTopbar_default || (t == null ? void 0 : t.displayName) === "AppTopbar" || (t == null ? void 0 : t.name) === "AppTopbar";
 }
 function prepareTopbar(topbar, pinTopbar) {
-  if (!pinTopbar || !import_react53.default.isValidElement(topbar) || !isAppTopbarElement(topbar)) {
+  if (!pinTopbar || !import_react54.default.isValidElement(topbar) || !isAppTopbarElement(topbar)) {
     return topbar;
   }
-  return import_react53.default.cloneElement(topbar, { sticky: false });
+  return import_react54.default.cloneElement(topbar, { sticky: false });
 }
-var DashboardShell = import_react53.default.forwardRef(function DashboardShell2({
+var DashboardShell = import_react54.default.forwardRef(function DashboardShell2({
   sidebar,
   topbar,
   children,
@@ -15576,9 +15871,9 @@ var DashboardShell = import_react53.default.forwardRef(function DashboardShell2(
   hideSkipLink = DASHBOARD_SHELL_DEFAULTS.hideSkipLink,
   ...rest
 }, ref) {
-  const generatedId = import_react53.default.useId().replace(/:/g, "");
+  const generatedId = import_react54.default.useId().replace(/:/g, "");
   const contentId = mainId != null ? mainId : `ds-shell-main-${generatedId}`;
-  const contentRef = import_react53.default.useRef(null);
+  const contentRef = import_react54.default.useRef(null);
   const {
     fixed: fixedProp,
     className: sidebarClassName,
@@ -15598,7 +15893,7 @@ var DashboardShell = import_react53.default.forwardRef(function DashboardShell2(
     if (typeof target.scrollIntoView === "function")
       target.scrollIntoView({ block: "start" });
   };
-  return /* @__PURE__ */ (0, import_jsx_runtime56.jsxs)(
+  return /* @__PURE__ */ (0, import_jsx_runtime57.jsxs)(
     "div",
     {
       ...rest,
@@ -15606,8 +15901,8 @@ var DashboardShell = import_react53.default.forwardRef(function DashboardShell2(
       className: cls27(DASHBOARD_SHELL_CLASSES.root, className),
       "data-sidebar-fixed": fixed ? "true" : "false",
       children: [
-        hideSkipLink ? null : /* @__PURE__ */ (0, import_jsx_runtime56.jsx)("a", { href: `#${contentId}`, className: DASHBOARD_SHELL_CLASSES.skipLink, onClick: handleSkip, children: skipLinkLabel }),
-        /* @__PURE__ */ (0, import_jsx_runtime56.jsx)(
+        hideSkipLink ? null : /* @__PURE__ */ (0, import_jsx_runtime57.jsx)("a", { href: `#${contentId}`, className: DASHBOARD_SHELL_CLASSES.skipLink, onClick: handleSkip, children: skipLinkLabel }),
+        /* @__PURE__ */ (0, import_jsx_runtime57.jsx)(
           AppSidebar,
           {
             ...restSidebar,
@@ -15617,9 +15912,9 @@ var DashboardShell = import_react53.default.forwardRef(function DashboardShell2(
             classNames: sidebarClassNames
           }
         ),
-        /* @__PURE__ */ (0, import_jsx_runtime56.jsxs)("div", { className: cls27(DASHBOARD_SHELL_CLASSES.inset, insetClassName), style: insetStyle, children: [
-          topbar ? /* @__PURE__ */ (0, import_jsx_runtime56.jsx)("div", { className: cls27(DASHBOARD_SHELL_CLASSES.topbar, topbarClassName), style: topbarStyle, children: topbarNode }) : null,
-          /* @__PURE__ */ (0, import_jsx_runtime56.jsx)(
+        /* @__PURE__ */ (0, import_jsx_runtime57.jsxs)("div", { className: cls27(DASHBOARD_SHELL_CLASSES.inset, insetClassName), style: insetStyle, children: [
+          topbar ? /* @__PURE__ */ (0, import_jsx_runtime57.jsx)("div", { className: cls27(DASHBOARD_SHELL_CLASSES.topbar, topbarClassName), style: topbarStyle, children: topbarNode }) : null,
+          /* @__PURE__ */ (0, import_jsx_runtime57.jsx)(
             ContentTag,
             {
               ref: contentRef,
@@ -15641,7 +15936,7 @@ var DashboardShell_default = DashboardShell;
 var AppShell = DashboardShell;
 
 // src/components/atoms/Hyperlink/index.tsx
-var import_react55 = __toESM(require("react"));
+var import_react56 = __toESM(require("react"));
 
 // src/components/atoms/Hyperlink/Hyperlink.config.ts
 var HYPERLINK_DEFAULTS = {
@@ -15658,9 +15953,9 @@ var HYPERLINK_DEFAULT_UNDERLINE = {
 };
 
 // src/components/atoms/Hyperlink/Hyperlink.slot.tsx
-var import_react54 = __toESM(require("react"));
+var import_react55 = __toESM(require("react"));
 function getElementRef3(element) {
-  const major = parseInt(import_react54.default.version, 10);
+  const major = parseInt(import_react55.default.version, 10);
   if (major >= 19)
     return element.props.ref;
   return element.ref;
@@ -15672,8 +15967,8 @@ function setRef4(ref, value) {
     ref.current = value;
 }
 function renderLinkSlot(children, slotProps, ref, options) {
-  const child = import_react54.default.Children.only(children);
-  if (!(0, import_react54.isValidElement)(child)) {
+  const child = import_react55.default.Children.only(children);
+  if (!(0, import_react55.isValidElement)(child)) {
     throw new Error("Hyperlink with asChild expects a single React element child");
   }
   const childProps = child.props;
@@ -15705,7 +16000,7 @@ function renderLinkSlot(children, slotProps, ref, options) {
     setRef4(childRef, node);
   };
   delete finalProps.children;
-  return (0, import_react54.cloneElement)(
+  return (0, import_react55.cloneElement)(
     child,
     finalProps,
     options.renderChildren(childProps.children)
@@ -15716,7 +16011,7 @@ function renderLinkSlot(children, slotProps, ref, options) {
 var cls28 = (...classes) => classes.filter(Boolean).join(" ");
 
 // src/components/atoms/Hyperlink/index.tsx
-var import_jsx_runtime57 = require("react/jsx-runtime");
+var import_jsx_runtime58 = require("react/jsx-runtime");
 function sanitizeHref(href) {
   if (href === void 0 || href === null)
     return void 0;
@@ -15746,7 +16041,7 @@ function mergeRel(rel, secure) {
   return unique.length ? unique.join(" ") : void 0;
 }
 function ExternalIcon() {
-  return /* @__PURE__ */ (0, import_jsx_runtime57.jsx)("span", { className: "ds-hyperlink__icon ds-hyperlink__icon--external", "aria-hidden": "true", children: /* @__PURE__ */ (0, import_jsx_runtime57.jsx)("svg", { viewBox: "0 0 16 16", width: "1em", height: "1em", fill: "none", focusable: "false", children: /* @__PURE__ */ (0, import_jsx_runtime57.jsx)(
+  return /* @__PURE__ */ (0, import_jsx_runtime58.jsx)("span", { className: "ds-hyperlink__icon ds-hyperlink__icon--external", "aria-hidden": "true", children: /* @__PURE__ */ (0, import_jsx_runtime58.jsx)("svg", { viewBox: "0 0 16 16", width: "1em", height: "1em", fill: "none", focusable: "false", children: /* @__PURE__ */ (0, import_jsx_runtime58.jsx)(
     "path",
     {
       d: "M9 2.5h4.5V7M13.5 2.5 7 9M11.5 9.5v3a1 1 0 0 1-1 1h-7a1 1 0 0 1-1-1v-7a1 1 0 0 1 1-1h3",
@@ -15757,7 +16052,7 @@ function ExternalIcon() {
     }
   ) }) });
 }
-var Hyperlink = import_react55.default.forwardRef(function Hyperlink2({
+var Hyperlink = import_react56.default.forwardRef(function Hyperlink2({
   children,
   href,
   variant = HYPERLINK_DEFAULTS.variant,
@@ -15776,17 +16071,17 @@ var Hyperlink = import_react55.default.forwardRef(function Hyperlink2({
   onClick,
   ...rest
 }, ref) {
-  const childTarget = asChild && import_react55.default.isValidElement(children) ? children.props.target : void 0;
+  const childTarget = asChild && import_react56.default.isValidElement(children) ? children.props.target : void 0;
   const isNewTab = openInNewTab || target === "_blank" || childTarget === "_blank";
   const isExternal = external != null ? external : isNewTab;
   const resolvedUnderline = underline != null ? underline : HYPERLINK_DEFAULT_UNDERLINE[variant];
   const resolvedSize = size != null ? size : variant === "inline" ? void 0 : HYPERLINK_DEFAULTS.size;
-  const renderContent = (text) => /* @__PURE__ */ (0, import_jsx_runtime57.jsxs)(import_jsx_runtime57.Fragment, { children: [
-    leadingIcon ? /* @__PURE__ */ (0, import_jsx_runtime57.jsx)("span", { className: "ds-hyperlink__icon", "aria-hidden": "true", children: leadingIcon }) : null,
+  const renderContent = (text) => /* @__PURE__ */ (0, import_jsx_runtime58.jsxs)(import_jsx_runtime58.Fragment, { children: [
+    leadingIcon ? /* @__PURE__ */ (0, import_jsx_runtime58.jsx)("span", { className: "ds-hyperlink__icon", "aria-hidden": "true", children: leadingIcon }) : null,
     text,
-    trailingIcon ? /* @__PURE__ */ (0, import_jsx_runtime57.jsx)("span", { className: "ds-hyperlink__icon", "aria-hidden": "true", children: trailingIcon }) : null,
-    isExternal && !disabled ? /* @__PURE__ */ (0, import_jsx_runtime57.jsx)(ExternalIcon, {}) : null,
-    isNewTab && !disabled ? /* @__PURE__ */ (0, import_jsx_runtime57.jsx)("span", { className: "ds-hyperlink__sr-only", children: ` ${newTabLabel}` }) : null
+    trailingIcon ? /* @__PURE__ */ (0, import_jsx_runtime58.jsx)("span", { className: "ds-hyperlink__icon", "aria-hidden": "true", children: trailingIcon }) : null,
+    isExternal && !disabled ? /* @__PURE__ */ (0, import_jsx_runtime58.jsx)(ExternalIcon, {}) : null,
+    isNewTab && !disabled ? /* @__PURE__ */ (0, import_jsx_runtime58.jsx)("span", { className: "ds-hyperlink__sr-only", children: ` ${newTabLabel}` }) : null
   ] });
   const swallowClick = (event) => {
     event.preventDefault();
@@ -15833,13 +16128,13 @@ var Hyperlink = import_react55.default.forwardRef(function Hyperlink2({
     { ...rest, ...visualProps, href: href != null ? href : HYPERLINK_DEFAULTS.href, target, rel, onClick },
     false
   );
-  return /* @__PURE__ */ (0, import_jsx_runtime57.jsx)("a", { ref, ...anchorProps, children: renderContent(children) });
+  return /* @__PURE__ */ (0, import_jsx_runtime58.jsx)("a", { ref, ...anchorProps, children: renderContent(children) });
 });
 Hyperlink.displayName = "Hyperlink";
 var Hyperlink_default = Hyperlink;
 
 // src/components/atoms/IconBox/index.tsx
-var import_react56 = __toESM(require("react"));
+var import_react57 = __toESM(require("react"));
 
 // src/components/atoms/IconBox/IconBox.config.ts
 var ICON_BOX_DEFAULTS = {
@@ -15849,8 +16144,8 @@ var ICON_BOX_DEFAULTS = {
 };
 
 // src/components/atoms/IconBox/index.tsx
-var import_jsx_runtime58 = require("react/jsx-runtime");
-var IconBox = import_react56.default.memo(function IconBox2({
+var import_jsx_runtime59 = require("react/jsx-runtime");
+var IconBox = import_react57.default.memo(function IconBox2({
   children,
   tone = ICON_BOX_DEFAULTS.tone,
   size = ICON_BOX_DEFAULTS.size,
@@ -15859,7 +16154,7 @@ var IconBox = import_react56.default.memo(function IconBox2({
   className,
   ...rest
 }) {
-  return /* @__PURE__ */ (0, import_jsx_runtime58.jsx)(
+  return /* @__PURE__ */ (0, import_jsx_runtime59.jsx)(
     "span",
     {
       className: ["ds-icon-box", className].filter(Boolean).join(" "),
@@ -15877,7 +16172,7 @@ var IconBox = import_react56.default.memo(function IconBox2({
 var IconBox_default = IconBox;
 
 // src/components/molecules/List/index.tsx
-var import_react57 = __toESM(require("react"));
+var import_react58 = __toESM(require("react"));
 
 // src/components/molecules/List/List.config.ts
 var LIST_DEFAULTS = {
@@ -15887,11 +16182,11 @@ var LIST_DEFAULTS = {
 };
 
 // src/components/molecules/List/index.tsx
-var import_jsx_runtime59 = require("react/jsx-runtime");
+var import_jsx_runtime60 = require("react/jsx-runtime");
 function cls29(...parts) {
   return parts.filter(Boolean).join(" ");
 }
-var List = import_react57.default.forwardRef(function List2({
+var List = import_react58.default.forwardRef(function List2({
   children,
   divided = LIST_DEFAULTS.divided,
   bordered = LIST_DEFAULTS.bordered,
@@ -15901,7 +16196,7 @@ var List = import_react57.default.forwardRef(function List2({
   ...rest
 }, ref) {
   const Tag2 = ordered ? "ol" : "ul";
-  return /* @__PURE__ */ (0, import_jsx_runtime59.jsx)(
+  return /* @__PURE__ */ (0, import_jsx_runtime60.jsx)(
     Tag2,
     {
       ref,
@@ -15914,7 +16209,7 @@ var List = import_react57.default.forwardRef(function List2({
     }
   );
 });
-var ListItem = import_react57.default.forwardRef(function ListItem2({
+var ListItem = import_react58.default.forwardRef(function ListItem2({
   leading,
   title,
   href,
@@ -15928,7 +16223,7 @@ var ListItem = import_react57.default.forwardRef(function ListItem2({
   className,
   ...rest
 }, ref) {
-  const titleNode = href && !disabled && isSafeHref(href) ? /* @__PURE__ */ (0, import_jsx_runtime59.jsx)(
+  const titleNode = href && !disabled && isSafeHref(href) ? /* @__PURE__ */ (0, import_jsx_runtime60.jsx)(
     "a",
     {
       className: "ds-list-item__link",
@@ -15938,7 +16233,7 @@ var ListItem = import_react57.default.forwardRef(function ListItem2({
       children: title
     }
   ) : title;
-  return /* @__PURE__ */ (0, import_jsx_runtime59.jsxs)(
+  return /* @__PURE__ */ (0, import_jsx_runtime60.jsxs)(
     "li",
     {
       ref,
@@ -15949,16 +16244,16 @@ var ListItem = import_react57.default.forwardRef(function ListItem2({
       "aria-disabled": disabled ? "true" : void 0,
       ...rest,
       children: [
-        leading ? /* @__PURE__ */ (0, import_jsx_runtime59.jsx)("span", { className: "ds-list-item__leading", children: leading }) : null,
-        /* @__PURE__ */ (0, import_jsx_runtime59.jsxs)("div", { className: "ds-list-item__body", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime59.jsxs)("div", { className: "ds-list-item__heading", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime59.jsx)("span", { className: "ds-list-item__title", children: titleNode }),
+        leading ? /* @__PURE__ */ (0, import_jsx_runtime60.jsx)("span", { className: "ds-list-item__leading", children: leading }) : null,
+        /* @__PURE__ */ (0, import_jsx_runtime60.jsxs)("div", { className: "ds-list-item__body", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime60.jsxs)("div", { className: "ds-list-item__heading", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime60.jsx)("span", { className: "ds-list-item__title", children: titleNode }),
             badge
           ] }),
-          description ? /* @__PURE__ */ (0, import_jsx_runtime59.jsx)("p", { className: "ds-list-item__description", children: description }) : null
+          description ? /* @__PURE__ */ (0, import_jsx_runtime60.jsx)("p", { className: "ds-list-item__description", children: description }) : null
         ] }),
-        meta || action ? /* @__PURE__ */ (0, import_jsx_runtime59.jsxs)("div", { className: "ds-list-item__trail", children: [
-          meta ? /* @__PURE__ */ (0, import_jsx_runtime59.jsx)("span", { className: "ds-list-item__meta", children: meta }) : null,
+        meta || action ? /* @__PURE__ */ (0, import_jsx_runtime60.jsxs)("div", { className: "ds-list-item__trail", children: [
+          meta ? /* @__PURE__ */ (0, import_jsx_runtime60.jsx)("span", { className: "ds-list-item__meta", children: meta }) : null,
           action
         ] }) : null
       ]
@@ -15969,7 +16264,7 @@ List.displayName = "List";
 ListItem.displayName = "ListItem";
 
 // src/components/molecules/StatCard/index.tsx
-var import_react58 = __toESM(require("react"));
+var import_react59 = __toESM(require("react"));
 
 // src/components/molecules/StatCard/StatCard.config.ts
 var STAT_TREND_LABEL = {
@@ -15982,12 +16277,12 @@ var STAT_CARD_DEFAULTS = {
 };
 
 // src/components/molecules/StatCard/index.tsx
-var import_jsx_runtime60 = require("react/jsx-runtime");
+var import_jsx_runtime61 = require("react/jsx-runtime");
 function TrendArrow({ trend }) {
   if (trend === "neutral") {
-    return /* @__PURE__ */ (0, import_jsx_runtime60.jsx)("svg", { viewBox: "0 0 12 12", "aria-hidden": true, focusable: "false", children: /* @__PURE__ */ (0, import_jsx_runtime60.jsx)("path", { d: "M2 6h8", stroke: "currentColor", strokeWidth: "1.5", strokeLinecap: "round" }) });
+    return /* @__PURE__ */ (0, import_jsx_runtime61.jsx)("svg", { viewBox: "0 0 12 12", "aria-hidden": true, focusable: "false", children: /* @__PURE__ */ (0, import_jsx_runtime61.jsx)("path", { d: "M2 6h8", stroke: "currentColor", strokeWidth: "1.5", strokeLinecap: "round" }) });
   }
-  return /* @__PURE__ */ (0, import_jsx_runtime60.jsx)("svg", { viewBox: "0 0 12 12", "aria-hidden": true, focusable: "false", children: /* @__PURE__ */ (0, import_jsx_runtime60.jsx)(
+  return /* @__PURE__ */ (0, import_jsx_runtime61.jsx)("svg", { viewBox: "0 0 12 12", "aria-hidden": true, focusable: "false", children: /* @__PURE__ */ (0, import_jsx_runtime61.jsx)(
     "path",
     {
       d: trend === "up" ? "M6 10V2M2.5 5.5 6 2l3.5 3.5" : "M6 2v8M2.5 6.5 6 10l3.5-3.5",
@@ -15999,7 +16294,7 @@ function TrendArrow({ trend }) {
     }
   ) });
 }
-var StatCard = import_react58.default.forwardRef(function StatCard2({
+var StatCard = import_react59.default.forwardRef(function StatCard2({
   label,
   value,
   unit,
@@ -16014,35 +16309,35 @@ var StatCard = import_react58.default.forwardRef(function StatCard2({
   var _a;
   const trend = (_a = delta == null ? void 0 : delta.trend) != null ? _a : "neutral";
   const deltaTone = trend === "neutral" ? "neutral" : trend === "up" !== Boolean(delta == null ? void 0 : delta.invert) ? "success" : "danger";
-  return /* @__PURE__ */ (0, import_jsx_runtime60.jsx)(Card_default, { ref, size, ...cardProps, children: /* @__PURE__ */ (0, import_jsx_runtime60.jsxs)("div", { className: "ds-stat", "data-size": size, children: [
-    /* @__PURE__ */ (0, import_jsx_runtime60.jsxs)("div", { className: "ds-stat__top", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime60.jsx)("p", { className: "ds-stat__label", children: label }),
-      icon ? /* @__PURE__ */ (0, import_jsx_runtime60.jsx)(IconBox_default, { tone: iconTone, size: size === "sm" ? "sm" : "md", children: icon }) : null
+  return /* @__PURE__ */ (0, import_jsx_runtime61.jsx)(Card_default, { ref, size, ...cardProps, children: /* @__PURE__ */ (0, import_jsx_runtime61.jsxs)("div", { className: "ds-stat", "data-size": size, children: [
+    /* @__PURE__ */ (0, import_jsx_runtime61.jsxs)("div", { className: "ds-stat__top", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime61.jsx)("p", { className: "ds-stat__label", children: label }),
+      icon ? /* @__PURE__ */ (0, import_jsx_runtime61.jsx)(IconBox_default, { tone: iconTone, size: size === "sm" ? "sm" : "md", children: icon }) : null
     ] }),
-    /* @__PURE__ */ (0, import_jsx_runtime60.jsxs)("p", { className: "ds-stat__value", children: [
+    /* @__PURE__ */ (0, import_jsx_runtime61.jsxs)("p", { className: "ds-stat__value", children: [
       value,
-      unit ? /* @__PURE__ */ (0, import_jsx_runtime60.jsx)("span", { className: "ds-stat__unit", children: unit }) : null
+      unit ? /* @__PURE__ */ (0, import_jsx_runtime61.jsx)("span", { className: "ds-stat__unit", children: unit }) : null
     ] }),
-    delta ? /* @__PURE__ */ (0, import_jsx_runtime60.jsxs)("span", { className: "ds-stat__delta", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime60.jsxs)("span", { className: "ds-stat__delta-value", "data-tone": deltaTone, children: [
-        /* @__PURE__ */ (0, import_jsx_runtime60.jsx)(TrendArrow, { trend }),
-        /* @__PURE__ */ (0, import_jsx_runtime60.jsxs)("span", { className: "ds-stat__sr", children: [
+    delta ? /* @__PURE__ */ (0, import_jsx_runtime61.jsxs)("span", { className: "ds-stat__delta", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime61.jsxs)("span", { className: "ds-stat__delta-value", "data-tone": deltaTone, children: [
+        /* @__PURE__ */ (0, import_jsx_runtime61.jsx)(TrendArrow, { trend }),
+        /* @__PURE__ */ (0, import_jsx_runtime61.jsxs)("span", { className: "ds-stat__sr", children: [
           STAT_TREND_LABEL[trend],
           " "
         ] }),
         delta.value
       ] }),
-      delta.label ? /* @__PURE__ */ (0, import_jsx_runtime60.jsx)("span", { children: delta.label }) : null
+      delta.label ? /* @__PURE__ */ (0, import_jsx_runtime61.jsx)("span", { children: delta.label }) : null
     ] }) : null,
-    description ? /* @__PURE__ */ (0, import_jsx_runtime60.jsx)("p", { className: "ds-stat__description", children: description }) : null,
-    footer ? /* @__PURE__ */ (0, import_jsx_runtime60.jsx)("div", { className: "ds-stat__footer", children: footer }) : null
+    description ? /* @__PURE__ */ (0, import_jsx_runtime61.jsx)("p", { className: "ds-stat__description", children: description }) : null,
+    footer ? /* @__PURE__ */ (0, import_jsx_runtime61.jsx)("div", { className: "ds-stat__footer", children: footer }) : null
   ] }) });
 });
 StatCard.displayName = "StatCard";
 var StatCard_default = StatCard;
 
 // src/components/molecules/CodeBlock/index.tsx
-var import_react59 = __toESM(require("react"));
+var import_react60 = __toESM(require("react"));
 
 // src/components/molecules/CodeBlock/CodeBlock.config.ts
 var CODE_BLOCK_DEFAULTS = {
@@ -16087,14 +16382,14 @@ function normalizeCode(code) {
 }
 
 // src/components/molecules/CodeBlock/index.tsx
-var import_jsx_runtime61 = require("react/jsx-runtime");
+var import_jsx_runtime62 = require("react/jsx-runtime");
 function CopyIcon({ copied }) {
-  return copied ? /* @__PURE__ */ (0, import_jsx_runtime61.jsx)("svg", { viewBox: "0 0 16 16", fill: "none", "aria-hidden": true, focusable: "false", children: /* @__PURE__ */ (0, import_jsx_runtime61.jsx)("path", { d: "m3.5 8.5 3 3 6-7", stroke: "currentColor", strokeWidth: "1.6", strokeLinecap: "round", strokeLinejoin: "round" }) }) : /* @__PURE__ */ (0, import_jsx_runtime61.jsxs)("svg", { viewBox: "0 0 16 16", fill: "none", "aria-hidden": true, focusable: "false", children: [
-    /* @__PURE__ */ (0, import_jsx_runtime61.jsx)("rect", { x: "5.5", y: "5.5", width: "8", height: "8", rx: "1.5", stroke: "currentColor", strokeWidth: "1.4" }),
-    /* @__PURE__ */ (0, import_jsx_runtime61.jsx)("path", { d: "M10.5 3.5v-.5A1.5 1.5 0 0 0 9 1.5H4A1.5 1.5 0 0 0 2.5 3v5A1.5 1.5 0 0 0 4 9.5h.5", stroke: "currentColor", strokeWidth: "1.4" })
+  return copied ? /* @__PURE__ */ (0, import_jsx_runtime62.jsx)("svg", { viewBox: "0 0 16 16", fill: "none", "aria-hidden": true, focusable: "false", children: /* @__PURE__ */ (0, import_jsx_runtime62.jsx)("path", { d: "m3.5 8.5 3 3 6-7", stroke: "currentColor", strokeWidth: "1.6", strokeLinecap: "round", strokeLinejoin: "round" }) }) : /* @__PURE__ */ (0, import_jsx_runtime62.jsxs)("svg", { viewBox: "0 0 16 16", fill: "none", "aria-hidden": true, focusable: "false", children: [
+    /* @__PURE__ */ (0, import_jsx_runtime62.jsx)("rect", { x: "5.5", y: "5.5", width: "8", height: "8", rx: "1.5", stroke: "currentColor", strokeWidth: "1.4" }),
+    /* @__PURE__ */ (0, import_jsx_runtime62.jsx)("path", { d: "M10.5 3.5v-.5A1.5 1.5 0 0 0 9 1.5H4A1.5 1.5 0 0 0 2.5 3v5A1.5 1.5 0 0 0 4 9.5h.5", stroke: "currentColor", strokeWidth: "1.4" })
   ] });
 }
-var CodeBlock = import_react59.default.forwardRef(function CodeBlock2({
+var CodeBlock = import_react60.default.forwardRef(function CodeBlock2({
   code,
   language,
   title,
@@ -16109,17 +16404,17 @@ var CodeBlock = import_react59.default.forwardRef(function CodeBlock2({
   className,
   ...rest
 }, ref) {
-  const text = (0, import_react59.useMemo)(() => normalizeCode(code), [code]);
-  const [copied, setCopied] = (0, import_react59.useState)(false);
-  const timer = (0, import_react59.useRef)(null);
-  (0, import_react59.useEffect)(
+  const text = (0, import_react60.useMemo)(() => normalizeCode(code), [code]);
+  const [copied, setCopied] = (0, import_react60.useState)(false);
+  const timer = (0, import_react60.useRef)(null);
+  (0, import_react60.useEffect)(
     () => () => {
       if (timer.current)
         clearTimeout(timer.current);
     },
     []
   );
-  const handleCopy = (0, import_react59.useCallback)(async () => {
+  const handleCopy = (0, import_react60.useCallback)(async () => {
     const ok = await copyText(text);
     if (!ok)
       return;
@@ -16130,7 +16425,7 @@ var CodeBlock = import_react59.default.forwardRef(function CodeBlock2({
     timer.current = setTimeout(() => setCopied(false), CODE_BLOCK_DEFAULTS.copiedResetMs);
   }, [text, onCopy]);
   const hasHeader = Boolean(title || language);
-  const copyButton = showCopy ? /* @__PURE__ */ (0, import_jsx_runtime61.jsxs)(
+  const copyButton = showCopy ? /* @__PURE__ */ (0, import_jsx_runtime62.jsxs)(
     "button",
     {
       type: "button",
@@ -16139,14 +16434,14 @@ var CodeBlock = import_react59.default.forwardRef(function CodeBlock2({
       "data-copied": copied ? "true" : void 0,
       onClick: handleCopy,
       children: [
-        /* @__PURE__ */ (0, import_jsx_runtime61.jsx)(CopyIcon, { copied }),
-        hasHeader ? /* @__PURE__ */ (0, import_jsx_runtime61.jsx)("span", { "aria-hidden": true, children: copied ? copiedLabel : "Copy" }) : null
+        /* @__PURE__ */ (0, import_jsx_runtime62.jsx)(CopyIcon, { copied }),
+        hasHeader ? /* @__PURE__ */ (0, import_jsx_runtime62.jsx)("span", { "aria-hidden": true, children: copied ? copiedLabel : "Copy" }) : null
       ]
     }
   ) : null;
   const lines = showLineNumbers ? text.split("\n") : null;
   const resolvedMaxHeight = typeof maxHeight === "number" ? `${maxHeight}px` : maxHeight;
-  return /* @__PURE__ */ (0, import_jsx_runtime61.jsxs)(
+  return /* @__PURE__ */ (0, import_jsx_runtime62.jsxs)(
     "div",
     {
       ref,
@@ -16156,28 +16451,28 @@ var CodeBlock = import_react59.default.forwardRef(function CodeBlock2({
       "data-floating-copy": !hasHeader && showCopy ? "true" : void 0,
       ...rest,
       children: [
-        hasHeader ? /* @__PURE__ */ (0, import_jsx_runtime61.jsxs)("div", { className: "ds-code__header", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime61.jsx)("span", { className: "ds-code__title", children: title }),
-          language ? /* @__PURE__ */ (0, import_jsx_runtime61.jsx)("span", { className: "ds-code__lang", children: language }) : null,
+        hasHeader ? /* @__PURE__ */ (0, import_jsx_runtime62.jsxs)("div", { className: "ds-code__header", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime62.jsx)("span", { className: "ds-code__title", children: title }),
+          language ? /* @__PURE__ */ (0, import_jsx_runtime62.jsx)("span", { className: "ds-code__lang", children: language }) : null,
           copyButton
         ] }) : null,
-        /* @__PURE__ */ (0, import_jsx_runtime61.jsxs)("div", { className: "ds-code__body", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime61.jsx)(
+        /* @__PURE__ */ (0, import_jsx_runtime62.jsxs)("div", { className: "ds-code__body", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime62.jsx)(
             "pre",
             {
               className: "ds-code__pre",
               tabIndex: 0,
               style: resolvedMaxHeight ? { maxHeight: resolvedMaxHeight } : void 0,
               "aria-label": typeof title === "string" ? title : language ? `${language} code` : "Code",
-              children: /* @__PURE__ */ (0, import_jsx_runtime61.jsx)("code", { children: lines ? lines.map((line, i) => /* @__PURE__ */ (0, import_jsx_runtime61.jsxs)("span", { className: "ds-code__line", children: [
-                /* @__PURE__ */ (0, import_jsx_runtime61.jsx)("span", { className: "ds-code__ln", "aria-hidden": true, children: i + 1 }),
+              children: /* @__PURE__ */ (0, import_jsx_runtime62.jsx)("code", { children: lines ? lines.map((line, i) => /* @__PURE__ */ (0, import_jsx_runtime62.jsxs)("span", { className: "ds-code__line", children: [
+                /* @__PURE__ */ (0, import_jsx_runtime62.jsx)("span", { className: "ds-code__ln", "aria-hidden": true, children: i + 1 }),
                 line || " "
               ] }, i)) : text })
             }
           ),
           !hasHeader ? copyButton : null
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime61.jsx)("span", { className: "ds-code__status", role: "status", "aria-live": "polite", children: copied ? copiedLabel : "" })
+        /* @__PURE__ */ (0, import_jsx_runtime62.jsx)("span", { className: "ds-code__status", role: "status", "aria-live": "polite", children: copied ? copiedLabel : "" })
       ]
     }
   );
@@ -16186,10 +16481,10 @@ CodeBlock.displayName = "CodeBlock";
 var CodeBlock_default = CodeBlock;
 
 // src/components/molecules/Alert/index.tsx
-var import_react61 = __toESM(require("react"));
+var import_react62 = __toESM(require("react"));
 
 // src/components/molecules/Alert/Alert.config.ts
-var import_react60 = __toESM(require("react"));
+var import_react61 = __toESM(require("react"));
 var ALERT_DEFAULTS = {
   variant: "info",
   appearance: "soft",
@@ -16234,7 +16529,7 @@ var svgProps = {
   "aria-hidden": true,
   focusable: "false"
 };
-var h = import_react60.default.createElement;
+var h = import_react61.default.createElement;
 var ICON_PATHS = {
   info: [h("circle", { key: "c", cx: 10, cy: 10, r: 7.5 }), h("path", { key: "p", d: "M10 9v4.5M10 6.5v.01" })],
   success: [h("circle", { key: "c", cx: 10, cy: 10, r: 7.5 }), h("path", { key: "p", d: "m6.75 10.25 2.25 2.25 4.25-4.75" })],
@@ -16253,8 +16548,8 @@ function getCloseIcon() {
 }
 
 // src/components/molecules/Alert/index.tsx
-var import_jsx_runtime62 = require("react/jsx-runtime");
-var Alert = import_react61.default.forwardRef(function Alert2({
+var import_jsx_runtime63 = require("react/jsx-runtime");
+var Alert = import_react62.default.forwardRef(function Alert2({
   variant = ALERT_DEFAULTS.variant,
   appearance = ALERT_DEFAULTS.appearance,
   title,
@@ -16271,12 +16566,12 @@ var Alert = import_react61.default.forwardRef(function Alert2({
   style,
   ...rest
 }, ref) {
-  const prefix = srPrefix ? /* @__PURE__ */ (0, import_jsx_runtime62.jsxs)("span", { className: "ds-alert__sr", children: [
+  const prefix = srPrefix ? /* @__PURE__ */ (0, import_jsx_runtime63.jsxs)("span", { className: "ds-alert__sr", children: [
     ALERT_SR_PREFIX[variant],
     " "
   ] }) : null;
   const hasTitle = title !== void 0 && title !== null && title !== false;
-  return /* @__PURE__ */ (0, import_jsx_runtime62.jsxs)(
+  return /* @__PURE__ */ (0, import_jsx_runtime63.jsxs)(
     "div",
     {
       ref,
@@ -16288,20 +16583,20 @@ var Alert = import_react61.default.forwardRef(function Alert2({
       ...getLiveProps(variant, live),
       ...rest,
       children: [
-        hideIcon ? null : /* @__PURE__ */ (0, import_jsx_runtime62.jsx)("span", { className: "ds-alert__icon", "aria-hidden": "true", children: icon != null ? icon : getAlertIcon(variant) }),
-        /* @__PURE__ */ (0, import_jsx_runtime62.jsxs)("div", { className: "ds-alert__body", children: [
-          hasTitle ? /* @__PURE__ */ (0, import_jsx_runtime62.jsxs)("p", { className: "ds-alert__title", children: [
+        hideIcon ? null : /* @__PURE__ */ (0, import_jsx_runtime63.jsx)("span", { className: "ds-alert__icon", "aria-hidden": "true", children: icon != null ? icon : getAlertIcon(variant) }),
+        /* @__PURE__ */ (0, import_jsx_runtime63.jsxs)("div", { className: "ds-alert__body", children: [
+          hasTitle ? /* @__PURE__ */ (0, import_jsx_runtime63.jsxs)("p", { className: "ds-alert__title", children: [
             prefix,
             title
           ] }) : null,
-          children ? /* @__PURE__ */ (0, import_jsx_runtime62.jsxs)("div", { className: "ds-alert__description", children: [
+          children ? /* @__PURE__ */ (0, import_jsx_runtime63.jsxs)("div", { className: "ds-alert__description", children: [
             hasTitle ? null : prefix,
             children
           ] }) : null
         ] }),
-        action || onDismiss ? /* @__PURE__ */ (0, import_jsx_runtime62.jsxs)("div", { className: "ds-alert__actions", children: [
-          action ? /* @__PURE__ */ (0, import_jsx_runtime62.jsx)("div", { className: "ds-alert__action", children: action }) : null,
-          onDismiss ? /* @__PURE__ */ (0, import_jsx_runtime62.jsx)("button", { type: "button", className: "ds-alert__dismiss", "aria-label": dismissLabel, onClick: onDismiss, children: getCloseIcon() }) : null
+        action || onDismiss ? /* @__PURE__ */ (0, import_jsx_runtime63.jsxs)("div", { className: "ds-alert__actions", children: [
+          action ? /* @__PURE__ */ (0, import_jsx_runtime63.jsx)("div", { className: "ds-alert__action", children: action }) : null,
+          onDismiss ? /* @__PURE__ */ (0, import_jsx_runtime63.jsx)("button", { type: "button", className: "ds-alert__dismiss", "aria-label": dismissLabel, onClick: onDismiss, children: getCloseIcon() }) : null
         ] }) : null
       ]
     }
@@ -16311,7 +16606,7 @@ Alert.displayName = "Alert";
 var Alert_default = Alert;
 
 // src/components/molecules/Toast/index.tsx
-var import_react62 = __toESM(require("react"));
+var import_react63 = __toESM(require("react"));
 var import_react_dom9 = require("react-dom");
 
 // src/components/molecules/Toast/Toast.config.ts
@@ -16343,8 +16638,8 @@ function nextToastId() {
 }
 
 // src/components/molecules/Toast/index.tsx
-var import_jsx_runtime63 = require("react/jsx-runtime");
-var Toast = import_react62.default.forwardRef(function Toast2({
+var import_jsx_runtime64 = require("react/jsx-runtime");
+var Toast = import_react63.default.forwardRef(function Toast2({
   title,
   description,
   variant = TOAST_DEFAULTS.variant,
@@ -16358,7 +16653,7 @@ var Toast = import_react62.default.forwardRef(function Toast2({
   ...rest
 }, ref) {
   const live = variant === "danger" ? { role: "alert", "aria-atomic": "true" } : {};
-  return /* @__PURE__ */ (0, import_jsx_runtime63.jsxs)(
+  return /* @__PURE__ */ (0, import_jsx_runtime64.jsxs)(
     "div",
     {
       ref,
@@ -16368,27 +16663,27 @@ var Toast = import_react62.default.forwardRef(function Toast2({
       ...live,
       ...rest,
       children: [
-        /* @__PURE__ */ (0, import_jsx_runtime63.jsx)("span", { className: "ds-toast__icon", "aria-hidden": "true", children: getAlertIcon(variant) }),
-        /* @__PURE__ */ (0, import_jsx_runtime63.jsxs)("div", { className: "ds-toast__body", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime63.jsxs)("p", { className: "ds-toast__title", children: [
-            srPrefix ? /* @__PURE__ */ (0, import_jsx_runtime63.jsxs)("span", { className: "ds-alert__sr", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime64.jsx)("span", { className: "ds-toast__icon", "aria-hidden": "true", children: getAlertIcon(variant) }),
+        /* @__PURE__ */ (0, import_jsx_runtime64.jsxs)("div", { className: "ds-toast__body", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime64.jsxs)("p", { className: "ds-toast__title", children: [
+            srPrefix ? /* @__PURE__ */ (0, import_jsx_runtime64.jsxs)("span", { className: "ds-alert__sr", children: [
               ALERT_SR_PREFIX[variant],
               " "
             ] }) : null,
             title
           ] }),
-          description ? /* @__PURE__ */ (0, import_jsx_runtime63.jsx)("div", { className: "ds-toast__description", children: description }) : null,
-          action ? /* @__PURE__ */ (0, import_jsx_runtime63.jsx)("div", { className: "ds-toast__action", children: /* @__PURE__ */ (0, import_jsx_runtime63.jsx)(Button_default, { size: "sm", variant: "outlineSecondary", onClick: action.onClick, children: action.label }) }) : null
+          description ? /* @__PURE__ */ (0, import_jsx_runtime64.jsx)("div", { className: "ds-toast__description", children: description }) : null,
+          action ? /* @__PURE__ */ (0, import_jsx_runtime64.jsx)("div", { className: "ds-toast__action", children: /* @__PURE__ */ (0, import_jsx_runtime64.jsx)(Button_default, { size: "sm", variant: "outlineSecondary", onClick: action.onClick, children: action.label }) }) : null
         ] }),
-        dismissible && onDismiss ? /* @__PURE__ */ (0, import_jsx_runtime63.jsx)("button", { type: "button", className: "ds-toast__dismiss", "aria-label": dismissLabel, onClick: onDismiss, children: getCloseIcon() }) : null
+        dismissible && onDismiss ? /* @__PURE__ */ (0, import_jsx_runtime64.jsx)("button", { type: "button", className: "ds-toast__dismiss", "aria-label": dismissLabel, onClick: onDismiss, children: getCloseIcon() }) : null
       ]
     }
   );
 });
 Toast.displayName = "Toast";
-var ToastContext = (0, import_react62.createContext)(null);
+var ToastContext = (0, import_react63.createContext)(null);
 function useToast() {
-  const ctx = (0, import_react62.useContext)(ToastContext);
+  const ctx = (0, import_react63.useContext)(ToastContext);
   if (!ctx)
     throw new Error("useToast must be used within a <ToastProvider>.");
   return ctx;
@@ -16396,11 +16691,11 @@ function useToast() {
 function ToastItem({ record, defaultDuration, documentHidden, dismissLabel, onClose }) {
   var _a;
   const { id, title, description, variant, action, dismissible = TOAST_DEFAULTS.dismissible, closing } = record;
-  const [hovered, setHovered] = (0, import_react62.useState)(false);
-  const [focusWithin, setFocusWithin] = (0, import_react62.useState)(false);
-  const remaining = (0, import_react62.useRef)((_a = record.duration) != null ? _a : action ? Infinity : defaultDuration);
+  const [hovered, setHovered] = (0, import_react63.useState)(false);
+  const [focusWithin, setFocusWithin] = (0, import_react63.useState)(false);
+  const remaining = (0, import_react63.useRef)((_a = record.duration) != null ? _a : action ? Infinity : defaultDuration);
   const paused = hovered || focusWithin || documentHidden || closing;
-  (0, import_react62.useEffect)(() => {
+  (0, import_react63.useEffect)(() => {
     if (paused || !Number.isFinite(remaining.current))
       return void 0;
     const startedAt = Date.now();
@@ -16410,8 +16705,8 @@ function ToastItem({ record, defaultDuration, documentHidden, dismissLabel, onCl
       remaining.current -= Date.now() - startedAt;
     };
   }, [paused, id, onClose]);
-  const close = (0, import_react62.useCallback)(() => onClose(id), [id, onClose]);
-  return /* @__PURE__ */ (0, import_jsx_runtime63.jsx)(
+  const close = (0, import_react63.useCallback)(() => onClose(id), [id, onClose]);
+  return /* @__PURE__ */ (0, import_jsx_runtime64.jsx)(
     Toast,
     {
       title,
@@ -16451,13 +16746,13 @@ function ToastProvider({
   label = TOAST_DEFAULTS.label,
   dismissLabel = TOAST_DEFAULTS.dismissLabel
 }) {
-  const [records, setRecords] = (0, import_react62.useState)([]);
-  const [mounted, setMounted] = (0, import_react62.useState)(false);
-  const [documentHidden, setDocumentHidden] = (0, import_react62.useState)(false);
-  const regionRef = (0, import_react62.useRef)(null);
-  const restoreFocusRef = (0, import_react62.useRef)(null);
-  const exitTimers = (0, import_react62.useRef)(/* @__PURE__ */ new Map());
-  (0, import_react62.useEffect)(() => {
+  const [records, setRecords] = (0, import_react63.useState)([]);
+  const [mounted, setMounted] = (0, import_react63.useState)(false);
+  const [documentHidden, setDocumentHidden] = (0, import_react63.useState)(false);
+  const regionRef = (0, import_react63.useRef)(null);
+  const restoreFocusRef = (0, import_react63.useRef)(null);
+  const exitTimers = (0, import_react63.useRef)(/* @__PURE__ */ new Map());
+  (0, import_react63.useEffect)(() => {
     setMounted(true);
     setDocumentHidden(isDocumentHidden());
     const onVisibility = () => setDocumentHidden(isDocumentHidden());
@@ -16469,11 +16764,11 @@ function ToastProvider({
       timers.clear();
     };
   }, []);
-  const remove = (0, import_react62.useCallback)((id) => {
+  const remove = (0, import_react63.useCallback)((id) => {
     exitTimers.current.delete(id);
     setRecords((prev) => prev.filter((r) => r.id !== id));
   }, []);
-  const moveFocusFrom = (0, import_react62.useCallback)((id) => {
+  const moveFocusFrom = (0, import_react63.useCallback)((id) => {
     var _a;
     const region = regionRef.current;
     if (!region || typeof document === "undefined")
@@ -16498,7 +16793,7 @@ function ToastProvider({
     }
     region.focus();
   }, []);
-  const close = (0, import_react62.useCallback)(
+  const close = (0, import_react63.useCallback)(
     (id) => {
       moveFocusFrom(id);
       setRecords((prev) => prev.map((r) => r.id === id && !r.closing ? { ...r, closing: true } : r));
@@ -16512,7 +16807,7 @@ function ToastProvider({
     },
     [moveFocusFrom, remove]
   );
-  const toast = (0, import_react62.useCallback)((options) => {
+  const toast = (0, import_react63.useCallback)((options) => {
     var _a;
     const id = (_a = options.id) != null ? _a : nextToastId();
     const pending = exitTimers.current.get(id);
@@ -16529,17 +16824,17 @@ function ToastProvider({
     });
     return id;
   }, []);
-  const recordsRef = (0, import_react62.useRef)(records);
+  const recordsRef = (0, import_react63.useRef)(records);
   recordsRef.current = records;
-  const dismissAll = (0, import_react62.useCallback)(() => {
+  const dismissAll = (0, import_react63.useCallback)(() => {
     recordsRef.current.forEach((r) => {
       if (!r.closing)
         close(r.id);
     });
   }, [close]);
-  const value = (0, import_react62.useMemo)(() => ({ toast, dismiss: close, dismissAll }), [toast, close, dismissAll]);
+  const value = (0, import_react63.useMemo)(() => ({ toast, dismiss: close, dismissAll }), [toast, close, dismissAll]);
   const hasToasts = records.length > 0;
-  (0, import_react62.useEffect)(() => {
+  (0, import_react63.useEffect)(() => {
     if (!hasToasts)
       return void 0;
     const onKeyDown = (e) => {
@@ -16555,10 +16850,10 @@ function ToastProvider({
     return () => document.removeEventListener("keydown", onKeyDown);
   }, [hasToasts]);
   const visible = records.slice(0, Math.max(1, max));
-  return /* @__PURE__ */ (0, import_jsx_runtime63.jsxs)(ToastContext.Provider, { value, children: [
+  return /* @__PURE__ */ (0, import_jsx_runtime64.jsxs)(ToastContext.Provider, { value, children: [
     children,
     mounted ? (0, import_react_dom9.createPortal)(
-      /* @__PURE__ */ (0, import_jsx_runtime63.jsx)(
+      /* @__PURE__ */ (0, import_jsx_runtime64.jsx)(
         "section",
         {
           ref: regionRef,
@@ -16575,7 +16870,7 @@ function ToastProvider({
           },
           "data-position": position,
           "data-empty": hasToasts ? void 0 : "true",
-          children: visible.map((record) => /* @__PURE__ */ (0, import_jsx_runtime63.jsx)(
+          children: visible.map((record) => /* @__PURE__ */ (0, import_jsx_runtime64.jsx)(
             ToastItem,
             {
               record,
@@ -16596,7 +16891,7 @@ ToastProvider.displayName = "ToastProvider";
 var Toast_default = Toast;
 
 // src/components/molecules/Drawer/index.tsx
-var import_react63 = __toESM(require("react"));
+var import_react64 = __toESM(require("react"));
 var import_react_dom10 = require("react-dom");
 
 // src/components/molecules/Drawer/Drawer.config.ts
@@ -16707,9 +17002,9 @@ function nearestSnapIndex(height, snapPx) {
 }
 
 // src/components/molecules/Drawer/index.tsx
-var import_jsx_runtime64 = require("react/jsx-runtime");
+var import_jsx_runtime65 = require("react/jsx-runtime");
 function CloseGlyph() {
-  return /* @__PURE__ */ (0, import_jsx_runtime64.jsx)("svg", { viewBox: "0 0 16 16", width: "16", height: "16", "aria-hidden": true, focusable: "false", children: /* @__PURE__ */ (0, import_jsx_runtime64.jsx)(
+  return /* @__PURE__ */ (0, import_jsx_runtime65.jsx)("svg", { viewBox: "0 0 16 16", width: "16", height: "16", "aria-hidden": true, focusable: "false", children: /* @__PURE__ */ (0, import_jsx_runtime65.jsx)(
     "path",
     {
       d: "M4 4l8 8M12 4l-8 8",
@@ -16720,7 +17015,7 @@ function CloseGlyph() {
     }
   ) });
 }
-var Drawer = import_react63.default.forwardRef(function Drawer2({
+var Drawer = import_react64.default.forwardRef(function Drawer2({
   open,
   onOpenChange,
   side = DRAWER_DEFAULTS.side,
@@ -16750,43 +17045,43 @@ var Drawer = import_react63.default.forwardRef(function Drawer2({
   snap: snapProp,
   onSnapChange
 }, forwardedRef) {
-  const autoId = (0, import_react63.useId)();
+  const autoId = (0, import_react64.useId)();
   const layerId = `drawer-${autoId}`;
-  const parentLayerId = (0, import_react63.useContext)(OverlayLayerContext);
+  const parentLayerId = (0, import_react64.useContext)(OverlayLayerContext);
   const baseId = id != null ? id : `ds-drawer-${autoId.replace(/:/g, "")}`;
   const titleId = `${baseId}-title`;
   const descriptionId = `${baseId}-description`;
-  const panelRef = (0, import_react63.useRef)(null);
-  const bodyRef = (0, import_react63.useRef)(null);
-  const lastFocusedRef = (0, import_react63.useRef)(null);
-  const ownedFocusTargetRef = (0, import_react63.useRef)(null);
-  const onOpenChangeRef = (0, import_react63.useRef)(onOpenChange);
+  const panelRef = (0, import_react64.useRef)(null);
+  const bodyRef = (0, import_react64.useRef)(null);
+  const lastFocusedRef = (0, import_react64.useRef)(null);
+  const ownedFocusTargetRef = (0, import_react64.useRef)(null);
+  const onOpenChangeRef = (0, import_react64.useRef)(onOpenChange);
   onOpenChangeRef.current = onOpenChange;
-  const returnFocusRef = (0, import_react63.useRef)(returnFocus);
+  const returnFocusRef = (0, import_react64.useRef)(returnFocus);
   returnFocusRef.current = returnFocus;
-  const initialFocusRefRef = (0, import_react63.useRef)(initialFocusRef);
+  const initialFocusRefRef = (0, import_react64.useRef)(initialFocusRef);
   initialFocusRefRef.current = initialFocusRef;
-  const [present, setPresent] = (0, import_react63.useState)(open);
+  const [present, setPresent] = (0, import_react64.useState)(open);
   if (open && !present)
     setPresent(true);
-  const [bodyScrollable, setBodyScrollable] = (0, import_react63.useState)(false);
+  const [bodyScrollable, setBodyScrollable] = (0, import_react64.useState)(false);
   const isSheet = side === "bottom";
   const snapList = isSheet && snapPoints && snapPoints.length > 0 ? snapPoints : null;
   const showHandle = isSheet && handle;
   const canSwipe = showHandle && (swipeToDismiss != null ? swipeToDismiss : handle);
   const clampSnap = (i) => snapList ? Math.min(Math.max(0, Math.round(i)), snapList.length - 1) : 0;
-  const [innerSnap, setInnerSnap] = (0, import_react63.useState)(() => clampSnap(defaultSnap));
-  const [prevOpen, setPrevOpen] = (0, import_react63.useState)(open);
+  const [innerSnap, setInnerSnap] = (0, import_react64.useState)(() => clampSnap(defaultSnap));
+  const [prevOpen, setPrevOpen] = (0, import_react64.useState)(open);
   if (open !== prevOpen) {
     setPrevOpen(open);
     if (open)
       setInnerSnap(clampSnap(defaultSnap));
   }
   const snapIndex = clampSnap(snapProp != null ? snapProp : innerSnap);
-  const [snapAnnouncement, setSnapAnnouncement] = (0, import_react63.useState)("");
-  const dragRef = (0, import_react63.useRef)(null);
-  const suppressHandleClickRef = (0, import_react63.useRef)(false);
-  const setPanelRef = (0, import_react63.useCallback)(
+  const [snapAnnouncement, setSnapAnnouncement] = (0, import_react64.useState)("");
+  const dragRef = (0, import_react64.useRef)(null);
+  const suppressHandleClickRef = (0, import_react64.useRef)(false);
+  const setPanelRef = (0, import_react64.useCallback)(
     (node) => {
       panelRef.current = node;
       if (typeof forwardedRef === "function")
@@ -16796,12 +17091,12 @@ var Drawer = import_react63.default.forwardRef(function Drawer2({
     },
     [forwardedRef]
   );
-  const onBeforeCloseRef = (0, import_react63.useRef)(onBeforeClose);
+  const onBeforeCloseRef = (0, import_react64.useRef)(onBeforeClose);
   onBeforeCloseRef.current = onBeforeClose;
-  const guardPendingRef = (0, import_react63.useRef)(false);
-  const openRef = (0, import_react63.useRef)(open);
+  const guardPendingRef = (0, import_react64.useRef)(false);
+  const openRef = (0, import_react64.useRef)(open);
   openRef.current = open;
-  const requestClose = (0, import_react63.useCallback)(() => {
+  const requestClose = (0, import_react64.useCallback)(() => {
     runGuardedClose(
       onBeforeCloseRef.current,
       () => onOpenChangeRef.current(false),
@@ -16809,7 +17104,7 @@ var Drawer = import_react63.default.forwardRef(function Drawer2({
       () => openRef.current
     );
   }, []);
-  (0, import_react63.useEffect)(() => {
+  (0, import_react64.useEffect)(() => {
     if (open || !present)
       return void 0;
     const panel = panelRef.current;
@@ -16821,13 +17116,13 @@ var Drawer = import_react63.default.forwardRef(function Drawer2({
     const timer = setTimeout(() => setPresent(false), DRAWER_EXIT_FALLBACK_MS);
     return () => clearTimeout(timer);
   }, [open, present]);
-  (0, import_react63.useEffect)(() => {
+  (0, import_react64.useEffect)(() => {
     if (!open)
       return void 0;
     pushLayer(layerId, parentLayerId);
     return () => popLayer(layerId);
   }, [open, layerId, parentLayerId]);
-  (0, import_react63.useEffect)(() => {
+  (0, import_react64.useEffect)(() => {
     if (!open || !modal)
       return void 0;
     const onFocusIn = (e) => {
@@ -16856,7 +17151,7 @@ var Drawer = import_react63.default.forwardRef(function Drawer2({
     document.addEventListener("focusin", onFocusIn);
     return () => document.removeEventListener("focusin", onFocusIn);
   }, [open, modal, layerId]);
-  (0, import_react63.useEffect)(() => {
+  (0, import_react64.useEffect)(() => {
     var _a, _b, _c;
     if (!open)
       return void 0;
@@ -16873,13 +17168,13 @@ var Drawer = import_react63.default.forwardRef(function Drawer2({
       }
     };
   }, [open]);
-  (0, import_react63.useEffect)(() => {
+  (0, import_react64.useEffect)(() => {
     if (!open || !modal)
       return void 0;
     acquireBodyScrollLock();
     return () => releaseBodyScrollLock();
   }, [open, modal]);
-  (0, import_react63.useEffect)(() => {
+  (0, import_react64.useEffect)(() => {
     if (!open || !closeOnEscape)
       return void 0;
     const onKeyDown = (e) => {
@@ -16894,7 +17189,7 @@ var Drawer = import_react63.default.forwardRef(function Drawer2({
     document.addEventListener("keydown", onKeyDown);
     return () => document.removeEventListener("keydown", onKeyDown);
   }, [open, closeOnEscape, requestClose, layerId]);
-  (0, import_react63.useEffect)(() => {
+  (0, import_react64.useEffect)(() => {
     const body = bodyRef.current;
     if (!present || !body)
       return void 0;
@@ -17055,7 +17350,7 @@ var Drawer = import_react63.default.forwardRef(function Drawer2({
       setPresent(false);
   };
   return (0, import_react_dom10.createPortal)(
-    /* @__PURE__ */ (0, import_jsx_runtime64.jsx)(OverlayLayerContext.Provider, { value: layerId, children: /* @__PURE__ */ (0, import_jsx_runtime64.jsxs)(
+    /* @__PURE__ */ (0, import_jsx_runtime65.jsx)(OverlayLayerContext.Provider, { value: layerId, children: /* @__PURE__ */ (0, import_jsx_runtime65.jsxs)(
       "div",
       {
         className: "ds-drawer-root",
@@ -17064,7 +17359,7 @@ var Drawer = import_react63.default.forwardRef(function Drawer2({
           ownedFocusTargetRef.current = e.target;
         },
         children: [
-          modal ? /* @__PURE__ */ (0, import_jsx_runtime64.jsx)(
+          modal ? /* @__PURE__ */ (0, import_jsx_runtime65.jsx)(
             "div",
             {
               className: "ds-drawer__backdrop",
@@ -17077,7 +17372,7 @@ var Drawer = import_react63.default.forwardRef(function Drawer2({
               } : void 0
             }
           ) : null,
-          /* @__PURE__ */ (0, import_jsx_runtime64.jsxs)(
+          /* @__PURE__ */ (0, import_jsx_runtime65.jsxs)(
             "div",
             {
               ref: setPanelRef,
@@ -17097,7 +17392,7 @@ var Drawer = import_react63.default.forwardRef(function Drawer2({
               onKeyDown: handlePanelKeyDown,
               onAnimationEnd: handleAnimationEnd,
               children: [
-                showHandle && snapList ? /* @__PURE__ */ (0, import_jsx_runtime64.jsx)(
+                showHandle && snapList ? /* @__PURE__ */ (0, import_jsx_runtime65.jsx)(
                   "button",
                   {
                     type: "button",
@@ -17108,31 +17403,31 @@ var Drawer = import_react63.default.forwardRef(function Drawer2({
                     onClick: handleHandleClick,
                     onKeyDown: handleHandleKeyDown,
                     ...gestureHandlers,
-                    children: /* @__PURE__ */ (0, import_jsx_runtime64.jsx)("span", { className: "ds-drawer__handle-bar", "aria-hidden": "true" })
+                    children: /* @__PURE__ */ (0, import_jsx_runtime65.jsx)("span", { className: "ds-drawer__handle-bar", "aria-hidden": "true" })
                   }
                 ) : showHandle ? (
                   // Pointer-only grip (swipe-to-dismiss); keyboard users close with the X button or Escape.
-                  /* @__PURE__ */ (0, import_jsx_runtime64.jsx)("div", { className: "ds-drawer__handle", "data-drawer-handle": "", "aria-hidden": "true", ...gestureHandlers, children: /* @__PURE__ */ (0, import_jsx_runtime64.jsx)("span", { className: "ds-drawer__handle-bar" }) })
+                  /* @__PURE__ */ (0, import_jsx_runtime65.jsx)("div", { className: "ds-drawer__handle", "data-drawer-handle": "", "aria-hidden": "true", ...gestureHandlers, children: /* @__PURE__ */ (0, import_jsx_runtime65.jsx)("span", { className: "ds-drawer__handle-bar" }) })
                 ) : null,
-                showHandle && snapList ? /* @__PURE__ */ (0, import_jsx_runtime64.jsx)("span", { className: "ds-drawer__sr", role: "status", "aria-live": "polite", "aria-atomic": "true", children: snapAnnouncement }) : null,
-                /* @__PURE__ */ (0, import_jsx_runtime64.jsxs)("div", { className: "ds-drawer__header", children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime64.jsxs)("div", { className: "ds-drawer__heading", children: [
-                    /* @__PURE__ */ (0, import_jsx_runtime64.jsx)("h2", { id: titleId, className: "ds-drawer__title", children: title }),
-                    description != null ? /* @__PURE__ */ (0, import_jsx_runtime64.jsx)("div", { id: descriptionId, className: "ds-drawer__description", children: description }) : null
+                showHandle && snapList ? /* @__PURE__ */ (0, import_jsx_runtime65.jsx)("span", { className: "ds-drawer__sr", role: "status", "aria-live": "polite", "aria-atomic": "true", children: snapAnnouncement }) : null,
+                /* @__PURE__ */ (0, import_jsx_runtime65.jsxs)("div", { className: "ds-drawer__header", children: [
+                  /* @__PURE__ */ (0, import_jsx_runtime65.jsxs)("div", { className: "ds-drawer__heading", children: [
+                    /* @__PURE__ */ (0, import_jsx_runtime65.jsx)("h2", { id: titleId, className: "ds-drawer__title", children: title }),
+                    description != null ? /* @__PURE__ */ (0, import_jsx_runtime65.jsx)("div", { id: descriptionId, className: "ds-drawer__description", children: description }) : null
                   ] }),
-                  headerActions != null && headerActions !== false ? /* @__PURE__ */ (0, import_jsx_runtime64.jsx)("div", { className: "ds-drawer__header-actions", children: headerActions }) : null,
-                  showCloseButton ? /* @__PURE__ */ (0, import_jsx_runtime64.jsx)(
+                  headerActions != null && headerActions !== false ? /* @__PURE__ */ (0, import_jsx_runtime65.jsx)("div", { className: "ds-drawer__header-actions", children: headerActions }) : null,
+                  showCloseButton ? /* @__PURE__ */ (0, import_jsx_runtime65.jsx)(
                     "button",
                     {
                       type: "button",
                       className: "ds-drawer__close",
                       "aria-label": closeLabel,
                       onClick: requestClose,
-                      children: /* @__PURE__ */ (0, import_jsx_runtime64.jsx)(CloseGlyph, {})
+                      children: /* @__PURE__ */ (0, import_jsx_runtime65.jsx)(CloseGlyph, {})
                     }
                   ) : null
                 ] }),
-                /* @__PURE__ */ (0, import_jsx_runtime64.jsx)(
+                /* @__PURE__ */ (0, import_jsx_runtime65.jsx)(
                   "div",
                   {
                     ref: bodyRef,
@@ -17143,7 +17438,7 @@ var Drawer = import_react63.default.forwardRef(function Drawer2({
                     children
                   }
                 ),
-                footer != null ? /* @__PURE__ */ (0, import_jsx_runtime64.jsx)("div", { className: "ds-drawer__footer", children: footer }) : null
+                footer != null ? /* @__PURE__ */ (0, import_jsx_runtime65.jsx)("div", { className: "ds-drawer__footer", children: footer }) : null
               ]
             }
           )
@@ -17155,14 +17450,14 @@ var Drawer = import_react63.default.forwardRef(function Drawer2({
 });
 Drawer.displayName = "Drawer";
 var Sheet = Drawer;
-var BottomSheet = import_react63.default.forwardRef(function BottomSheet2({ handle = true, ...props }, ref) {
-  return /* @__PURE__ */ (0, import_jsx_runtime64.jsx)(Drawer, { ...props, handle, side: "bottom", ref });
+var BottomSheet = import_react64.default.forwardRef(function BottomSheet2({ handle = true, ...props }, ref) {
+  return /* @__PURE__ */ (0, import_jsx_runtime65.jsx)(Drawer, { ...props, handle, side: "bottom", ref });
 });
 BottomSheet.displayName = "BottomSheet";
 var Drawer_default = Drawer;
 
 // src/components/molecules/TagInput/index.tsx
-var import_react64 = __toESM(require("react"));
+var import_react65 = __toESM(require("react"));
 
 // src/components/molecules/TagInput/TagInput.config.ts
 var TAG_INPUT_DEFAULTS = {
@@ -17220,11 +17515,11 @@ function splitPending(text, separators) {
 }
 
 // src/components/molecules/TagInput/index.tsx
-var import_jsx_runtime65 = require("react/jsx-runtime");
+var import_jsx_runtime66 = require("react/jsx-runtime");
 function hasContent2(node) {
   return node !== void 0 && node !== null && node !== false && node !== true && node !== "";
 }
-var TagInput = import_react64.default.forwardRef(function TagInput2({
+var TagInput = import_react65.default.forwardRef(function TagInput2({
   value: valueProp,
   defaultValue,
   onChange,
@@ -17257,36 +17552,36 @@ var TagInput = import_react64.default.forwardRef(function TagInput2({
     "aria-labelledby": ariaLabelledByProp,
     ...rootRest
   } = rest;
-  const labels = (0, import_react64.useMemo)(() => ({ ...TAG_INPUT_LABELS, ...labelsProp }), [labelsProp]);
+  const labels = (0, import_react65.useMemo)(() => ({ ...TAG_INPUT_LABELS, ...labelsProp }), [labelsProp]);
   const field = useFormField();
-  const reactId = (0, import_react64.useId)().replace(/:/g, "");
+  const reactId = (0, import_react65.useId)().replace(/:/g, "");
   const inputId = (_a = idProp != null ? idProp : field == null ? void 0 : field.id) != null ? _a : `ds-tag-input-${reactId}`;
   const labelId = `ds-tag-input-${reactId}-label`;
   const messageId = `ds-tag-input-${reactId}-message`;
   const listboxId = `ds-tag-input-${reactId}-listbox`;
   const optionId = (i) => `ds-tag-input-${reactId}-option-${i}`;
   const isControlled = valueProp !== void 0;
-  const [innerTags, setInnerTags] = (0, import_react64.useState)(() => defaultValue != null ? defaultValue : []);
+  const [innerTags, setInnerTags] = (0, import_react65.useState)(() => defaultValue != null ? defaultValue : []);
   const tags = isControlled ? valueProp : innerTags;
-  const tagsRef = (0, import_react64.useRef)(tags);
+  const tagsRef = (0, import_react65.useRef)(tags);
   tagsRef.current = tags;
-  const [text, setText] = (0, import_react64.useState)("");
-  const [message, setMessage] = (0, import_react64.useState)(null);
-  const [announcement, setAnnouncement] = (0, import_react64.useState)("");
-  const [listOpen, setListOpen] = (0, import_react64.useState)(false);
-  const [activeIndex, setActiveIndex] = (0, import_react64.useState)(-1);
-  const inputRef = (0, import_react64.useRef)(null);
-  const listRef = (0, import_react64.useRef)(null);
+  const [text, setText] = (0, import_react65.useState)("");
+  const [message, setMessage] = (0, import_react65.useState)(null);
+  const [announcement, setAnnouncement] = (0, import_react65.useState)("");
+  const [listOpen, setListOpen] = (0, import_react65.useState)(false);
+  const [activeIndex, setActiveIndex] = (0, import_react65.useState)(-1);
+  const inputRef = (0, import_react65.useRef)(null);
+  const listRef = (0, import_react65.useRef)(null);
   const interactive = !disabled && !readOnly;
   const atLimit = maxTags !== void 0 && tags.length >= maxTags;
   const hasSuggestions = suggestions !== void 0;
-  const filtered = (0, import_react64.useMemo)(
+  const filtered = (0, import_react65.useMemo)(
     () => hasSuggestions ? filterSuggestions(suggestions != null ? suggestions : [], text, tags, allowDuplicates) : [],
     [hasSuggestions, suggestions, text, tags, allowDuplicates]
   );
   const showList = hasSuggestions && listOpen && interactive && filtered.length > 0;
-  const announce = (0, import_react64.useCallback)((msg) => setAnnouncement(msg), []);
-  const commit = (0, import_react64.useCallback)(
+  const announce = (0, import_react65.useCallback)((msg) => setAnnouncement(msg), []);
+  const commit = (0, import_react65.useCallback)(
     (next) => {
       if (!isControlled)
         setInnerTags(next);
@@ -17295,7 +17590,7 @@ var TagInput = import_react64.default.forwardRef(function TagInput2({
     },
     [isControlled, onChange]
   );
-  const addTags = (0, import_react64.useCallback)(
+  const addTags = (0, import_react65.useCallback)(
     (candidates) => {
       let next = [...tagsRef.current];
       const rejected = [];
@@ -17333,7 +17628,7 @@ var TagInput = import_react64.default.forwardRef(function TagInput2({
     },
     [allowDuplicates, announce, commit, labels, maxTags, validate]
   );
-  const removeAt = (0, import_react64.useCallback)(
+  const removeAt = (0, import_react65.useCallback)(
     (index) => {
       const current = tagsRef.current;
       const tag = current[index];
@@ -17525,7 +17820,7 @@ var TagInput = import_react64.default.forwardRef(function TagInput2({
   const inputLabelledBy = ariaLabelledByProp != null ? ariaLabelledByProp : showOwnLabel ? labelId : void 0;
   const chipSize = TAG_INPUT_CHIP_SIZE[size];
   const activeOptionId = showList && activeIndex >= 0 ? optionId(activeIndex) : void 0;
-  return /* @__PURE__ */ (0, import_jsx_runtime65.jsxs)(
+  return /* @__PURE__ */ (0, import_jsx_runtime66.jsxs)(
     "div",
     {
       ref,
@@ -17536,11 +17831,11 @@ var TagInput = import_react64.default.forwardRef(function TagInput2({
       "data-invalid": invalid ? "true" : void 0,
       ...rootRest,
       children: [
-        showOwnLabel ? /* @__PURE__ */ (0, import_jsx_runtime65.jsxs)("label", { id: labelId, htmlFor: inputId, className: "ds-tag-input__label", children: [
+        showOwnLabel ? /* @__PURE__ */ (0, import_jsx_runtime66.jsxs)("label", { id: labelId, htmlFor: inputId, className: "ds-tag-input__label", children: [
           label,
-          requiredProp ? /* @__PURE__ */ (0, import_jsx_runtime65.jsx)("span", { className: "ds-tag-input__required", "aria-hidden": "true", children: " *" }) : null
+          requiredProp ? /* @__PURE__ */ (0, import_jsx_runtime66.jsx)("span", { className: "ds-tag-input__required", "aria-hidden": "true", children: " *" }) : null
         ] }) : null,
-        /* @__PURE__ */ (0, import_jsx_runtime65.jsxs)(
+        /* @__PURE__ */ (0, import_jsx_runtime66.jsxs)(
           "div",
           {
             className: "ds-tag-input__field",
@@ -17552,13 +17847,13 @@ var TagInput = import_react64.default.forwardRef(function TagInput2({
               }
             },
             children: [
-              tags.length > 0 ? /* @__PURE__ */ (0, import_jsx_runtime65.jsx)("ul", { ref: listRef, className: "ds-tag-input__chips", "aria-label": labels.list, children: tags.map((tag, index) => /* @__PURE__ */ (0, import_jsx_runtime65.jsx)(
+              tags.length > 0 ? /* @__PURE__ */ (0, import_jsx_runtime66.jsx)("ul", { ref: listRef, className: "ds-tag-input__chips", "aria-label": labels.list, children: tags.map((tag, index) => /* @__PURE__ */ (0, import_jsx_runtime66.jsx)(
                 "li",
                 {
                   className: "ds-tag-input__chip",
                   "data-tag-index": index,
                   onKeyDown: handleChipKeyDown(index),
-                  children: /* @__PURE__ */ (0, import_jsx_runtime65.jsx)(
+                  children: /* @__PURE__ */ (0, import_jsx_runtime66.jsx)(
                     Badge_default,
                     {
                       variant: "neutral",
@@ -17573,7 +17868,7 @@ var TagInput = import_react64.default.forwardRef(function TagInput2({
                 },
                 `${tag}-${index}`
               )) }) : null,
-              /* @__PURE__ */ (0, import_jsx_runtime65.jsx)(
+              /* @__PURE__ */ (0, import_jsx_runtime66.jsx)(
                 "input",
                 {
                   ref: inputRef,
@@ -17603,7 +17898,7 @@ var TagInput = import_react64.default.forwardRef(function TagInput2({
                   onFocus: () => setListOpen(true)
                 }
               ),
-              hasSuggestions ? /* @__PURE__ */ (0, import_jsx_runtime65.jsx)(
+              hasSuggestions ? /* @__PURE__ */ (0, import_jsx_runtime66.jsx)(
                 "ul",
                 {
                   id: listboxId,
@@ -17611,7 +17906,7 @@ var TagInput = import_react64.default.forwardRef(function TagInput2({
                   "aria-label": labels.suggestions,
                   className: "ds-tag-input__listbox",
                   hidden: !showList,
-                  children: showList ? filtered.map((s, i) => /* @__PURE__ */ (0, import_jsx_runtime65.jsx)(
+                  children: showList ? filtered.map((s, i) => /* @__PURE__ */ (0, import_jsx_runtime66.jsx)(
                     "li",
                     {
                       id: optionId(i),
@@ -17631,8 +17926,8 @@ var TagInput = import_react64.default.forwardRef(function TagInput2({
             ]
           }
         ),
-        name !== void 0 ? /* @__PURE__ */ (0, import_jsx_runtime65.jsx)("input", { type: "hidden", name, value: tags.join(",") }) : null,
-        ownMessage ? /* @__PURE__ */ (0, import_jsx_runtime65.jsx)(
+        name !== void 0 ? /* @__PURE__ */ (0, import_jsx_runtime66.jsx)("input", { type: "hidden", name, value: tags.join(",") }) : null,
+        ownMessage ? /* @__PURE__ */ (0, import_jsx_runtime66.jsx)(
           "p",
           {
             id: messageId,
@@ -17641,7 +17936,7 @@ var TagInput = import_react64.default.forwardRef(function TagInput2({
             children: ownMessage
           }
         ) : null,
-        /* @__PURE__ */ (0, import_jsx_runtime65.jsx)("span", { className: "ds-tag-input__sr", role: "status", "aria-live": "polite", "aria-atomic": "true", children: announcement })
+        /* @__PURE__ */ (0, import_jsx_runtime66.jsx)("span", { className: "ds-tag-input__sr", role: "status", "aria-live": "polite", "aria-atomic": "true", children: announcement })
       ]
     }
   );
@@ -17651,7 +17946,7 @@ TagInput[FORM_FIELD_CONSUMER_KEY] = true;
 var TagInput_default = TagInput;
 
 // src/components/molecules/TimePicker/index.tsx
-var import_react65 = __toESM(require("react"));
+var import_react66 = __toESM(require("react"));
 
 // src/components/molecules/TimePicker/TimePicker.config.ts
 var TIME_PICKER_DEFAULTS = {
@@ -17838,20 +18133,20 @@ function buildOptions(step, min, max) {
 }
 
 // src/components/molecules/TimePicker/index.tsx
-var import_jsx_runtime66 = require("react/jsx-runtime");
+var import_jsx_runtime67 = require("react/jsx-runtime");
 function hasContent3(node) {
   return node !== void 0 && node !== null && node !== false && node !== true && node !== "";
 }
 function ClockGlyph() {
-  return /* @__PURE__ */ (0, import_jsx_runtime66.jsxs)("svg", { viewBox: "0 0 20 20", width: "16", height: "16", fill: "none", "aria-hidden": true, focusable: "false", children: [
-    /* @__PURE__ */ (0, import_jsx_runtime66.jsx)("circle", { cx: "10", cy: "10", r: "7.25", stroke: "currentColor", strokeWidth: "1.6" }),
-    /* @__PURE__ */ (0, import_jsx_runtime66.jsx)("path", { d: "M10 6v4.25l2.75 1.75", stroke: "currentColor", strokeWidth: "1.6", strokeLinecap: "round", strokeLinejoin: "round" })
+  return /* @__PURE__ */ (0, import_jsx_runtime67.jsxs)("svg", { viewBox: "0 0 20 20", width: "16", height: "16", fill: "none", "aria-hidden": true, focusable: "false", children: [
+    /* @__PURE__ */ (0, import_jsx_runtime67.jsx)("circle", { cx: "10", cy: "10", r: "7.25", stroke: "currentColor", strokeWidth: "1.6" }),
+    /* @__PURE__ */ (0, import_jsx_runtime67.jsx)("path", { d: "M10 6v4.25l2.75 1.75", stroke: "currentColor", strokeWidth: "1.6", strokeLinecap: "round", strokeLinejoin: "round" })
   ] });
 }
 function ClearGlyph() {
-  return /* @__PURE__ */ (0, import_jsx_runtime66.jsx)("svg", { viewBox: "0 0 16 16", width: "14", height: "14", "aria-hidden": true, focusable: "false", children: /* @__PURE__ */ (0, import_jsx_runtime66.jsx)("path", { d: "M4 4l8 8M12 4l-8 8", fill: "none", stroke: "currentColor", strokeWidth: "1.75", strokeLinecap: "round" }) });
+  return /* @__PURE__ */ (0, import_jsx_runtime67.jsx)("svg", { viewBox: "0 0 16 16", width: "14", height: "14", "aria-hidden": true, focusable: "false", children: /* @__PURE__ */ (0, import_jsx_runtime67.jsx)("path", { d: "M4 4l8 8M12 4l-8 8", fill: "none", stroke: "currentColor", strokeWidth: "1.75", strokeLinecap: "round" }) });
 }
-var TimePicker = import_react65.default.forwardRef(function TimePicker2({
+var TimePicker = import_react66.default.forwardRef(function TimePicker2({
   value: valueProp,
   defaultValue,
   onChange,
@@ -17883,36 +18178,36 @@ var TimePicker = import_react65.default.forwardRef(function TimePicker2({
   ...rest
 }, forwardedRef) {
   var _a;
-  const labels = (0, import_react65.useMemo)(() => ({ ...TIME_PICKER_LABELS, ...labelsProp }), [labelsProp]);
+  const labels = (0, import_react66.useMemo)(() => ({ ...TIME_PICKER_LABELS, ...labelsProp }), [labelsProp]);
   const field = useFormField();
-  const reactId = (0, import_react65.useId)().replace(/:/g, "");
+  const reactId = (0, import_react66.useId)().replace(/:/g, "");
   const inputId = (_a = idProp != null ? idProp : field == null ? void 0 : field.id) != null ? _a : `ds-time-picker-${reactId}`;
   const labelId = `ds-time-picker-${reactId}-label`;
   const messageId = `ds-time-picker-${reactId}-message`;
   const listboxId = `ds-time-picker-${reactId}-listbox`;
   const optionId = (t) => `ds-time-picker-${reactId}-opt-${t}`;
   const format = formatProp != null ? formatProp : localeFormat(locale);
-  const periods = (0, import_react65.useMemo)(() => getPeriodLabels(locale), [locale]);
+  const periods = (0, import_react66.useMemo)(() => getPeriodLabels(locale), [locale]);
   const min = fromHHmm(minProp);
   const max = fromHHmm(maxProp);
-  const constraints = (0, import_react65.useMemo)(() => ({ min, max, disabledTimes }), [min, max, disabledTimes]);
-  const options = (0, import_react65.useMemo)(() => buildOptions(step, min, max), [step, min, max]);
+  const constraints = (0, import_react66.useMemo)(() => ({ min, max, disabledTimes }), [min, max, disabledTimes]);
+  const options = (0, import_react66.useMemo)(() => buildOptions(step, min, max), [step, min, max]);
   const isControlled = valueProp !== void 0;
-  const [innerValue, setInnerValue] = (0, import_react65.useState)(() => defaultValue != null ? defaultValue : null);
+  const [innerValue, setInnerValue] = (0, import_react66.useState)(() => defaultValue != null ? defaultValue : null);
   const currentValue = isControlled ? valueProp : innerValue;
   const currentMinutes = fromHHmm(currentValue);
-  const display = (0, import_react65.useCallback)(
+  const display = (0, import_react66.useCallback)(
     (minutes) => minutes === null ? "" : formatInputText(minutes, format, periods),
     [format, periods]
   );
-  const [text, setText] = (0, import_react65.useState)(() => display(currentMinutes));
-  const [open, setOpen] = (0, import_react65.useState)(false);
-  const [activeIndex, setActiveIndex] = (0, import_react65.useState)(-1);
-  const [message, setMessage] = (0, import_react65.useState)(null);
-  const inputRef = (0, import_react65.useRef)(null);
-  const listRef = (0, import_react65.useRef)(null);
-  const pendingSegmentRef = (0, import_react65.useRef)(null);
-  const setInputRef = (0, import_react65.useCallback)(
+  const [text, setText] = (0, import_react66.useState)(() => display(currentMinutes));
+  const [open, setOpen] = (0, import_react66.useState)(false);
+  const [activeIndex, setActiveIndex] = (0, import_react66.useState)(-1);
+  const [message, setMessage] = (0, import_react66.useState)(null);
+  const inputRef = (0, import_react66.useRef)(null);
+  const listRef = (0, import_react66.useRef)(null);
+  const pendingSegmentRef = (0, import_react66.useRef)(null);
+  const setInputRef = (0, import_react66.useCallback)(
     (node) => {
       inputRef.current = node;
       if (typeof forwardedRef === "function")
@@ -17922,10 +18217,10 @@ var TimePicker = import_react65.default.forwardRef(function TimePicker2({
     },
     [forwardedRef]
   );
-  (0, import_react65.useEffect)(() => {
+  (0, import_react66.useEffect)(() => {
     setText(display(currentMinutes));
   }, [currentMinutes, display]);
-  (0, import_react65.useLayoutEffect)(() => {
+  (0, import_react66.useLayoutEffect)(() => {
     const segment = pendingSegmentRef.current;
     const el = inputRef.current;
     if (!segment || !el)
@@ -17934,7 +18229,7 @@ var TimePicker = import_react65.default.forwardRef(function TimePicker2({
     const [start, end] = segmentRange(segment, el.value.length);
     el.setSelectionRange(start, end);
   }, [text]);
-  (0, import_react65.useEffect)(() => {
+  (0, import_react66.useEffect)(() => {
     var _a2;
     if (!open || activeIndex < 0)
       return;
@@ -17943,7 +18238,7 @@ var TimePicker = import_react65.default.forwardRef(function TimePicker2({
       el.scrollIntoView({ block: "nearest" });
   }, [open, activeIndex]);
   const interactive = !disabled && !readOnly;
-  const unavailable = (0, import_react65.useCallback)((t) => isTimeUnavailable(t, constraints), [constraints]);
+  const unavailable = (0, import_react66.useCallback)((t) => isTimeUnavailable(t, constraints), [constraints]);
   const commit = (minutes) => {
     const next = minutes === null ? null : toHHmm(minutes);
     setMessage(null);
@@ -18131,7 +18426,7 @@ var TimePicker = import_react65.default.forwardRef(function TimePicker2({
   const showOwnLabel = !field && hasContent3(label);
   const showClear = clearable && interactive && currentValue !== null && currentValue !== void 0;
   const activeOption = open && activeIndex >= 0 ? options[activeIndex] : void 0;
-  return /* @__PURE__ */ (0, import_jsx_runtime66.jsxs)(
+  return /* @__PURE__ */ (0, import_jsx_runtime67.jsxs)(
     "div",
     {
       className: ["ds-time-picker", className].filter(Boolean).join(" "),
@@ -18141,12 +18436,12 @@ var TimePicker = import_react65.default.forwardRef(function TimePicker2({
       "data-invalid": invalid ? "true" : void 0,
       "data-open": open ? "true" : void 0,
       children: [
-        showOwnLabel ? /* @__PURE__ */ (0, import_jsx_runtime66.jsxs)("label", { id: labelId, htmlFor: inputId, className: "ds-time-picker__label", children: [
+        showOwnLabel ? /* @__PURE__ */ (0, import_jsx_runtime67.jsxs)("label", { id: labelId, htmlFor: inputId, className: "ds-time-picker__label", children: [
           label,
-          requiredProp ? /* @__PURE__ */ (0, import_jsx_runtime66.jsx)("span", { className: "ds-time-picker__required", "aria-hidden": "true", children: " *" }) : null
+          requiredProp ? /* @__PURE__ */ (0, import_jsx_runtime67.jsx)("span", { className: "ds-time-picker__required", "aria-hidden": "true", children: " *" }) : null
         ] }) : null,
-        /* @__PURE__ */ (0, import_jsx_runtime66.jsxs)("div", { className: "ds-time-picker__field", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime66.jsx)(
+        /* @__PURE__ */ (0, import_jsx_runtime67.jsxs)("div", { className: "ds-time-picker__field", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime67.jsx)(
             "input",
             {
               ...rest,
@@ -18180,7 +18475,7 @@ var TimePicker = import_react65.default.forwardRef(function TimePicker2({
               }
             }
           ),
-          showClear ? /* @__PURE__ */ (0, import_jsx_runtime66.jsx)(
+          showClear ? /* @__PURE__ */ (0, import_jsx_runtime67.jsx)(
             "button",
             {
               type: "button",
@@ -18192,10 +18487,10 @@ var TimePicker = import_react65.default.forwardRef(function TimePicker2({
                 commit(null);
                 (_a2 = inputRef.current) == null ? void 0 : _a2.focus();
               },
-              children: /* @__PURE__ */ (0, import_jsx_runtime66.jsx)(ClearGlyph, {})
+              children: /* @__PURE__ */ (0, import_jsx_runtime67.jsx)(ClearGlyph, {})
             }
           ) : null,
-          /* @__PURE__ */ (0, import_jsx_runtime66.jsx)(
+          /* @__PURE__ */ (0, import_jsx_runtime67.jsx)(
             "button",
             {
               type: "button",
@@ -18214,10 +18509,10 @@ var TimePicker = import_react65.default.forwardRef(function TimePicker2({
                   openList();
                 (_a2 = inputRef.current) == null ? void 0 : _a2.focus();
               },
-              children: /* @__PURE__ */ (0, import_jsx_runtime66.jsx)(ClockGlyph, {})
+              children: /* @__PURE__ */ (0, import_jsx_runtime67.jsx)(ClockGlyph, {})
             }
           ),
-          /* @__PURE__ */ (0, import_jsx_runtime66.jsx)(
+          /* @__PURE__ */ (0, import_jsx_runtime67.jsx)(
             "ul",
             {
               ref: listRef,
@@ -18228,7 +18523,7 @@ var TimePicker = import_react65.default.forwardRef(function TimePicker2({
               hidden: !open,
               children: open ? options.map((t, i) => {
                 const off = unavailable(t);
-                return /* @__PURE__ */ (0, import_jsx_runtime66.jsx)(
+                return /* @__PURE__ */ (0, import_jsx_runtime67.jsx)(
                   "li",
                   {
                     id: optionId(t),
@@ -18251,8 +18546,8 @@ var TimePicker = import_react65.default.forwardRef(function TimePicker2({
             }
           )
         ] }),
-        name !== void 0 ? /* @__PURE__ */ (0, import_jsx_runtime66.jsx)("input", { type: "hidden", name, value: currentValue != null ? currentValue : "" }) : null,
-        ownMessage ? /* @__PURE__ */ (0, import_jsx_runtime66.jsx)("p", { id: messageId, className: "ds-time-picker__error", role: message ? "alert" : void 0, children: ownMessage }) : null
+        name !== void 0 ? /* @__PURE__ */ (0, import_jsx_runtime67.jsx)("input", { type: "hidden", name, value: currentValue != null ? currentValue : "" }) : null,
+        ownMessage ? /* @__PURE__ */ (0, import_jsx_runtime67.jsx)("p", { id: messageId, className: "ds-time-picker__error", role: message ? "alert" : void 0, children: ownMessage }) : null
       ]
     }
   );
@@ -18262,11 +18557,11 @@ TimePicker[FORM_FIELD_CONSUMER_KEY] = true;
 var TimePicker_default = TimePicker;
 
 // src/components/molecules/Menu/index.tsx
-var import_react68 = require("react");
+var import_react69 = require("react");
 var import_react_dom11 = require("react-dom");
 
 // src/components/atoms/Kbd/index.tsx
-var import_react67 = __toESM(require("react"));
+var import_react68 = __toESM(require("react"));
 
 // src/components/atoms/Kbd/Kbd.config.ts
 var KBD_DEFAULTS = {
@@ -18311,7 +18606,7 @@ var KBD_KEY_MAP = {
 };
 
 // src/components/atoms/Kbd/Kbd.utils.ts
-var import_react66 = require("react");
+var import_react67 = require("react");
 function detectIsMac() {
   var _a;
   if (typeof navigator === "undefined")
@@ -18323,7 +18618,7 @@ function detectIsMac() {
 var noopSubscribe = () => () => {
 };
 function useIsMac(platform = "auto") {
-  const detected = (0, import_react66.useSyncExternalStore)(noopSubscribe, detectIsMac, () => false);
+  const detected = (0, import_react67.useSyncExternalStore)(noopSubscribe, detectIsMac, () => false);
   if (platform === "mac")
     return true;
   if (platform === "other")
@@ -18349,8 +18644,8 @@ function toAriaKeyShortcuts(keys, isMac) {
 }
 
 // src/components/atoms/Kbd/index.tsx
-var import_jsx_runtime67 = require("react/jsx-runtime");
-var Kbd = import_react67.default.forwardRef(function Kbd2({
+var import_jsx_runtime68 = require("react/jsx-runtime");
+var Kbd = import_react68.default.forwardRef(function Kbd2({
   keys,
   children,
   separator = KBD_DEFAULTS.separator,
@@ -18362,9 +18657,9 @@ var Kbd = import_react67.default.forwardRef(function Kbd2({
   const isMac = useIsMac(platform);
   const classes = ["ds-kbd", className].filter(Boolean).join(" ");
   if (!keys || keys.length === 0) {
-    return /* @__PURE__ */ (0, import_jsx_runtime67.jsx)("kbd", { ref, className: classes, "data-size": size, ...rest, children: /* @__PURE__ */ (0, import_jsx_runtime67.jsx)("span", { className: "ds-kbd__key ds-kbd__key--single", children }) });
+    return /* @__PURE__ */ (0, import_jsx_runtime68.jsx)("kbd", { ref, className: classes, "data-size": size, ...rest, children: /* @__PURE__ */ (0, import_jsx_runtime68.jsx)("span", { className: "ds-kbd__key ds-kbd__key--single", children }) });
   }
-  return /* @__PURE__ */ (0, import_jsx_runtime67.jsx)(
+  return /* @__PURE__ */ (0, import_jsx_runtime68.jsx)(
     "kbd",
     {
       ref,
@@ -18377,18 +18672,18 @@ var Kbd = import_react67.default.forwardRef(function Kbd2({
       children: keys.map((key, index) => {
         const label = resolveKey(key, isMac);
         const needsSpokenName = label.spoken !== label.display;
-        return /* @__PURE__ */ (0, import_jsx_runtime67.jsxs)(import_react67.default.Fragment, { children: [
-          index > 0 && separator !== "" && separator != null ? /* @__PURE__ */ (0, import_jsx_runtime67.jsx)("span", { className: "ds-kbd__sep", "aria-hidden": "true", children: separator }) : null,
-          /* @__PURE__ */ (0, import_jsx_runtime67.jsx)("kbd", { className: "ds-kbd__key", children: needsSpokenName ? /* @__PURE__ */ (0, import_jsx_runtime67.jsxs)(import_jsx_runtime67.Fragment, { children: [
-            /* @__PURE__ */ (0, import_jsx_runtime67.jsx)("span", { "aria-hidden": "true", children: label.display }),
-            /* @__PURE__ */ (0, import_jsx_runtime67.jsxs)("span", { className: "ds-kbd__sr", children: [
+        return /* @__PURE__ */ (0, import_jsx_runtime68.jsxs)(import_react68.default.Fragment, { children: [
+          index > 0 && separator !== "" && separator != null ? /* @__PURE__ */ (0, import_jsx_runtime68.jsx)("span", { className: "ds-kbd__sep", "aria-hidden": "true", children: separator }) : null,
+          /* @__PURE__ */ (0, import_jsx_runtime68.jsx)("kbd", { className: "ds-kbd__key", children: needsSpokenName ? /* @__PURE__ */ (0, import_jsx_runtime68.jsxs)(import_jsx_runtime68.Fragment, { children: [
+            /* @__PURE__ */ (0, import_jsx_runtime68.jsx)("span", { "aria-hidden": "true", children: label.display }),
+            /* @__PURE__ */ (0, import_jsx_runtime68.jsxs)("span", { className: "ds-kbd__sr", children: [
               " ",
               label.spoken,
               " "
             ] })
-          ] }) : /* @__PURE__ */ (0, import_jsx_runtime67.jsxs)(import_jsx_runtime67.Fragment, { children: [
+          ] }) : /* @__PURE__ */ (0, import_jsx_runtime68.jsxs)(import_jsx_runtime68.Fragment, { children: [
             label.display,
-            /* @__PURE__ */ (0, import_jsx_runtime67.jsx)("span", { className: "ds-kbd__sr", children: " " })
+            /* @__PURE__ */ (0, import_jsx_runtime68.jsx)("span", { className: "ds-kbd__sr", children: " " })
           ] }) })
         ] }, `${key}-${index}`);
       })
@@ -18443,19 +18738,19 @@ function isPrintableKey(e) {
 }
 
 // src/components/molecules/Menu/index.tsx
-var import_jsx_runtime68 = require("react/jsx-runtime");
+var import_jsx_runtime69 = require("react/jsx-runtime");
 function cls30(...parts) {
   return parts.filter(Boolean).join(" ");
 }
 function useStableId(prefix) {
-  return `${prefix}-${(0, import_react68.useId)().replace(/:/g, "")}`;
+  return `${prefix}-${(0, import_react69.useId)().replace(/:/g, "")}`;
 }
-var MenuRootContext = (0, import_react68.createContext)(null);
-var MenuLevelContext = (0, import_react68.createContext)(null);
-var MenuSubContext = (0, import_react68.createContext)(null);
-var MenuRadioContext = (0, import_react68.createContext)(null);
+var MenuRootContext = (0, import_react69.createContext)(null);
+var MenuLevelContext = (0, import_react69.createContext)(null);
+var MenuSubContext = (0, import_react69.createContext)(null);
+var MenuRadioContext = (0, import_react69.createContext)(null);
 function useMenuRoot(component) {
-  const ctx = (0, import_react68.useContext)(MenuRootContext);
+  const ctx = (0, import_react69.useContext)(MenuRootContext);
   if (!ctx)
     throw new Error(`${component} must be used within <Menu>`);
   return ctx;
@@ -18476,13 +18771,13 @@ function focusEdge(panel, edge) {
 function Menu({ children, open: openProp, defaultOpen = false, onOpenChange }) {
   const triggerId = useStableId("ds-menu-trigger");
   const contentId = useStableId("ds-menu-content");
-  const triggerRef = (0, import_react68.useRef)(null);
-  const intentRef = (0, import_react68.useRef)("first");
+  const triggerRef = (0, import_react69.useRef)(null);
+  const intentRef = (0, import_react69.useRef)("first");
   const isControlled = openProp !== void 0;
-  const [inner, setInner] = (0, import_react68.useState)(defaultOpen);
+  const [inner, setInner] = (0, import_react69.useState)(defaultOpen);
   const open = isControlled ? Boolean(openProp) : inner;
-  const prevOpen = (0, import_react68.useRef)(open);
-  const setOpen = (0, import_react68.useCallback)(
+  const prevOpen = (0, import_react69.useRef)(open);
+  const setOpen = (0, import_react69.useCallback)(
     (next, intent = "first") => {
       intentRef.current = intent;
       if (!isControlled)
@@ -18491,7 +18786,7 @@ function Menu({ children, open: openProp, defaultOpen = false, onOpenChange }) {
     },
     [isControlled, onOpenChange]
   );
-  const close = (0, import_react68.useCallback)(
+  const close = (0, import_react69.useCallback)(
     (reason) => {
       var _a;
       if (reason !== "outside")
@@ -18500,7 +18795,7 @@ function Menu({ children, open: openProp, defaultOpen = false, onOpenChange }) {
     },
     [setOpen]
   );
-  (0, import_react68.useEffect)(() => {
+  (0, import_react69.useEffect)(() => {
     if (prevOpen.current && !open && typeof window !== "undefined") {
       const el = triggerRef.current;
       const id = window.requestAnimationFrame(() => {
@@ -18514,16 +18809,16 @@ function Menu({ children, open: openProp, defaultOpen = false, onOpenChange }) {
     prevOpen.current = open;
     return void 0;
   }, [open]);
-  const value = (0, import_react68.useMemo)(
+  const value = (0, import_react69.useMemo)(
     () => ({ open, setOpen, close, triggerId, contentId, triggerRef, intentRef }),
     [open, setOpen, close, triggerId, contentId]
   );
-  return /* @__PURE__ */ (0, import_jsx_runtime68.jsx)(MenuRootContext.Provider, { value, children });
+  return /* @__PURE__ */ (0, import_jsx_runtime69.jsx)(MenuRootContext.Provider, { value, children });
 }
-var MenuTrigger = (0, import_react68.forwardRef)(function MenuTrigger2({ children, asChild = false, onClick, onKeyDown, type = "button", className, ...rest }, ref) {
+var MenuTrigger = (0, import_react69.forwardRef)(function MenuTrigger2({ children, asChild = false, onClick, onKeyDown, type = "button", className, ...rest }, ref) {
   var _a;
   const ctx = useMenuRoot("MenuTrigger");
-  const setRefs = (0, import_react68.useCallback)(
+  const setRefs = (0, import_react69.useCallback)(
     (el) => {
       ctx.triggerRef.current = el;
       setRef5(ref, el);
@@ -18559,7 +18854,7 @@ var MenuTrigger = (0, import_react68.forwardRef)(function MenuTrigger2({ childre
   if (asChild) {
     return renderSlot(children, { ...triggerProps, className }, setRefs, "MenuTrigger");
   }
-  return /* @__PURE__ */ (0, import_jsx_runtime68.jsx)("button", { ...triggerProps, ref: setRefs, type, className: cls30("ds-menu__trigger", className), children });
+  return /* @__PURE__ */ (0, import_jsx_runtime69.jsx)("button", { ...triggerProps, ref: setRefs, type, className: cls30("ds-menu__trigger", className), children });
 });
 function MenuPanel({
   kind,
@@ -18580,19 +18875,19 @@ function MenuPanel({
 }) {
   var _a;
   const root = useMenuRoot("MenuContent");
-  const panelRef = (0, import_react68.useRef)(null);
-  const insideTreeRef = (0, import_react68.useRef)(false);
-  const typeahead = (0, import_react68.useRef)({ buffer: "" });
-  const [openSubId, setOpenSubId] = (0, import_react68.useState)(null);
-  const [layerZ, setLayerZ] = (0, import_react68.useState)("var(--z-popover, 450)");
-  const [pos, setPos] = (0, import_react68.useState)({
+  const panelRef = (0, import_react69.useRef)(null);
+  const insideTreeRef = (0, import_react69.useRef)(false);
+  const typeahead = (0, import_react69.useRef)({ buffer: "" });
+  const [openSubId, setOpenSubId] = (0, import_react69.useState)(null);
+  const [layerZ, setLayerZ] = (0, import_react69.useState)("var(--z-popover, 450)");
+  const [pos, setPos] = (0, import_react69.useState)({
     top: 0,
     left: 0
   });
-  const parentLayerId = (0, import_react68.useContext)(FloatingLayerContext);
-  const onCloseRef = (0, import_react68.useRef)(onClose);
+  const parentLayerId = (0, import_react69.useContext)(FloatingLayerContext);
+  const onCloseRef = (0, import_react69.useRef)(onClose);
   onCloseRef.current = onClose;
-  const updatePosition = (0, import_react68.useCallback)(() => {
+  const updatePosition = (0, import_react69.useCallback)(() => {
     const anchor = anchorRef.current;
     const panel2 = panelRef.current;
     if (!anchor || !panel2 || typeof window === "undefined")
@@ -18610,13 +18905,13 @@ function MenuPanel({
     const left = res.side === "right" ? res.left - SUBMENU_OVERLAP * 3 : res.side === "left" ? res.left + SUBMENU_OVERLAP * 3 : res.left;
     setPos({ top: res.top - SUBMENU_OVERLAP, left, maxHeight: vp.height - 16, side: res.side });
   }, [anchorRef, kind, placement]);
-  (0, import_react68.useLayoutEffect)(() => {
+  (0, import_react69.useLayoutEffect)(() => {
     setLayerZ(resolveLayerZIndex(anchorRef.current, zIndex));
     updatePosition();
     const id = requestAnimationFrame(updatePosition);
     return () => cancelAnimationFrame(id);
   }, [anchorRef, zIndex, updatePosition]);
-  (0, import_react68.useEffect)(() => {
+  (0, import_react69.useEffect)(() => {
     window.addEventListener("resize", updatePosition);
     window.addEventListener("scroll", updatePosition, true);
     return () => {
@@ -18624,11 +18919,11 @@ function MenuPanel({
       window.removeEventListener("scroll", updatePosition, true);
     };
   }, [updatePosition]);
-  (0, import_react68.useEffect)(() => {
+  (0, import_react69.useEffect)(() => {
     pushFloatingLayer(panelId, parentLayerId);
     return () => popFloatingLayer(panelId);
   }, [panelId, parentLayerId]);
-  (0, import_react68.useEffect)(() => {
+  (0, import_react69.useEffect)(() => {
     const onKey = (e) => {
       if (e.key !== "Escape" || e.isComposing || e.defaultPrevented)
         return;
@@ -18640,7 +18935,7 @@ function MenuPanel({
     document.addEventListener("keydown", onKey, true);
     return () => document.removeEventListener("keydown", onKey, true);
   }, [panelId]);
-  (0, import_react68.useEffect)(() => {
+  (0, import_react69.useEffect)(() => {
     if (kind !== "root")
       return void 0;
     const onDown = (e) => {
@@ -18657,7 +18952,7 @@ function MenuPanel({
     document.addEventListener("mousedown", onDown);
     return () => document.removeEventListener("mousedown", onDown);
   }, [kind, anchorRef]);
-  (0, import_react68.useEffect)(() => {
+  (0, import_react69.useEffect)(() => {
     focusEdge(panelRef.current, intentRef.current);
     const ta = typeahead.current;
     return () => {
@@ -18736,9 +19031,9 @@ function MenuPanel({
       }
     }
   };
-  const levelValue = (0, import_react68.useMemo)(() => ({ openSubId, setOpenSubId }), [openSubId]);
+  const levelValue = (0, import_react69.useMemo)(() => ({ openSubId, setOpenSubId }), [openSubId]);
   const ariaLabel = rest["aria-label"];
-  const panel = /* @__PURE__ */ (0, import_jsx_runtime68.jsx)(
+  const panel = /* @__PURE__ */ (0, import_jsx_runtime69.jsx)(
     "div",
     {
       ...rest,
@@ -18763,7 +19058,7 @@ function MenuPanel({
         onMouseDownCapture == null ? void 0 : onMouseDownCapture(e);
       },
       onKeyDown: handleKeyDown,
-      children: /* @__PURE__ */ (0, import_jsx_runtime68.jsx)(FloatingLayerContext.Provider, { value: panelId, children: /* @__PURE__ */ (0, import_jsx_runtime68.jsx)(MenuLevelContext.Provider, { value: levelValue, children }) })
+      children: /* @__PURE__ */ (0, import_jsx_runtime69.jsx)(FloatingLayerContext.Provider, { value: panelId, children: /* @__PURE__ */ (0, import_jsx_runtime69.jsx)(MenuLevelContext.Provider, { value: levelValue, children }) })
     }
   );
   if (typeof document === "undefined")
@@ -18774,7 +19069,7 @@ function MenuContent({ placement = MENU_DEFAULTS.placement, ...props }) {
   const root = useMenuRoot("MenuContent");
   if (!root.open)
     return null;
-  return /* @__PURE__ */ (0, import_jsx_runtime68.jsx)(
+  return /* @__PURE__ */ (0, import_jsx_runtime69.jsx)(
     MenuPanel,
     {
       ...props,
@@ -18788,10 +19083,10 @@ function MenuContent({ placement = MENU_DEFAULTS.placement, ...props }) {
     }
   );
 }
-var CheckIndicator2 = /* @__PURE__ */ (0, import_jsx_runtime68.jsx)("svg", { viewBox: "0 0 16 16", width: "14", height: "14", focusable: "false", children: /* @__PURE__ */ (0, import_jsx_runtime68.jsx)("path", { d: "M3.5 8.5l3 3 6-7", fill: "none", stroke: "currentColor", strokeWidth: "1.8", strokeLinecap: "round", strokeLinejoin: "round" }) });
-var RadioIndicator2 = /* @__PURE__ */ (0, import_jsx_runtime68.jsx)("svg", { viewBox: "0 0 16 16", width: "14", height: "14", focusable: "false", children: /* @__PURE__ */ (0, import_jsx_runtime68.jsx)("circle", { cx: "8", cy: "8", r: "3.5", fill: "currentColor" }) });
-var ChevronRight2 = /* @__PURE__ */ (0, import_jsx_runtime68.jsx)("svg", { viewBox: "0 0 16 16", width: "14", height: "14", focusable: "false", children: /* @__PURE__ */ (0, import_jsx_runtime68.jsx)("path", { d: "M6 3.5L10.5 8 6 12.5", fill: "none", stroke: "currentColor", strokeWidth: "1.6", strokeLinecap: "round", strokeLinejoin: "round" }) });
-var MenuRow3 = (0, import_react68.forwardRef)(function MenuRow4({
+var CheckIndicator2 = /* @__PURE__ */ (0, import_jsx_runtime69.jsx)("svg", { viewBox: "0 0 16 16", width: "14", height: "14", focusable: "false", children: /* @__PURE__ */ (0, import_jsx_runtime69.jsx)("path", { d: "M3.5 8.5l3 3 6-7", fill: "none", stroke: "currentColor", strokeWidth: "1.8", strokeLinecap: "round", strokeLinejoin: "round" }) });
+var RadioIndicator2 = /* @__PURE__ */ (0, import_jsx_runtime69.jsx)("svg", { viewBox: "0 0 16 16", width: "14", height: "14", focusable: "false", children: /* @__PURE__ */ (0, import_jsx_runtime69.jsx)("circle", { cx: "8", cy: "8", r: "3.5", fill: "currentColor" }) });
+var ChevronRight2 = /* @__PURE__ */ (0, import_jsx_runtime69.jsx)("svg", { viewBox: "0 0 16 16", width: "14", height: "14", focusable: "false", children: /* @__PURE__ */ (0, import_jsx_runtime69.jsx)("path", { d: "M6 3.5L10.5 8 6 12.5", fill: "none", stroke: "currentColor", strokeWidth: "1.6", strokeLinecap: "round", strokeLinejoin: "round" }) });
+var MenuRow3 = (0, import_react69.forwardRef)(function MenuRow4({
   children,
   itemRole,
   checked,
@@ -18815,7 +19110,7 @@ var MenuRow3 = (0, import_react68.forwardRef)(function MenuRow4({
   onFocus,
   ...rest
 }, ref) {
-  const level = (0, import_react68.useContext)(MenuLevelContext);
+  const level = (0, import_react69.useContext)(MenuLevelContext);
   const isMac = useIsMac("auto");
   const keys = Array.isArray(shortcut) && shortcut.every((k) => typeof k === "string") ? shortcut : null;
   const linkHref = href && !disabled && isSafeHref(href) ? href : void 0;
@@ -18870,18 +19165,18 @@ var MenuRow3 = (0, import_react68.forwardRef)(function MenuRow4({
         level.setOpenSubId(null);
     }
   };
-  const body = /* @__PURE__ */ (0, import_jsx_runtime68.jsxs)(import_jsx_runtime68.Fragment, { children: [
-    isCheckable ? /* @__PURE__ */ (0, import_jsx_runtime68.jsx)("span", { className: "ds-menu__indicator", "aria-hidden": "true", children: checked ? indicator : null }) : null,
-    icon != null ? /* @__PURE__ */ (0, import_jsx_runtime68.jsx)("span", { className: "ds-menu__icon", "aria-hidden": "true", children: icon }) : null,
-    /* @__PURE__ */ (0, import_jsx_runtime68.jsxs)("span", { className: "ds-menu__label", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime68.jsx)("span", { className: "ds-menu__label-text", children }),
-      description != null ? /* @__PURE__ */ (0, import_jsx_runtime68.jsx)("span", { className: "ds-menu__description", children: description }) : null
+  const body = /* @__PURE__ */ (0, import_jsx_runtime69.jsxs)(import_jsx_runtime69.Fragment, { children: [
+    isCheckable ? /* @__PURE__ */ (0, import_jsx_runtime69.jsx)("span", { className: "ds-menu__indicator", "aria-hidden": "true", children: checked ? indicator : null }) : null,
+    icon != null ? /* @__PURE__ */ (0, import_jsx_runtime69.jsx)("span", { className: "ds-menu__icon", "aria-hidden": "true", children: icon }) : null,
+    /* @__PURE__ */ (0, import_jsx_runtime69.jsxs)("span", { className: "ds-menu__label", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime69.jsx)("span", { className: "ds-menu__label-text", children }),
+      description != null ? /* @__PURE__ */ (0, import_jsx_runtime69.jsx)("span", { className: "ds-menu__description", children: description }) : null
     ] }),
-    shortcut != null ? /* @__PURE__ */ (0, import_jsx_runtime68.jsx)("span", { className: "ds-menu__shortcut", "aria-hidden": "true", children: keys ? /* @__PURE__ */ (0, import_jsx_runtime68.jsx)(Kbd_default, { keys, size: "sm" }) : shortcut }) : null,
+    shortcut != null ? /* @__PURE__ */ (0, import_jsx_runtime69.jsx)("span", { className: "ds-menu__shortcut", "aria-hidden": "true", children: keys ? /* @__PURE__ */ (0, import_jsx_runtime69.jsx)(Kbd_default, { keys, size: "sm" }) : shortcut }) : null,
     trailing
   ] });
   if (linkHref) {
-    return /* @__PURE__ */ (0, import_jsx_runtime68.jsx)(
+    return /* @__PURE__ */ (0, import_jsx_runtime69.jsx)(
       "a",
       {
         ...common,
@@ -18893,11 +19188,11 @@ var MenuRow3 = (0, import_react68.forwardRef)(function MenuRow4({
       }
     );
   }
-  return /* @__PURE__ */ (0, import_jsx_runtime68.jsx)("div", { ...common, ref, children: body });
+  return /* @__PURE__ */ (0, import_jsx_runtime69.jsx)("div", { ...common, ref, children: body });
 });
-var MenuItem = (0, import_react68.forwardRef)(function MenuItem2({ onSelect, closeOnSelect = true, ...rest }, ref) {
+var MenuItem = (0, import_react69.forwardRef)(function MenuItem2({ onSelect, closeOnSelect = true, ...rest }, ref) {
   const root = useMenuRoot("MenuItem");
-  return /* @__PURE__ */ (0, import_jsx_runtime68.jsx)(
+  return /* @__PURE__ */ (0, import_jsx_runtime69.jsx)(
     MenuRow3,
     {
       ...rest,
@@ -18911,12 +19206,12 @@ var MenuItem = (0, import_react68.forwardRef)(function MenuItem2({ onSelect, clo
     }
   );
 });
-var MenuCheckboxItem = (0, import_react68.forwardRef)(function MenuCheckboxItem2({ checked: checkedProp, defaultChecked = false, onCheckedChange, onSelect, closeOnSelect = false, ...rest }, ref) {
+var MenuCheckboxItem = (0, import_react69.forwardRef)(function MenuCheckboxItem2({ checked: checkedProp, defaultChecked = false, onCheckedChange, onSelect, closeOnSelect = false, ...rest }, ref) {
   const root = useMenuRoot("MenuCheckboxItem");
   const isControlled = checkedProp !== void 0;
-  const [inner, setInner] = (0, import_react68.useState)(defaultChecked);
+  const [inner, setInner] = (0, import_react69.useState)(defaultChecked);
   const checked = isControlled ? Boolean(checkedProp) : inner;
-  return /* @__PURE__ */ (0, import_jsx_runtime68.jsx)(
+  return /* @__PURE__ */ (0, import_jsx_runtime69.jsx)(
     MenuRow3,
     {
       ...rest,
@@ -18936,11 +19231,11 @@ var MenuCheckboxItem = (0, import_react68.forwardRef)(function MenuCheckboxItem2
     }
   );
 });
-var MenuRadioGroup = (0, import_react68.forwardRef)(function MenuRadioGroup2({ children, value: valueProp, defaultValue, onValueChange, label, ...rest }, ref) {
+var MenuRadioGroup = (0, import_react69.forwardRef)(function MenuRadioGroup2({ children, value: valueProp, defaultValue, onValueChange, label, ...rest }, ref) {
   const isControlled = valueProp !== void 0;
-  const [inner, setInner] = (0, import_react68.useState)(defaultValue);
+  const [inner, setInner] = (0, import_react69.useState)(defaultValue);
   const value = isControlled ? valueProp : inner;
-  const setValue = (0, import_react68.useCallback)(
+  const setValue = (0, import_react69.useCallback)(
     (v) => {
       if (!isControlled)
         setInner(v);
@@ -18948,15 +19243,15 @@ var MenuRadioGroup = (0, import_react68.forwardRef)(function MenuRadioGroup2({ c
     },
     [isControlled, onValueChange]
   );
-  const ctx = (0, import_react68.useMemo)(() => ({ value, setValue }), [value, setValue]);
-  return /* @__PURE__ */ (0, import_jsx_runtime68.jsx)(MenuRadioContext.Provider, { value: ctx, children: /* @__PURE__ */ (0, import_jsx_runtime68.jsx)(MenuGroup, { ...rest, ref, label, children }) });
+  const ctx = (0, import_react69.useMemo)(() => ({ value, setValue }), [value, setValue]);
+  return /* @__PURE__ */ (0, import_jsx_runtime69.jsx)(MenuRadioContext.Provider, { value: ctx, children: /* @__PURE__ */ (0, import_jsx_runtime69.jsx)(MenuGroup, { ...rest, ref, label, children }) });
 });
-var MenuRadioItem = (0, import_react68.forwardRef)(function MenuRadioItem2({ value, onSelect, closeOnSelect = false, ...rest }, ref) {
+var MenuRadioItem = (0, import_react69.forwardRef)(function MenuRadioItem2({ value, onSelect, closeOnSelect = false, ...rest }, ref) {
   const root = useMenuRoot("MenuRadioItem");
-  const group = (0, import_react68.useContext)(MenuRadioContext);
+  const group = (0, import_react69.useContext)(MenuRadioContext);
   if (!group)
     throw new Error("MenuRadioItem must be used within <MenuRadioGroup>");
-  return /* @__PURE__ */ (0, import_jsx_runtime68.jsx)(
+  return /* @__PURE__ */ (0, import_jsx_runtime69.jsx)(
     MenuRow3,
     {
       ...rest,
@@ -18973,9 +19268,9 @@ var MenuRadioItem = (0, import_react68.forwardRef)(function MenuRadioItem2({ val
     }
   );
 });
-var MenuGroup = (0, import_react68.forwardRef)(function MenuGroup2({ children, label, className, ...rest }, ref) {
+var MenuGroup = (0, import_react69.forwardRef)(function MenuGroup2({ children, label, className, ...rest }, ref) {
   const labelId = useStableId("ds-menu-group");
-  return /* @__PURE__ */ (0, import_jsx_runtime68.jsxs)(
+  return /* @__PURE__ */ (0, import_jsx_runtime69.jsxs)(
     "div",
     {
       ...rest,
@@ -18984,55 +19279,55 @@ var MenuGroup = (0, import_react68.forwardRef)(function MenuGroup2({ children, l
       "aria-labelledby": label != null ? labelId : rest["aria-labelledby"],
       className: cls30("ds-menu__group", className),
       children: [
-        label != null ? /* @__PURE__ */ (0, import_jsx_runtime68.jsx)(MenuLabel, { id: labelId, children: label }) : null,
+        label != null ? /* @__PURE__ */ (0, import_jsx_runtime69.jsx)(MenuLabel, { id: labelId, children: label }) : null,
         children
       ]
     }
   );
 });
-var MenuLabel = (0, import_react68.forwardRef)(function MenuLabel2({ className, ...rest }, ref) {
-  return /* @__PURE__ */ (0, import_jsx_runtime68.jsx)("div", { ...rest, ref, className: cls30("ds-menu__group-label", className) });
+var MenuLabel = (0, import_react69.forwardRef)(function MenuLabel2({ className, ...rest }, ref) {
+  return /* @__PURE__ */ (0, import_jsx_runtime69.jsx)("div", { ...rest, ref, className: cls30("ds-menu__group-label", className) });
 });
-var MenuSeparator = (0, import_react68.forwardRef)(function MenuSeparator2({ className, ...rest }, ref) {
-  return /* @__PURE__ */ (0, import_jsx_runtime68.jsx)("div", { ...rest, ref, role: "separator", "aria-orientation": "horizontal", className: cls30("ds-menu__separator", className) });
+var MenuSeparator = (0, import_react69.forwardRef)(function MenuSeparator2({ className, ...rest }, ref) {
+  return /* @__PURE__ */ (0, import_jsx_runtime69.jsx)("div", { ...rest, ref, role: "separator", "aria-orientation": "horizontal", className: cls30("ds-menu__separator", className) });
 });
 function MenuSub({ children }) {
-  const level = (0, import_react68.useContext)(MenuLevelContext);
+  const level = (0, import_react69.useContext)(MenuLevelContext);
   if (!level)
     throw new Error("MenuSub must be used within <MenuContent> or <MenuSubContent>");
   const id = useStableId("ds-menu-sub");
   const triggerId = `${id}-trigger`;
   const contentId = `${id}-content`;
-  const triggerRef = (0, import_react68.useRef)(null);
-  const intentRef = (0, import_react68.useRef)("first");
+  const triggerRef = (0, import_react69.useRef)(null);
+  const intentRef = (0, import_react69.useRef)("first");
   const open = level.openSubId === id;
   const { setOpenSubId } = level;
-  const setOpen = (0, import_react68.useCallback)(
+  const setOpen = (0, import_react69.useCallback)(
     (next, intent = "first") => {
       intentRef.current = intent;
       setOpenSubId((current) => next ? id : current === id ? null : current);
     },
     [id, setOpenSubId]
   );
-  const value = (0, import_react68.useMemo)(
+  const value = (0, import_react69.useMemo)(
     () => ({ id, open, setOpen, triggerId, contentId, triggerRef, intentRef }),
     [id, open, setOpen, triggerId, contentId]
   );
-  return /* @__PURE__ */ (0, import_jsx_runtime68.jsx)(MenuSubContext.Provider, { value, children });
+  return /* @__PURE__ */ (0, import_jsx_runtime69.jsx)(MenuSubContext.Provider, { value, children });
 }
-var MenuSubTrigger = (0, import_react68.forwardRef)(function MenuSubTrigger2({ onKeyDown, onPointerEnter, onPointerLeave, disabled = false, ...rest }, ref) {
-  const sub = (0, import_react68.useContext)(MenuSubContext);
+var MenuSubTrigger = (0, import_react69.forwardRef)(function MenuSubTrigger2({ onKeyDown, onPointerEnter, onPointerLeave, disabled = false, ...rest }, ref) {
+  const sub = (0, import_react69.useContext)(MenuSubContext);
   if (!sub)
     throw new Error("MenuSubTrigger must be used within <MenuSub>");
-  const timer = (0, import_react68.useRef)(void 0);
-  (0, import_react68.useEffect)(() => () => clearTimeout(timer.current), []);
+  const timer = (0, import_react69.useRef)(void 0);
+  (0, import_react69.useEffect)(() => () => clearTimeout(timer.current), []);
   const openWithFocus = () => {
     if (sub.open)
       focusEdge(document.getElementById(sub.contentId), "first");
     else
       sub.setOpen(true, "first");
   };
-  return /* @__PURE__ */ (0, import_jsx_runtime68.jsx)(
+  return /* @__PURE__ */ (0, import_jsx_runtime69.jsx)(
     MenuRow3,
     {
       ...rest,
@@ -19043,7 +19338,7 @@ var MenuSubTrigger = (0, import_react68.forwardRef)(function MenuSubTrigger2({ o
       disabled,
       itemRole: "menuitem",
       sub: { id: sub.id, open: sub.open, contentId: sub.contentId, triggerId: sub.triggerId },
-      trailing: /* @__PURE__ */ (0, import_jsx_runtime68.jsx)("span", { className: "ds-menu__chevron", "aria-hidden": "true", children: ChevronRight2 }),
+      trailing: /* @__PURE__ */ (0, import_jsx_runtime69.jsx)("span", { className: "ds-menu__chevron", "aria-hidden": "true", children: ChevronRight2 }),
       onKeyDown: (e) => {
         onKeyDown == null ? void 0 : onKeyDown(e);
         if (e.defaultPrevented || disabled)
@@ -19075,12 +19370,12 @@ var MenuSubTrigger = (0, import_react68.forwardRef)(function MenuSubTrigger2({ o
   );
 });
 function MenuSubContent(props) {
-  const sub = (0, import_react68.useContext)(MenuSubContext);
+  const sub = (0, import_react69.useContext)(MenuSubContext);
   if (!sub)
     throw new Error("MenuSubContent must be used within <MenuSub>");
   if (!sub.open)
     return null;
-  return /* @__PURE__ */ (0, import_jsx_runtime68.jsx)(
+  return /* @__PURE__ */ (0, import_jsx_runtime69.jsx)(
     MenuPanel,
     {
       ...props,
@@ -19113,7 +19408,7 @@ MenuSubTrigger.displayName = "MenuSubTrigger";
 MenuSubContent.displayName = "MenuSubContent";
 
 // src/components/atoms/AvatarGroup/index.tsx
-var import_react69 = __toESM(require("react"));
+var import_react70 = __toESM(require("react"));
 
 // src/components/atoms/AvatarGroup/AvatarGroup.config.ts
 var AVATAR_GROUP_DEFAULTS = {
@@ -19136,7 +19431,7 @@ function overflowLabel(hiddenCount, hiddenNames) {
 }
 
 // src/components/atoms/AvatarGroup/index.tsx
-var import_jsx_runtime69 = require("react/jsx-runtime");
+var import_jsx_runtime70 = require("react/jsx-runtime");
 function cls31(...parts) {
   return parts.filter(Boolean).join(" ");
 }
@@ -19151,13 +19446,13 @@ function fromItems(items) {
   });
 }
 function fromChildren(children) {
-  return import_react69.default.Children.toArray(children).filter((child) => import_react69.default.isValidElement(child)).map((child, index) => {
+  return import_react70.default.Children.toArray(children).filter((child) => import_react70.default.isValidElement(child)).map((child, index) => {
     var _a, _b;
     const props = child.props;
     return { key: (_a = child.key) != null ? _a : index, name: (_b = props.name) != null ? _b : props.alt || void 0, props };
   });
 }
-var AvatarGroup = import_react69.default.forwardRef(function AvatarGroup2({
+var AvatarGroup = import_react70.default.forwardRef(function AvatarGroup2({
   items,
   children,
   max = AVATAR_GROUP_DEFAULTS.max,
@@ -19184,49 +19479,49 @@ var AvatarGroup = import_react69.default.forwardRef(function AvatarGroup2({
   const groupLabel = rest["aria-labelledby"] ? rest["aria-label"] : (_b = (_a = rest["aria-label"]) != null ? _a : label) != null ? _b : `${totalCount} ${totalCount === 1 ? "person" : "people"}`;
   const renderAvatar = (person, avatarSize) => {
     var _a2;
-    return /* @__PURE__ */ (0, import_jsx_runtime69.jsx)(Avatar_default, { ...person.props, size: avatarSize, status: (_a2 = person.props.status) != null ? _a2 : "none" });
+    return /* @__PURE__ */ (0, import_jsx_runtime70.jsx)(Avatar_default, { ...person.props, size: avatarSize, status: (_a2 = person.props.status) != null ? _a2 : "none" });
   };
   const chipContent = renderOverflow ? renderOverflow(hiddenCount) : `+${hiddenCount}`;
   let chip = null;
   if (hiddenCount > 0) {
     if (onOverflowClick) {
-      chip = /* @__PURE__ */ (0, import_jsx_runtime69.jsx)("button", { type: "button", className: "ds-avatar-group__overflow", "aria-label": chipLabel, onClick: onOverflowClick, children: /* @__PURE__ */ (0, import_jsx_runtime69.jsx)("span", { "aria-hidden": "true", children: chipContent }) });
+      chip = /* @__PURE__ */ (0, import_jsx_runtime70.jsx)("button", { type: "button", className: "ds-avatar-group__overflow", "aria-label": chipLabel, onClick: onOverflowClick, children: /* @__PURE__ */ (0, import_jsx_runtime70.jsx)("span", { "aria-hidden": "true", children: chipContent }) });
     } else if (hidden.length === 0) {
-      chip = /* @__PURE__ */ (0, import_jsx_runtime69.jsx)(
+      chip = /* @__PURE__ */ (0, import_jsx_runtime70.jsx)(
         "span",
         {
           className: "ds-avatar-group__overflow",
           "data-static": "true",
           role: "img",
           "aria-label": `${hiddenCount} more ${hiddenCount === 1 ? "person" : "people"}`,
-          children: /* @__PURE__ */ (0, import_jsx_runtime69.jsx)("span", { "aria-hidden": "true", children: chipContent })
+          children: /* @__PURE__ */ (0, import_jsx_runtime70.jsx)("span", { "aria-hidden": "true", children: chipContent })
         }
       );
     } else {
-      chip = /* @__PURE__ */ (0, import_jsx_runtime69.jsxs)(Popover, { placement: "bottom-start", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime69.jsx)(PopoverTrigger, { className: "ds-avatar-group__overflow", "aria-label": chipLabel, hasPopup: "dialog", children: /* @__PURE__ */ (0, import_jsx_runtime69.jsx)("span", { "aria-hidden": "true", children: chipContent }) }),
-        /* @__PURE__ */ (0, import_jsx_runtime69.jsx)(
+      chip = /* @__PURE__ */ (0, import_jsx_runtime70.jsxs)(Popover, { placement: "bottom-start", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime70.jsx)(PopoverTrigger, { className: "ds-avatar-group__overflow", "aria-label": chipLabel, hasPopup: "dialog", children: /* @__PURE__ */ (0, import_jsx_runtime70.jsx)("span", { "aria-hidden": "true", children: chipContent }) }),
+        /* @__PURE__ */ (0, import_jsx_runtime70.jsx)(
           PopoverContent,
           {
             showPointer: false,
             "aria-label": `${hiddenCount} more ${hiddenCount === 1 ? "person" : "people"}`,
             className: "ds-avatar-group__popover",
-            children: /* @__PURE__ */ (0, import_jsx_runtime69.jsxs)("ul", { className: "ds-avatar-group__list", tabIndex: 0, children: [
+            children: /* @__PURE__ */ (0, import_jsx_runtime70.jsxs)("ul", { className: "ds-avatar-group__list", tabIndex: 0, children: [
               hidden.map((person) => {
                 var _a2;
-                return /* @__PURE__ */ (0, import_jsx_runtime69.jsxs)("li", { className: "ds-avatar-group__list-item", children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime69.jsx)("span", { "aria-hidden": "true", className: "ds-avatar-group__list-avatar", children: renderAvatar(person, 24) }),
-                  /* @__PURE__ */ (0, import_jsx_runtime69.jsx)("span", { className: "ds-avatar-group__list-name", children: (_a2 = person.name) != null ? _a2 : "Unnamed" })
+                return /* @__PURE__ */ (0, import_jsx_runtime70.jsxs)("li", { className: "ds-avatar-group__list-item", children: [
+                  /* @__PURE__ */ (0, import_jsx_runtime70.jsx)("span", { "aria-hidden": "true", className: "ds-avatar-group__list-avatar", children: renderAvatar(person, 24) }),
+                  /* @__PURE__ */ (0, import_jsx_runtime70.jsx)("span", { className: "ds-avatar-group__list-name", children: (_a2 = person.name) != null ? _a2 : "Unnamed" })
                 ] }, person.key);
               }),
-              hiddenCount > hidden.length ? /* @__PURE__ */ (0, import_jsx_runtime69.jsx)("li", { className: "ds-avatar-group__list-item ds-avatar-group__list-more", children: `and ${hiddenCount - hidden.length} more` }) : null
+              hiddenCount > hidden.length ? /* @__PURE__ */ (0, import_jsx_runtime70.jsx)("li", { className: "ds-avatar-group__list-item ds-avatar-group__list-more", children: `and ${hiddenCount - hidden.length} more` }) : null
             ] })
           }
         )
       ] });
     }
   }
-  return /* @__PURE__ */ (0, import_jsx_runtime69.jsxs)(
+  return /* @__PURE__ */ (0, import_jsx_runtime70.jsxs)(
     "div",
     {
       ...rest,
@@ -19238,7 +19533,7 @@ var AvatarGroup = import_react69.default.forwardRef(function AvatarGroup2({
       style: { ["--ag-size"]: `${px}px`, ...style },
       children: [
         visible.map(
-          (person) => person.name ? /* @__PURE__ */ (0, import_jsx_runtime69.jsx)("span", { className: "ds-avatar-group__item", role: "img", "aria-label": person.name, children: /* @__PURE__ */ (0, import_jsx_runtime69.jsx)("span", { "aria-hidden": "true", className: "ds-avatar-group__avatar", children: renderAvatar(person, px) }) }, person.key) : /* @__PURE__ */ (0, import_jsx_runtime69.jsx)("span", { className: "ds-avatar-group__item", "aria-hidden": "true", children: /* @__PURE__ */ (0, import_jsx_runtime69.jsx)("span", { className: "ds-avatar-group__avatar", children: renderAvatar(person, px) }) }, person.key)
+          (person) => person.name ? /* @__PURE__ */ (0, import_jsx_runtime70.jsx)("span", { className: "ds-avatar-group__item", role: "img", "aria-label": person.name, children: /* @__PURE__ */ (0, import_jsx_runtime70.jsx)("span", { "aria-hidden": "true", className: "ds-avatar-group__avatar", children: renderAvatar(person, px) }) }, person.key) : /* @__PURE__ */ (0, import_jsx_runtime70.jsx)("span", { className: "ds-avatar-group__item", "aria-hidden": "true", children: /* @__PURE__ */ (0, import_jsx_runtime70.jsx)("span", { className: "ds-avatar-group__avatar", children: renderAvatar(person, px) }) }, person.key)
         ),
         chip
       ]
@@ -19249,7 +19544,7 @@ AvatarGroup.displayName = "AvatarGroup";
 var AvatarGroup_default = AvatarGroup;
 
 // src/components/atoms/Rating/index.tsx
-var import_react70 = __toESM(require("react"));
+var import_react71 = __toESM(require("react"));
 
 // src/components/atoms/Rating/Rating.config.ts
 var RATING_DEFAULTS = {
@@ -19280,11 +19575,11 @@ function iconFill(index, value) {
 }
 
 // src/components/atoms/Rating/index.tsx
-var import_jsx_runtime70 = require("react/jsx-runtime");
+var import_jsx_runtime71 = require("react/jsx-runtime");
 function cls32(...parts) {
   return parts.filter(Boolean).join(" ");
 }
-var StarShape = /* @__PURE__ */ (0, import_jsx_runtime70.jsx)("svg", { viewBox: "0 0 24 24", focusable: "false", className: "ds-rating__shape", children: /* @__PURE__ */ (0, import_jsx_runtime70.jsx)(
+var StarShape = /* @__PURE__ */ (0, import_jsx_runtime71.jsx)("svg", { viewBox: "0 0 24 24", focusable: "false", className: "ds-rating__shape", children: /* @__PURE__ */ (0, import_jsx_runtime71.jsx)(
   "path",
   {
     d: "M12 2.8l2.83 5.74 6.33.92-4.58 4.46 1.08 6.3L12 17.25l-5.66 2.97 1.08-6.3-4.58-4.46 6.33-.92L12 2.8z",
@@ -19292,7 +19587,7 @@ var StarShape = /* @__PURE__ */ (0, import_jsx_runtime70.jsx)("svg", { viewBox: 
     strokeLinejoin: "round"
   }
 ) });
-var Rating = import_react70.default.forwardRef(function Rating2({
+var Rating = import_react71.default.forwardRef(function Rating2({
   value: valueProp,
   defaultValue,
   onChange,
@@ -19312,27 +19607,27 @@ var Rating = import_react70.default.forwardRef(function Rating2({
   ...rest
 }, ref) {
   var _a, _b, _c, _d;
-  const autoName = `ds-rating-${(0, import_react70.useId)().replace(/:/g, "")}`;
+  const autoName = `ds-rating-${(0, import_react71.useId)().replace(/:/g, "")}`;
   const name = nameProp != null ? nameProp : autoName;
   const count = Math.max(1, Math.floor(max));
   const isControlled = valueProp !== void 0;
-  const [inner, setInner] = (0, import_react70.useState)(defaultValue != null ? defaultValue : 0);
+  const [inner, setInner] = (0, import_react71.useState)(defaultValue != null ? defaultValue : 0);
   const value = isControlled ? valueProp != null ? valueProp : 0 : inner;
-  const [hover, setHover] = (0, import_react70.useState)(null);
+  const [hover, setHover] = (0, import_react71.useState)(null);
   const shown = roundRating(readOnly || disabled ? value : hover != null ? hover : value, precision, count);
   const filledIcon = icon != null ? icon : StarShape;
   const outlineIcon = (_a = emptyIcon != null ? emptyIcon : icon) != null ? _a : StarShape;
   const renderIcon = (index) => {
     const fill = iconFill(index, shown);
-    return /* @__PURE__ */ (0, import_jsx_runtime70.jsxs)("span", { className: "ds-rating__icon", "data-fill": fill, "aria-hidden": "true", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime70.jsx)("span", { className: "ds-rating__layer ds-rating__layer--empty", children: outlineIcon }),
-      /* @__PURE__ */ (0, import_jsx_runtime70.jsx)("span", { className: "ds-rating__layer ds-rating__layer--filled", children: filledIcon })
+    return /* @__PURE__ */ (0, import_jsx_runtime71.jsxs)("span", { className: "ds-rating__icon", "data-fill": fill, "aria-hidden": "true", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime71.jsx)("span", { className: "ds-rating__layer ds-rating__layer--empty", children: outlineIcon }),
+      /* @__PURE__ */ (0, import_jsx_runtime71.jsx)("span", { className: "ds-rating__layer ds-rating__layer--filled", children: filledIcon })
     ] });
   };
   const indices = Array.from({ length: count }, (_, i) => i + 1);
   const rootClass = cls32("ds-rating", className);
   if (readOnly) {
-    return /* @__PURE__ */ (0, import_jsx_runtime70.jsx)(
+    return /* @__PURE__ */ (0, import_jsx_runtime71.jsx)(
       "div",
       {
         ...rest,
@@ -19343,7 +19638,7 @@ var Rating = import_react70.default.forwardRef(function Rating2({
         "data-size": size,
         "data-readonly": "true",
         onMouseLeave,
-        children: indices.map((i) => /* @__PURE__ */ (0, import_jsx_runtime70.jsx)("span", { className: "ds-rating__item", children: renderIcon(i) }, i))
+        children: indices.map((i) => /* @__PURE__ */ (0, import_jsx_runtime71.jsx)("span", { className: "ds-rating__item", children: renderIcon(i) }, i))
       }
     );
   }
@@ -19360,7 +19655,7 @@ var Rating = import_react70.default.forwardRef(function Rating2({
     const startHalf = rtl ? x > 0.5 : x < 0.5;
     return startHalf ? i - 0.5 : i;
   };
-  return /* @__PURE__ */ (0, import_jsx_runtime70.jsx)(
+  return /* @__PURE__ */ (0, import_jsx_runtime71.jsx)(
     "div",
     {
       ...rest,
@@ -19376,9 +19671,9 @@ var Rating = import_react70.default.forwardRef(function Rating2({
         setHover(null);
         onMouseLeave == null ? void 0 : onMouseLeave(e);
       },
-      children: indices.map((i) => /* @__PURE__ */ (0, import_jsx_runtime70.jsxs)("span", { className: "ds-rating__item", "data-precision": precision, children: [
+      children: indices.map((i) => /* @__PURE__ */ (0, import_jsx_runtime71.jsxs)("span", { className: "ds-rating__item", "data-precision": precision, children: [
         renderIcon(i),
-        steps(i).map((step) => /* @__PURE__ */ (0, import_jsx_runtime70.jsx)(
+        steps(i).map((step) => /* @__PURE__ */ (0, import_jsx_runtime71.jsx)(
           "input",
           {
             id: stepId(step),
@@ -19398,7 +19693,7 @@ var Rating = import_react70.default.forwardRef(function Rating2({
           },
           step
         )),
-        /* @__PURE__ */ (0, import_jsx_runtime70.jsx)(
+        /* @__PURE__ */ (0, import_jsx_runtime71.jsx)(
           "span",
           {
             className: "ds-rating__hit",
@@ -19430,7 +19725,7 @@ Rating.displayName = "Rating";
 var Rating_default = Rating;
 
 // src/components/molecules/Timeline/index.tsx
-var import_react71 = __toESM(require("react"));
+var import_react72 = __toESM(require("react"));
 
 // src/components/molecules/Timeline/Timeline.config.ts
 var TIMELINE_DEFAULTS = {
@@ -19458,11 +19753,11 @@ function defaultFormatTimestamp(date) {
 }
 
 // src/components/molecules/Timeline/index.tsx
-var import_jsx_runtime71 = require("react/jsx-runtime");
+var import_jsx_runtime72 = require("react/jsx-runtime");
 function cls33(...parts) {
   return parts.filter(Boolean).join(" ");
 }
-var TimelineFormatContext = (0, import_react71.createContext)(defaultFormatTimestamp);
+var TimelineFormatContext = (0, import_react72.createContext)(defaultFormatTimestamp);
 function resolveTimestamp(timestamp, format) {
   if (timestamp === void 0 || timestamp === null || timestamp === "")
     return {};
@@ -19473,7 +19768,7 @@ function resolveTimestamp(timestamp, format) {
     return {};
   return { dateTime: date.toISOString(), label: format(date) };
 }
-var TimelineItem = import_react71.default.forwardRef(function TimelineItem2({
+var TimelineItem = import_react72.default.forwardRef(function TimelineItem2({
   title,
   description,
   timestamp,
@@ -19486,10 +19781,10 @@ var TimelineItem = import_react71.default.forwardRef(function TimelineItem2({
   className,
   ...rest
 }, ref) {
-  const inheritedFormat = (0, import_react71.useContext)(TimelineFormatContext);
+  const inheritedFormat = (0, import_react72.useContext)(TimelineFormatContext);
   const { dateTime, label } = resolveTimestamp(timestamp, formatTimestamp != null ? formatTimestamp : inheritedFormat);
   const srStatus = pending ? TIMELINE_DEFAULTS.pendingLabel : statusLabel !== void 0 ? statusLabel : TIMELINE_STATUS_LABELS[status];
-  return /* @__PURE__ */ (0, import_jsx_runtime71.jsxs)(
+  return /* @__PURE__ */ (0, import_jsx_runtime72.jsxs)(
     "li",
     {
       ref,
@@ -19499,20 +19794,20 @@ var TimelineItem = import_react71.default.forwardRef(function TimelineItem2({
       "data-has-icon": icon != null ? "true" : void 0,
       ...rest,
       children: [
-        /* @__PURE__ */ (0, import_jsx_runtime71.jsx)("span", { className: "ds-timeline-item__marker", "aria-hidden": "true", children: /* @__PURE__ */ (0, import_jsx_runtime71.jsx)("span", { className: "ds-timeline-item__dot", children: icon }) }),
-        /* @__PURE__ */ (0, import_jsx_runtime71.jsxs)("div", { className: "ds-timeline-item__content", children: [
-          dateTime || timestampLabel != null ? /* @__PURE__ */ (0, import_jsx_runtime71.jsx)("time", { className: "ds-timeline-item__time", dateTime, children: timestampLabel != null ? timestampLabel : label }) : null,
-          /* @__PURE__ */ (0, import_jsx_runtime71.jsxs)("div", { className: "ds-timeline-item__title", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime72.jsx)("span", { className: "ds-timeline-item__marker", "aria-hidden": "true", children: /* @__PURE__ */ (0, import_jsx_runtime72.jsx)("span", { className: "ds-timeline-item__dot", children: icon }) }),
+        /* @__PURE__ */ (0, import_jsx_runtime72.jsxs)("div", { className: "ds-timeline-item__content", children: [
+          dateTime || timestampLabel != null ? /* @__PURE__ */ (0, import_jsx_runtime72.jsx)("time", { className: "ds-timeline-item__time", dateTime, children: timestampLabel != null ? timestampLabel : label }) : null,
+          /* @__PURE__ */ (0, import_jsx_runtime72.jsxs)("div", { className: "ds-timeline-item__title", children: [
             title,
-            srStatus ? /* @__PURE__ */ (0, import_jsx_runtime71.jsx)("span", { className: "ds-timeline__sr", children: `, ${srStatus}` }) : null
+            srStatus ? /* @__PURE__ */ (0, import_jsx_runtime72.jsx)("span", { className: "ds-timeline__sr", children: `, ${srStatus}` }) : null
           ] }),
-          description != null ? /* @__PURE__ */ (0, import_jsx_runtime71.jsx)("div", { className: "ds-timeline-item__description", children: description }) : null
+          description != null ? /* @__PURE__ */ (0, import_jsx_runtime72.jsx)("div", { className: "ds-timeline-item__description", children: description }) : null
         ] })
       ]
     }
   );
 });
-var Timeline = import_react71.default.forwardRef(function Timeline2({
+var Timeline = import_react72.default.forwardRef(function Timeline2({
   items,
   children,
   orientation = TIMELINE_DEFAULTS.orientation,
@@ -19528,7 +19823,7 @@ var Timeline = import_react71.default.forwardRef(function Timeline2({
   const horizontal = orientation === "horizontal";
   const pendingTitle = pending === true ? TIMELINE_DEFAULTS.pendingTitle : pending;
   const ariaLabel = (_a = rest["aria-label"]) != null ? _a : label;
-  const list = /* @__PURE__ */ (0, import_jsx_runtime71.jsxs)(
+  const list = /* @__PURE__ */ (0, import_jsx_runtime72.jsxs)(
     "ol",
     {
       ...rest,
@@ -19536,13 +19831,13 @@ var Timeline = import_react71.default.forwardRef(function Timeline2({
       "aria-label": ariaLabel,
       className: "ds-timeline__list",
       children: [
-        items == null ? void 0 : items.map(({ id, ...item }, index) => /* @__PURE__ */ (0, import_jsx_runtime71.jsx)(TimelineItem, { ...item }, id != null ? id : index)),
+        items == null ? void 0 : items.map(({ id, ...item }, index) => /* @__PURE__ */ (0, import_jsx_runtime72.jsx)(TimelineItem, { ...item }, id != null ? id : index)),
         children,
-        pending ? /* @__PURE__ */ (0, import_jsx_runtime71.jsx)(TimelineItem, { title: pendingTitle, pending: true }) : null
+        pending ? /* @__PURE__ */ (0, import_jsx_runtime72.jsx)(TimelineItem, { title: pendingTitle, pending: true }) : null
       ]
     }
   );
-  return /* @__PURE__ */ (0, import_jsx_runtime71.jsx)(TimelineFormatContext.Provider, { value: formatTimestamp, children: /* @__PURE__ */ (0, import_jsx_runtime71.jsx)(
+  return /* @__PURE__ */ (0, import_jsx_runtime72.jsx)(TimelineFormatContext.Provider, { value: formatTimestamp, children: /* @__PURE__ */ (0, import_jsx_runtime72.jsx)(
     "div",
     {
       className: cls33("ds-timeline", className),
@@ -19560,7 +19855,7 @@ Timeline.displayName = "Timeline";
 TimelineItem.displayName = "TimelineItem";
 
 // src/components/atoms/Spinner/index.tsx
-var import_react72 = __toESM(require("react"));
+var import_react73 = __toESM(require("react"));
 
 // src/components/atoms/Spinner/Spinner.config.ts
 var SPINNER_DEFAULTS = {
@@ -19575,10 +19870,10 @@ var SPINNER_DEFAULTS = {
 var SPINNER_SEGMENTS = 3;
 
 // src/components/atoms/Spinner/index.tsx
-var import_jsx_runtime72 = require("react/jsx-runtime");
+var import_jsx_runtime73 = require("react/jsx-runtime");
 function useDelayElapsed(delay) {
-  const [elapsed, setElapsed] = import_react72.default.useState(() => !(delay > 0));
-  import_react72.default.useEffect(() => {
+  const [elapsed, setElapsed] = import_react73.default.useState(() => !(delay > 0));
+  import_react73.default.useEffect(() => {
     if (!(delay > 0)) {
       setElapsed(true);
       return void 0;
@@ -19589,7 +19884,7 @@ function useDelayElapsed(delay) {
   }, [delay]);
   return elapsed;
 }
-var Spinner = import_react72.default.forwardRef(function Spinner2({
+var Spinner = import_react73.default.forwardRef(function Spinner2({
   size = SPINNER_DEFAULTS.size,
   tone = SPINNER_DEFAULTS.tone,
   variant = SPINNER_DEFAULTS.variant,
@@ -19604,7 +19899,7 @@ var Spinner = import_react72.default.forwardRef(function Spinner2({
   const visible = useDelayElapsed(delay);
   if (!visible)
     return null;
-  return /* @__PURE__ */ (0, import_jsx_runtime72.jsxs)(
+  return /* @__PURE__ */ (0, import_jsx_runtime73.jsxs)(
     "span",
     {
       ref,
@@ -19618,8 +19913,8 @@ var Spinner = import_react72.default.forwardRef(function Spinner2({
       "aria-hidden": decorative ? true : void 0,
       ...rest,
       children: [
-        variant === "ring" ? /* @__PURE__ */ (0, import_jsx_runtime72.jsx)("span", { className: "ds-spinner__ring", "aria-hidden": "true" }) : /* @__PURE__ */ (0, import_jsx_runtime72.jsx)("span", { className: `ds-spinner__${variant}`, "aria-hidden": "true", children: Array.from({ length: SPINNER_SEGMENTS }, (_, i) => /* @__PURE__ */ (0, import_jsx_runtime72.jsx)("span", { className: "ds-spinner__segment" }, i)) }),
-        decorative ? null : /* @__PURE__ */ (0, import_jsx_runtime72.jsx)("span", { className: "ds-spinner__label", children: label })
+        variant === "ring" ? /* @__PURE__ */ (0, import_jsx_runtime73.jsx)("span", { className: "ds-spinner__ring", "aria-hidden": "true" }) : /* @__PURE__ */ (0, import_jsx_runtime73.jsx)("span", { className: `ds-spinner__${variant}`, "aria-hidden": "true", children: Array.from({ length: SPINNER_SEGMENTS }, (_, i) => /* @__PURE__ */ (0, import_jsx_runtime73.jsx)("span", { className: "ds-spinner__segment" }, i)) }),
+        decorative ? null : /* @__PURE__ */ (0, import_jsx_runtime73.jsx)("span", { className: "ds-spinner__label", children: label })
       ]
     }
   );
@@ -19628,7 +19923,7 @@ Spinner.displayName = "Spinner";
 var Spinner_default = Spinner;
 
 // src/components/molecules/LoadingOverlay/index.tsx
-var import_react73 = __toESM(require("react"));
+var import_react74 = __toESM(require("react"));
 var import_react_dom12 = require("react-dom");
 
 // src/components/molecules/LoadingOverlay/LoadingOverlay.config.ts
@@ -19643,8 +19938,8 @@ var LOADING_OVERLAY_DEFAULTS = {
 };
 
 // src/components/molecules/LoadingOverlay/index.tsx
-var import_jsx_runtime73 = require("react/jsx-runtime");
-var LoadingOverlay = import_react73.default.forwardRef(function LoadingOverlay2({
+var import_jsx_runtime74 = require("react/jsx-runtime");
+var LoadingOverlay = import_react74.default.forwardRef(function LoadingOverlay2({
   visible = LOADING_OVERLAY_DEFAULTS.visible,
   fullScreen = LOADING_OVERLAY_DEFAULTS.fullScreen,
   blocking = LOADING_OVERLAY_DEFAULTS.blocking,
@@ -19658,8 +19953,8 @@ var LoadingOverlay = import_react73.default.forwardRef(function LoadingOverlay2(
   children,
   ...rest
 }, forwardedRef) {
-  const rootRef = (0, import_react73.useRef)(null);
-  const setRootRef = (0, import_react73.useCallback)(
+  const rootRef = (0, import_react74.useRef)(null);
+  const setRootRef = (0, import_react74.useCallback)(
     (node) => {
       rootRef.current = node;
       if (typeof forwardedRef === "function")
@@ -19669,7 +19964,7 @@ var LoadingOverlay = import_react73.default.forwardRef(function LoadingOverlay2(
     },
     [forwardedRef]
   );
-  (0, import_react73.useEffect)(() => {
+  (0, import_react74.useEffect)(() => {
     var _a;
     if (!visible || !blocking || fullScreen)
       return void 0;
@@ -19689,7 +19984,7 @@ var LoadingOverlay = import_react73.default.forwardRef(function LoadingOverlay2(
     return null;
   const hasLabel = label != null && label !== false && label !== "";
   const size = spinnerSize != null ? spinnerSize : blocking ? LOADING_OVERLAY_DEFAULTS.blockingSpinnerSize : LOADING_OVERLAY_DEFAULTS.veilSpinnerSize;
-  const overlay = /* @__PURE__ */ (0, import_jsx_runtime73.jsx)(
+  const overlay = /* @__PURE__ */ (0, import_jsx_runtime74.jsx)(
     "div",
     {
       ...rest,
@@ -19702,9 +19997,9 @@ var LoadingOverlay = import_react73.default.forwardRef(function LoadingOverlay2(
         ...zIndex != null ? { "--ds-loading-overlay-z": zIndex } : null,
         ...style
       },
-      children: /* @__PURE__ */ (0, import_jsx_runtime73.jsxs)("div", { className: "ds-loading-overlay__content", role: "status", "aria-live": "polite", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime73.jsx)(Spinner_default, { size, tone: "primary", decorative: true }),
-        hasLabel ? /* @__PURE__ */ (0, import_jsx_runtime73.jsx)("span", { className: "ds-loading-overlay__label", children: label }) : /* @__PURE__ */ (0, import_jsx_runtime73.jsx)("span", { className: "sr-only", children: ariaLabel }),
+      children: /* @__PURE__ */ (0, import_jsx_runtime74.jsxs)("div", { className: "ds-loading-overlay__content", role: "status", "aria-live": "polite", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime74.jsx)(Spinner_default, { size, tone: "primary", decorative: true }),
+        hasLabel ? /* @__PURE__ */ (0, import_jsx_runtime74.jsx)("span", { className: "ds-loading-overlay__label", children: label }) : /* @__PURE__ */ (0, import_jsx_runtime74.jsx)("span", { className: "sr-only", children: ariaLabel }),
         children
       ] })
     }
@@ -19718,7 +20013,7 @@ LoadingOverlay.displayName = "LoadingOverlay";
 var LoadingOverlay_default = LoadingOverlay;
 
 // src/components/atoms/Skeleton/index.tsx
-var import_react74 = __toESM(require("react"));
+var import_react75 = __toESM(require("react"));
 
 // src/components/atoms/Skeleton/Skeleton.config.ts
 var SKELETON_DEFAULTS = {
@@ -19730,7 +20025,7 @@ var SKELETON_DEFAULTS = {
 var SKELETON_LAST_LINE_WIDTH = "60%";
 
 // src/components/atoms/Skeleton/index.tsx
-var import_jsx_runtime74 = require("react/jsx-runtime");
+var import_jsx_runtime75 = require("react/jsx-runtime");
 function cls34(...parts) {
   return parts.filter(Boolean).join(" ");
 }
@@ -19739,7 +20034,7 @@ function toCss(value) {
     return void 0;
   return typeof value === "number" ? `${value}px` : value;
 }
-var Skeleton = import_react74.default.forwardRef(function Skeleton2({
+var Skeleton = import_react75.default.forwardRef(function Skeleton2({
   shape = SKELETON_DEFAULTS.shape,
   lines = SKELETON_DEFAULTS.lines,
   width,
@@ -19760,7 +20055,7 @@ var Skeleton = import_react74.default.forwardRef(function Skeleton2({
   };
   const lineCount = shape === "text" ? Math.max(1, Math.floor(lines || 1)) : 1;
   if (lineCount > 1) {
-    return /* @__PURE__ */ (0, import_jsx_runtime74.jsx)(
+    return /* @__PURE__ */ (0, import_jsx_runtime75.jsx)(
       "span",
       {
         ref,
@@ -19768,7 +20063,7 @@ var Skeleton = import_react74.default.forwardRef(function Skeleton2({
         "aria-hidden": "true",
         style,
         ...rest,
-        children: Array.from({ length: lineCount }, (_, i) => /* @__PURE__ */ (0, import_jsx_runtime74.jsx)(
+        children: Array.from({ length: lineCount }, (_, i) => /* @__PURE__ */ (0, import_jsx_runtime75.jsx)(
           "span",
           {
             className: "ds-skeleton",
@@ -19781,7 +20076,7 @@ var Skeleton = import_react74.default.forwardRef(function Skeleton2({
       }
     );
   }
-  return /* @__PURE__ */ (0, import_jsx_runtime74.jsx)(
+  return /* @__PURE__ */ (0, import_jsx_runtime75.jsx)(
     "span",
     {
       ref,
@@ -19795,8 +20090,8 @@ var Skeleton = import_react74.default.forwardRef(function Skeleton2({
   );
 });
 Skeleton.displayName = "Skeleton";
-var SkeletonGroup = import_react74.default.forwardRef(function SkeletonGroup2({ label = SKELETON_DEFAULTS.groupLabel, className, children, ...rest }, ref) {
-  return /* @__PURE__ */ (0, import_jsx_runtime74.jsxs)(
+var SkeletonGroup = import_react75.default.forwardRef(function SkeletonGroup2({ label = SKELETON_DEFAULTS.groupLabel, className, children, ...rest }, ref) {
+  return /* @__PURE__ */ (0, import_jsx_runtime75.jsxs)(
     "div",
     {
       ref,
@@ -19804,7 +20099,7 @@ var SkeletonGroup = import_react74.default.forwardRef(function SkeletonGroup2({ 
       className: cls34("ds-skeleton-group", className),
       ...rest,
       children: [
-        /* @__PURE__ */ (0, import_jsx_runtime74.jsx)("span", { className: "ds-skeleton-group__label", children: label }),
+        /* @__PURE__ */ (0, import_jsx_runtime75.jsx)("span", { className: "ds-skeleton-group__label", children: label }),
         children
       ]
     }
@@ -19814,7 +20109,7 @@ SkeletonGroup.displayName = "SkeletonGroup";
 var Skeleton_default = Skeleton;
 
 // src/components/molecules/Pagination/index.tsx
-var import_react75 = __toESM(require("react"));
+var import_react76 = __toESM(require("react"));
 
 // src/components/molecules/Pagination/Pagination.config.ts
 var PAGINATION_DEFAULTS = {
@@ -19937,11 +20232,11 @@ function isSafePageHref(href) {
 }
 
 // src/components/molecules/Pagination/index.tsx
-var import_jsx_runtime75 = require("react/jsx-runtime");
+var import_jsx_runtime76 = require("react/jsx-runtime");
 function cls35(...parts) {
   return parts.filter(Boolean).join(" ");
 }
-var Chevron = ({ direction, double = false }) => /* @__PURE__ */ (0, import_jsx_runtime75.jsx)(
+var Chevron = ({ direction, double = false }) => /* @__PURE__ */ (0, import_jsx_runtime76.jsx)(
   "svg",
   {
     viewBox: "0 0 16 16",
@@ -19952,16 +20247,16 @@ var Chevron = ({ direction, double = false }) => /* @__PURE__ */ (0, import_jsx_
     strokeLinejoin: "round",
     "aria-hidden": "true",
     focusable: "false",
-    children: direction === "left" ? /* @__PURE__ */ (0, import_jsx_runtime75.jsxs)(import_jsx_runtime75.Fragment, { children: [
-      /* @__PURE__ */ (0, import_jsx_runtime75.jsx)("path", { d: double ? "M8.5 4 4.5 8l4 4" : "M10 4 6 8l4 4" }),
-      double ? /* @__PURE__ */ (0, import_jsx_runtime75.jsx)("path", { d: "M12.5 4 8.5 8l4 4" }) : null
-    ] }) : /* @__PURE__ */ (0, import_jsx_runtime75.jsxs)(import_jsx_runtime75.Fragment, { children: [
-      /* @__PURE__ */ (0, import_jsx_runtime75.jsx)("path", { d: double ? "M7.5 4l4 4-4 4" : "M6 4l4 4-4 4" }),
-      double ? /* @__PURE__ */ (0, import_jsx_runtime75.jsx)("path", { d: "M3.5 4l4 4-4 4" }) : null
+    children: direction === "left" ? /* @__PURE__ */ (0, import_jsx_runtime76.jsxs)(import_jsx_runtime76.Fragment, { children: [
+      /* @__PURE__ */ (0, import_jsx_runtime76.jsx)("path", { d: double ? "M8.5 4 4.5 8l4 4" : "M10 4 6 8l4 4" }),
+      double ? /* @__PURE__ */ (0, import_jsx_runtime76.jsx)("path", { d: "M12.5 4 8.5 8l4 4" }) : null
+    ] }) : /* @__PURE__ */ (0, import_jsx_runtime76.jsxs)(import_jsx_runtime76.Fragment, { children: [
+      /* @__PURE__ */ (0, import_jsx_runtime76.jsx)("path", { d: double ? "M7.5 4l4 4-4 4" : "M6 4l4 4-4 4" }),
+      double ? /* @__PURE__ */ (0, import_jsx_runtime76.jsx)("path", { d: "M3.5 4l4 4-4 4" }) : null
     ] })
   }
 );
-var Pagination = import_react75.default.forwardRef(function Pagination2({
+var Pagination = import_react76.default.forwardRef(function Pagination2({
   page,
   pageCount,
   totalItems,
@@ -19984,7 +20279,7 @@ var Pagination = import_react75.default.forwardRef(function Pagination2({
   ...rest
 }, ref) {
   const labels = { ...PAGINATION_LABELS, ...labelsProp };
-  const sizeSelectId = (0, import_react75.useId)();
+  const sizeSelectId = (0, import_react76.useId)();
   const count = typeof pageCount === "number" && Number.isFinite(pageCount) ? Math.max(0, Math.floor(pageCount)) : getPageCount(totalItems, pageSize);
   const current = clampPage(page, count);
   const items = compact ? [] : getPaginationRange({ page: current, pageCount: count, siblingCount, boundaryCount });
@@ -20009,11 +20304,11 @@ var Pagination = import_react75.default.forwardRef(function Pagination2({
     const href = getPageHref && !disabled && !atBoundary ? getPageHref(target) : void 0;
     let control;
     if (getPageHref && isSafePageHref(href)) {
-      control = /* @__PURE__ */ (0, import_jsx_runtime75.jsx)("a", { ...common, href, children: content });
+      control = /* @__PURE__ */ (0, import_jsx_runtime76.jsx)("a", { ...common, href, children: content });
     } else if (getPageHref && (disabled || atBoundary)) {
-      control = /* @__PURE__ */ (0, import_jsx_runtime75.jsx)("a", { ...common, role: "link", "aria-disabled": "true", children: content });
+      control = /* @__PURE__ */ (0, import_jsx_runtime76.jsx)("a", { ...common, role: "link", "aria-disabled": "true", children: content });
     } else {
-      control = /* @__PURE__ */ (0, import_jsx_runtime75.jsx)(
+      control = /* @__PURE__ */ (0, import_jsx_runtime76.jsx)(
         "button",
         {
           ...common,
@@ -20024,11 +20319,11 @@ var Pagination = import_react75.default.forwardRef(function Pagination2({
         }
       );
     }
-    return /* @__PURE__ */ (0, import_jsx_runtime75.jsx)("li", { className: "ds-pagination__item", "data-kind": kind, children: control }, kind === "page" ? `page-${target}` : kind);
+    return /* @__PURE__ */ (0, import_jsx_runtime76.jsx)("li", { className: "ds-pagination__item", "data-kind": kind, children: control }, kind === "page" ? `page-${target}` : kind);
   };
   const isFirst = current <= 1;
   const isLast = current >= count;
-  return /* @__PURE__ */ (0, import_jsx_runtime75.jsxs)(
+  return /* @__PURE__ */ (0, import_jsx_runtime76.jsxs)(
     "nav",
     {
       ref,
@@ -20039,17 +20334,17 @@ var Pagination = import_react75.default.forwardRef(function Pagination2({
       "data-disabled": disabled ? "true" : void 0,
       ...rest,
       children: [
-        totalContent !== null ? /* @__PURE__ */ (0, import_jsx_runtime75.jsx)("p", { className: "ds-pagination__total", "aria-live": "polite", "aria-atomic": "true", children: totalContent }) : null,
-        /* @__PURE__ */ (0, import_jsx_runtime75.jsxs)("ul", { className: "ds-pagination__list", children: [
-          showFirstLast && !compact ? renderControl("first", 1, labels.first, /* @__PURE__ */ (0, import_jsx_runtime75.jsx)(Chevron, { direction: "left", double: true }), { atBoundary: isFirst }) : null,
-          showPrevNext ? renderControl("prev", current - 1, labels.previous, /* @__PURE__ */ (0, import_jsx_runtime75.jsx)(Chevron, { direction: "left" }), { atBoundary: isFirst }) : null,
+        totalContent !== null ? /* @__PURE__ */ (0, import_jsx_runtime76.jsx)("p", { className: "ds-pagination__total", "aria-live": "polite", "aria-atomic": "true", children: totalContent }) : null,
+        /* @__PURE__ */ (0, import_jsx_runtime76.jsxs)("ul", { className: "ds-pagination__list", children: [
+          showFirstLast && !compact ? renderControl("first", 1, labels.first, /* @__PURE__ */ (0, import_jsx_runtime76.jsx)(Chevron, { direction: "left", double: true }), { atBoundary: isFirst }) : null,
+          showPrevNext ? renderControl("prev", current - 1, labels.previous, /* @__PURE__ */ (0, import_jsx_runtime76.jsx)(Chevron, { direction: "left" }), { atBoundary: isFirst }) : null,
           items.map(
-            (item) => item.type === "page" ? renderControl("page", item.page, labels.page(item.page), item.page, { isCurrent: item.page === current }) : /* @__PURE__ */ (0, import_jsx_runtime75.jsxs)("li", { className: "ds-pagination__item ds-pagination__ellipsis", "data-kind": "ellipsis", children: [
-              /* @__PURE__ */ (0, import_jsx_runtime75.jsx)("span", { "aria-hidden": "true", children: "\u2026" }),
-              /* @__PURE__ */ (0, import_jsx_runtime75.jsx)("span", { className: "ds-pagination__sr", children: labels.ellipsis(item.from, item.to) })
+            (item) => item.type === "page" ? renderControl("page", item.page, labels.page(item.page), item.page, { isCurrent: item.page === current }) : /* @__PURE__ */ (0, import_jsx_runtime76.jsxs)("li", { className: "ds-pagination__item ds-pagination__ellipsis", "data-kind": "ellipsis", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime76.jsx)("span", { "aria-hidden": "true", children: "\u2026" }),
+              /* @__PURE__ */ (0, import_jsx_runtime76.jsx)("span", { className: "ds-pagination__sr", children: labels.ellipsis(item.from, item.to) })
             ] }, item.key)
           ),
-          /* @__PURE__ */ (0, import_jsx_runtime75.jsx)(
+          /* @__PURE__ */ (0, import_jsx_runtime76.jsx)(
             "li",
             {
               className: "ds-pagination__item ds-pagination__status",
@@ -20059,12 +20354,12 @@ var Pagination = import_react75.default.forwardRef(function Pagination2({
               children: labels.status(current, count)
             }
           ),
-          showPrevNext ? renderControl("next", current + 1, labels.next, /* @__PURE__ */ (0, import_jsx_runtime75.jsx)(Chevron, { direction: "right" }), { atBoundary: isLast }) : null,
-          showFirstLast && !compact ? renderControl("last", count, labels.last, /* @__PURE__ */ (0, import_jsx_runtime75.jsx)(Chevron, { direction: "right", double: true }), { atBoundary: isLast }) : null
+          showPrevNext ? renderControl("next", current + 1, labels.next, /* @__PURE__ */ (0, import_jsx_runtime76.jsx)(Chevron, { direction: "right" }), { atBoundary: isLast }) : null,
+          showFirstLast && !compact ? renderControl("last", count, labels.last, /* @__PURE__ */ (0, import_jsx_runtime76.jsx)(Chevron, { direction: "right", double: true }), { atBoundary: isLast }) : null
         ] }),
-        pageSizeOptions && pageSizeOptions.length > 0 && onPageSizeChange ? /* @__PURE__ */ (0, import_jsx_runtime75.jsxs)("div", { className: "ds-pagination__size", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime75.jsx)("label", { htmlFor: sizeSelectId, className: "ds-pagination__size-label", children: labels.pageSize }),
-          /* @__PURE__ */ (0, import_jsx_runtime75.jsx)(
+        pageSizeOptions && pageSizeOptions.length > 0 && onPageSizeChange ? /* @__PURE__ */ (0, import_jsx_runtime76.jsxs)("div", { className: "ds-pagination__size", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime76.jsx)("label", { htmlFor: sizeSelectId, className: "ds-pagination__size-label", children: labels.pageSize }),
+          /* @__PURE__ */ (0, import_jsx_runtime76.jsx)(
             Select_default,
             {
               id: sizeSelectId,
@@ -20087,7 +20382,7 @@ Pagination.displayName = "Pagination";
 var Pagination_default = Pagination;
 
 // src/components/molecules/PageHeader/index.tsx
-var import_react76 = __toESM(require("react"));
+var import_react77 = __toESM(require("react"));
 
 // src/components/molecules/PageHeader/PageHeader.config.ts
 var PAGE_HEADER_DEFAULTS = {
@@ -20100,16 +20395,16 @@ var PAGE_HEADER_SECONDARY_BUTTON = { variant: "outlineSecondary", size: "md" };
 var PAGE_HEADER_MORE_TRIGGER_CLASS = "btn-base btn-outline-secondary btn-size-md btn-rounded-md";
 
 // src/components/molecules/PageHeader/index.tsx
-var import_jsx_runtime76 = require("react/jsx-runtime");
+var import_jsx_runtime77 = require("react/jsx-runtime");
 function cls36(...parts) {
   return parts.filter(Boolean).join(" ");
 }
 function useMatchMedia2(query, onBeforeChange) {
-  const beforeRef = (0, import_react76.useRef)(onBeforeChange);
+  const beforeRef = (0, import_react77.useRef)(onBeforeChange);
   beforeRef.current = onBeforeChange;
   const get = () => typeof window !== "undefined" && typeof window.matchMedia === "function" ? window.matchMedia(query).matches : false;
-  const [matches, setMatches] = (0, import_react76.useState)(false);
-  (0, import_react76.useEffect)(() => {
+  const [matches, setMatches] = (0, import_react77.useState)(false);
+  (0, import_react77.useEffect)(() => {
     var _a;
     if (typeof window === "undefined" || typeof window.matchMedia !== "function")
       return;
@@ -20137,12 +20432,12 @@ function useMatchMedia2(query, onBeforeChange) {
 function safeHref(href) {
   return href && isSafeHref(href) ? href : void 0;
 }
-var MoreIcon = /* @__PURE__ */ (0, import_jsx_runtime76.jsxs)("svg", { viewBox: "0 0 16 16", width: "16", height: "16", "aria-hidden": "true", focusable: "false", children: [
-  /* @__PURE__ */ (0, import_jsx_runtime76.jsx)("circle", { cx: "3.5", cy: "8", r: "1.4", fill: "currentColor" }),
-  /* @__PURE__ */ (0, import_jsx_runtime76.jsx)("circle", { cx: "8", cy: "8", r: "1.4", fill: "currentColor" }),
-  /* @__PURE__ */ (0, import_jsx_runtime76.jsx)("circle", { cx: "12.5", cy: "8", r: "1.4", fill: "currentColor" })
+var MoreIcon = /* @__PURE__ */ (0, import_jsx_runtime77.jsxs)("svg", { viewBox: "0 0 16 16", width: "16", height: "16", "aria-hidden": "true", focusable: "false", children: [
+  /* @__PURE__ */ (0, import_jsx_runtime77.jsx)("circle", { cx: "3.5", cy: "8", r: "1.4", fill: "currentColor" }),
+  /* @__PURE__ */ (0, import_jsx_runtime77.jsx)("circle", { cx: "8", cy: "8", r: "1.4", fill: "currentColor" }),
+  /* @__PURE__ */ (0, import_jsx_runtime77.jsx)("circle", { cx: "12.5", cy: "8", r: "1.4", fill: "currentColor" })
 ] });
-var PageHeader = import_react76.default.forwardRef(function PageHeader2({
+var PageHeader = import_react77.default.forwardRef(function PageHeader2({
   title,
   titleAs = PAGE_HEADER_DEFAULTS.titleAs,
   description,
@@ -20157,9 +20452,9 @@ var PageHeader = import_react76.default.forwardRef(function PageHeader2({
   className,
   ...rest
 }, ref) {
-  const actionsRef = (0, import_react76.useRef)(null);
-  const moreRef = (0, import_react76.useRef)(null);
-  const pendingFocus = (0, import_react76.useRef)(null);
+  const actionsRef = (0, import_react77.useRef)(null);
+  const moreRef = (0, import_react77.useRef)(null);
+  const pendingFocus = (0, import_react77.useRef)(null);
   const compact = useMatchMedia2(PAGE_HEADER_COMPACT_QUERY, (next) => {
     var _a;
     if (typeof document === "undefined")
@@ -20172,8 +20467,8 @@ var PageHeader = import_react76.default.forwardRef(function PageHeader2({
     else if (!next && active2 === moreRef.current)
       pendingFocus.current = "inline";
   });
-  const [menuOpen, setMenuOpen] = (0, import_react76.useState)(false);
-  (0, import_react76.useLayoutEffect)(() => {
+  const [menuOpen, setMenuOpen] = (0, import_react77.useState)(false);
+  (0, import_react77.useLayoutEffect)(() => {
     var _a, _b, _c;
     const pending = pendingFocus.current;
     pendingFocus.current = null;
@@ -20204,7 +20499,7 @@ var PageHeader = import_react76.default.forwardRef(function PageHeader2({
       className: "ds-page-header__secondary"
     };
     if (href) {
-      return /* @__PURE__ */ (0, import_jsx_runtime76.jsx)(
+      return /* @__PURE__ */ (0, import_jsx_runtime77.jsx)(
         Button_default,
         {
           ...common,
@@ -20215,7 +20510,7 @@ var PageHeader = import_react76.default.forwardRef(function PageHeader2({
         `${action.label}-${index}`
       );
     }
-    return /* @__PURE__ */ (0, import_jsx_runtime76.jsx)(
+    return /* @__PURE__ */ (0, import_jsx_runtime77.jsx)(
       Button_default,
       {
         ...common,
@@ -20228,10 +20523,10 @@ var PageHeader = import_react76.default.forwardRef(function PageHeader2({
   };
   const renderMenuItem = (action, index) => {
     const key = `${action.label}-${index}`;
-    const iconNode = action.icon ? /* @__PURE__ */ (0, import_jsx_runtime76.jsx)(Icon_default, { src: action.icon, width: 16, height: 16, className: "ds-dropdown-menu__icon" }) : null;
+    const iconNode = action.icon ? /* @__PURE__ */ (0, import_jsx_runtime77.jsx)(Icon_default, { src: action.icon, width: 16, height: 16, className: "ds-dropdown-menu__icon" }) : null;
     const href = action.disabled ? void 0 : safeHref(action.href);
     if (href) {
-      return /* @__PURE__ */ (0, import_jsx_runtime76.jsx)(
+      return /* @__PURE__ */ (0, import_jsx_runtime77.jsx)(
         "a",
         {
           role: "menuitem",
@@ -20242,7 +20537,7 @@ var PageHeader = import_react76.default.forwardRef(function PageHeader2({
             (_a = action.onClick) == null ? void 0 : _a.call(action, e);
             setMenuOpen(false);
           },
-          children: /* @__PURE__ */ (0, import_jsx_runtime76.jsxs)("span", { className: "ds-dropdown-menu__item-inner", children: [
+          children: /* @__PURE__ */ (0, import_jsx_runtime77.jsxs)("span", { className: "ds-dropdown-menu__item-inner", children: [
             iconNode,
             action.label
           ] })
@@ -20250,7 +20545,7 @@ var PageHeader = import_react76.default.forwardRef(function PageHeader2({
         key
       );
     }
-    return /* @__PURE__ */ (0, import_jsx_runtime76.jsxs)(
+    return /* @__PURE__ */ (0, import_jsx_runtime77.jsxs)(
       DropdownMenuItem,
       {
         disabled: action.disabled,
@@ -20266,7 +20561,7 @@ var PageHeader = import_react76.default.forwardRef(function PageHeader2({
       key
     );
   };
-  return /* @__PURE__ */ (0, import_jsx_runtime76.jsxs)(
+  return /* @__PURE__ */ (0, import_jsx_runtime77.jsxs)(
     "div",
     {
       ref,
@@ -20275,29 +20570,29 @@ var PageHeader = import_react76.default.forwardRef(function PageHeader2({
       "data-compact": compact ? "true" : void 0,
       ...rest,
       children: [
-        breadcrumb ? /* @__PURE__ */ (0, import_jsx_runtime76.jsx)("div", { className: "ds-page-header__breadcrumb", children: breadcrumb }) : null,
-        /* @__PURE__ */ (0, import_jsx_runtime76.jsxs)("div", { className: "ds-page-header__main", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime76.jsxs)("div", { className: "ds-page-header__heading", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime76.jsxs)("div", { className: "ds-page-header__title-row", children: [
-              /* @__PURE__ */ (0, import_jsx_runtime76.jsx)(Heading, { className: "ds-page-header__title", children: title }),
-              status ? /* @__PURE__ */ (0, import_jsx_runtime76.jsx)("span", { className: "ds-page-header__status", children: status }) : null
+        breadcrumb ? /* @__PURE__ */ (0, import_jsx_runtime77.jsx)("div", { className: "ds-page-header__breadcrumb", children: breadcrumb }) : null,
+        /* @__PURE__ */ (0, import_jsx_runtime77.jsxs)("div", { className: "ds-page-header__main", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime77.jsxs)("div", { className: "ds-page-header__heading", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime77.jsxs)("div", { className: "ds-page-header__title-row", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime77.jsx)(Heading, { className: "ds-page-header__title", children: title }),
+              status ? /* @__PURE__ */ (0, import_jsx_runtime77.jsx)("span", { className: "ds-page-header__status", children: status }) : null
             ] }),
-            description ? /* @__PURE__ */ (0, import_jsx_runtime76.jsx)("p", { className: "ds-page-header__description", children: description }) : null,
-            meta ? /* @__PURE__ */ (0, import_jsx_runtime76.jsx)("div", { className: "ds-page-header__meta", children: meta }) : null
+            description ? /* @__PURE__ */ (0, import_jsx_runtime77.jsx)("p", { className: "ds-page-header__description", children: description }) : null,
+            meta ? /* @__PURE__ */ (0, import_jsx_runtime77.jsx)("div", { className: "ds-page-header__meta", children: meta }) : null
           ] }),
-          hasActions ? /* @__PURE__ */ (0, import_jsx_runtime76.jsxs)("div", { ref: actionsRef, className: "ds-page-header__actions", children: [
+          hasActions ? /* @__PURE__ */ (0, import_jsx_runtime77.jsxs)("div", { ref: actionsRef, className: "ds-page-header__actions", children: [
             inline.map(renderInline),
-            overflow.length > 0 ? /* @__PURE__ */ (0, import_jsx_runtime76.jsxs)(DropdownMenu, { open: menuOpen, onOpenChange: setMenuOpen, placement: "bottom-end", children: [
-              /* @__PURE__ */ (0, import_jsx_runtime76.jsxs)(DropdownMenuTrigger, { ref: moreRef, className: cls36(PAGE_HEADER_MORE_TRIGGER_CLASS, "ds-page-header__more"), children: [
+            overflow.length > 0 ? /* @__PURE__ */ (0, import_jsx_runtime77.jsxs)(DropdownMenu, { open: menuOpen, onOpenChange: setMenuOpen, placement: "bottom-end", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime77.jsxs)(DropdownMenuTrigger, { ref: moreRef, className: cls36(PAGE_HEADER_MORE_TRIGGER_CLASS, "ds-page-header__more"), children: [
                 MoreIcon,
-                /* @__PURE__ */ (0, import_jsx_runtime76.jsx)("span", { className: "ds-page-header__more-label", children: moreActionsLabel })
+                /* @__PURE__ */ (0, import_jsx_runtime77.jsx)("span", { className: "ds-page-header__more-label", children: moreActionsLabel })
               ] }),
-              /* @__PURE__ */ (0, import_jsx_runtime76.jsx)(DropdownMenuContent, { children: overflow.map(renderMenuItem) })
+              /* @__PURE__ */ (0, import_jsx_runtime77.jsx)(DropdownMenuContent, { children: overflow.map(renderMenuItem) })
             ] }) : null,
-            primaryAction ? /* @__PURE__ */ (0, import_jsx_runtime76.jsx)("span", { className: "ds-page-header__primary", children: primaryAction }) : null
+            primaryAction ? /* @__PURE__ */ (0, import_jsx_runtime77.jsx)("span", { className: "ds-page-header__primary", children: primaryAction }) : null
           ] }) : null
         ] }),
-        tabs ? /* @__PURE__ */ (0, import_jsx_runtime76.jsx)("div", { className: "ds-page-header__tabs", children: tabs }) : null
+        tabs ? /* @__PURE__ */ (0, import_jsx_runtime77.jsx)("div", { className: "ds-page-header__tabs", children: tabs }) : null
       ]
     }
   );
@@ -20305,7 +20600,7 @@ var PageHeader = import_react76.default.forwardRef(function PageHeader2({
 PageHeader.displayName = "PageHeader";
 
 // src/components/molecules/FilterBar/index.tsx
-var import_react77 = __toESM(require("react"));
+var import_react78 = __toESM(require("react"));
 
 // src/components/molecules/FilterBar/FilterBar.config.ts
 var FILTER_BAR_DEFAULTS = {
@@ -20379,13 +20674,13 @@ function removeFilterValue(filters, filter, value) {
 }
 
 // src/components/molecules/FilterBar/index.tsx
-var import_jsx_runtime77 = require("react/jsx-runtime");
+var import_jsx_runtime78 = require("react/jsx-runtime");
 function cls37(...parts) {
   return parts.filter(Boolean).join(" ");
 }
 function useMediaQuery(query) {
-  const [matches, setMatches] = (0, import_react77.useState)(false);
-  (0, import_react77.useEffect)(() => {
+  const [matches, setMatches] = (0, import_react78.useState)(false);
+  (0, import_react78.useEffect)(() => {
     var _a;
     if (typeof window === "undefined" || typeof window.matchMedia !== "function")
       return;
@@ -20405,9 +20700,9 @@ function useMediaQuery(query) {
   return matches;
 }
 function FilterIcon() {
-  return /* @__PURE__ */ (0, import_jsx_runtime77.jsx)("svg", { className: "ds-filter-bar__more-icon", viewBox: "0 0 20 20", fill: "none", "aria-hidden": "true", focusable: "false", children: /* @__PURE__ */ (0, import_jsx_runtime77.jsx)("path", { d: "M3 5h14M6 10h8M8.5 15h3", stroke: "currentColor", strokeWidth: "1.8", strokeLinecap: "round" }) });
+  return /* @__PURE__ */ (0, import_jsx_runtime78.jsx)("svg", { className: "ds-filter-bar__more-icon", viewBox: "0 0 20 20", fill: "none", "aria-hidden": "true", focusable: "false", children: /* @__PURE__ */ (0, import_jsx_runtime78.jsx)("path", { d: "M3 5h14M6 10h8M8.5 15h3", stroke: "currentColor", strokeWidth: "1.8", strokeLinecap: "round" }) });
 }
-var FilterBar = import_react77.default.forwardRef(function FilterBar2({
+var FilterBar = import_react78.default.forwardRef(function FilterBar2({
   value,
   onChange,
   filters = [],
@@ -20425,27 +20720,27 @@ var FilterBar = import_react77.default.forwardRef(function FilterBar2({
 }, ref) {
   var _a, _b;
   const labels = { ...FILTER_BAR_LABELS, ...labelsProp };
-  const base = (0, import_react77.useId)().replace(/:/g, "");
+  const base = (0, import_react78.useId)().replace(/:/g, "");
   const searchId = `ds-filter-bar-search-${base}`;
-  const rootRef = (0, import_react77.useRef)(null);
-  const chipsRef = (0, import_react77.useRef)(null);
+  const rootRef = (0, import_react78.useRef)(null);
+  const chipsRef = (0, import_react78.useRef)(null);
   const narrow = useMediaQuery(FILTER_BAR_COLLAPSE_QUERY);
-  const [moreOpen, setMoreOpen] = (0, import_react77.useState)(false);
-  const valueRef = (0, import_react77.useRef)(value);
+  const [moreOpen, setMoreOpen] = (0, import_react78.useState)(false);
+  const valueRef = (0, import_react78.useRef)(value);
   valueRef.current = value;
-  const onChangeRef = (0, import_react77.useRef)(onChange);
+  const onChangeRef = (0, import_react78.useRef)(onChange);
   onChangeRef.current = onChange;
-  const [draft, setDraft] = (0, import_react77.useState)((_a = value.search) != null ? _a : "");
-  const lastCommitted = (0, import_react77.useRef)((_b = value.search) != null ? _b : "");
-  const timerRef = (0, import_react77.useRef)(null);
-  const clearTimer = (0, import_react77.useCallback)(() => {
+  const [draft, setDraft] = (0, import_react78.useState)((_a = value.search) != null ? _a : "");
+  const lastCommitted = (0, import_react78.useRef)((_b = value.search) != null ? _b : "");
+  const timerRef = (0, import_react78.useRef)(null);
+  const clearTimer = (0, import_react78.useCallback)(() => {
     if (timerRef.current !== null) {
       clearTimeout(timerRef.current);
       timerRef.current = null;
     }
   }, []);
-  (0, import_react77.useEffect)(() => clearTimer, [clearTimer]);
-  (0, import_react77.useEffect)(() => {
+  (0, import_react78.useEffect)(() => clearTimer, [clearTimer]);
+  (0, import_react78.useEffect)(() => {
     var _a2;
     const external = (_a2 = value.search) != null ? _a2 : "";
     if (external !== lastCommitted.current) {
@@ -20454,7 +20749,7 @@ var FilterBar = import_react77.default.forwardRef(function FilterBar2({
       setDraft(external);
     }
   }, [value.search, clearTimer]);
-  const commitSearch = (0, import_react77.useCallback)(
+  const commitSearch = (0, import_react78.useCallback)(
     (text) => {
       var _a2;
       clearTimer();
@@ -20481,8 +20776,8 @@ var FilterBar = import_react77.default.forwardRef(function FilterBar2({
   };
   const chips = getActiveChips(filters, value);
   const anyActive = hasActiveFilterValue({ ...value, search: draft });
-  const [pendingChipFocus, setPendingChipFocus] = (0, import_react77.useState)(null);
-  (0, import_react77.useLayoutEffect)(() => {
+  const [pendingChipFocus, setPendingChipFocus] = (0, import_react78.useState)(null);
+  (0, import_react78.useLayoutEffect)(() => {
     var _a2, _b2, _c;
     if (pendingChipFocus === null)
       return;
@@ -20515,9 +20810,9 @@ var FilterBar = import_react77.default.forwardRef(function FilterBar2({
     else if (ref)
       ref.current = el;
   };
-  const triggerRef = (0, import_react77.useRef)(null);
-  const lastFocus = (0, import_react77.useRef)(null);
-  const restoreFilterId = (0, import_react77.useRef)(null);
+  const triggerRef = (0, import_react78.useRef)(null);
+  const lastFocus = (0, import_react78.useRef)(null);
+  const restoreFilterId = (0, import_react78.useRef)(null);
   const trackFocus = (e) => {
     var _a2;
     const target = e.target;
@@ -20536,8 +20831,8 @@ var FilterBar = import_react77.default.forwardRef(function FilterBar2({
     if (next && !((_a2 = rootRef.current) == null ? void 0 : _a2.contains(next)))
       lastFocus.current = null;
   };
-  const prevNarrow = (0, import_react77.useRef)(narrow);
-  (0, import_react77.useLayoutEffect)(() => {
+  const prevNarrow = (0, import_react78.useRef)(narrow);
+  (0, import_react78.useLayoutEffect)(() => {
     var _a2, _b2, _c;
     if (prevNarrow.current === narrow)
       return;
@@ -20567,7 +20862,7 @@ var FilterBar = import_react77.default.forwardRef(function FilterBar2({
   const triggerText = inlineFilters.length === 0 ? labels.filters : labels.moreFilters;
   const renderSelect = (f, visibleLabel) => {
     var _a2, _b2;
-    return /* @__PURE__ */ (0, import_jsx_runtime77.jsx)(
+    return /* @__PURE__ */ (0, import_jsx_runtime78.jsx)(
       Select_default,
       {
         id: `ds-filter-bar-${base}-${f.id}`,
@@ -20586,7 +20881,7 @@ var FilterBar = import_react77.default.forwardRef(function FilterBar2({
   };
   const renderInline = (f) => {
     var _a2;
-    return /* @__PURE__ */ (0, import_jsx_runtime77.jsx)("div", { className: "ds-filter-bar__control", "data-type": f.type, "data-filter-id": f.id, children: f.type === "multi" ? /* @__PURE__ */ (0, import_jsx_runtime77.jsx)(
+    return /* @__PURE__ */ (0, import_jsx_runtime78.jsx)("div", { className: "ds-filter-bar__control", "data-type": f.type, "data-filter-id": f.id, children: f.type === "multi" ? /* @__PURE__ */ (0, import_jsx_runtime78.jsx)(
       Combobox_default,
       {
         multiple: true,
@@ -20600,12 +20895,12 @@ var FilterBar = import_react77.default.forwardRef(function FilterBar2({
       }
     ) : renderSelect(f, showLabels) }, f.id);
   };
-  const renderOverflow = (f) => f.type === "multi" ? /* @__PURE__ */ (0, import_jsx_runtime77.jsxs)("fieldset", { className: "ds-filter-bar__fieldset", children: [
-    /* @__PURE__ */ (0, import_jsx_runtime77.jsx)("legend", { className: "ds-filter-bar__legend", children: f.label }),
-    /* @__PURE__ */ (0, import_jsx_runtime77.jsx)("div", { className: "ds-filter-bar__checks", children: f.options.map((o) => {
+  const renderOverflow = (f) => f.type === "multi" ? /* @__PURE__ */ (0, import_jsx_runtime78.jsxs)("fieldset", { className: "ds-filter-bar__fieldset", children: [
+    /* @__PURE__ */ (0, import_jsx_runtime78.jsx)("legend", { className: "ds-filter-bar__legend", children: f.label }),
+    /* @__PURE__ */ (0, import_jsx_runtime78.jsx)("div", { className: "ds-filter-bar__checks", children: f.options.map((o) => {
       const selected = toValueList(value.filters[f.id]);
       const checked = selected.includes(o.value);
-      return /* @__PURE__ */ (0, import_jsx_runtime77.jsx)(
+      return /* @__PURE__ */ (0, import_jsx_runtime78.jsx)(
         Checkbox_default,
         {
           id: `ds-filter-bar-${base}-${f.id}-${o.value}`,
@@ -20619,8 +20914,8 @@ var FilterBar = import_react77.default.forwardRef(function FilterBar2({
         o.value
       );
     }) })
-  ] }, f.id) : /* @__PURE__ */ (0, import_jsx_runtime77.jsx)("div", { className: "ds-filter-bar__panel-field", children: renderSelect(f, true) }, f.id);
-  return /* @__PURE__ */ (0, import_jsx_runtime77.jsxs)(
+  ] }, f.id) : /* @__PURE__ */ (0, import_jsx_runtime78.jsx)("div", { className: "ds-filter-bar__panel-field", children: renderSelect(f, true) }, f.id);
+  return /* @__PURE__ */ (0, import_jsx_runtime78.jsxs)(
     "div",
     {
       ref: setRootRef,
@@ -20634,8 +20929,8 @@ var FilterBar = import_react77.default.forwardRef(function FilterBar2({
       onBlur: trackBlur,
       ...rest,
       children: [
-        /* @__PURE__ */ (0, import_jsx_runtime77.jsxs)("div", { className: "ds-filter-bar__row", children: [
-          searchable ? /* @__PURE__ */ (0, import_jsx_runtime77.jsx)("div", { className: "ds-filter-bar__search", children: /* @__PURE__ */ (0, import_jsx_runtime77.jsx)(
+        /* @__PURE__ */ (0, import_jsx_runtime78.jsxs)("div", { className: "ds-filter-bar__row", children: [
+          searchable ? /* @__PURE__ */ (0, import_jsx_runtime78.jsx)("div", { className: "ds-filter-bar__search", children: /* @__PURE__ */ (0, import_jsx_runtime78.jsx)(
             TextInputSearch_default,
             {
               id: searchId,
@@ -20649,25 +20944,25 @@ var FilterBar = import_react77.default.forwardRef(function FilterBar2({
               fullWidth: true
             }
           ) }) : null,
-          inlineFilters.length > 0 || overflowFilters.length > 0 ? /* @__PURE__ */ (0, import_jsx_runtime77.jsxs)("div", { className: "ds-filter-bar__filters", children: [
+          inlineFilters.length > 0 || overflowFilters.length > 0 ? /* @__PURE__ */ (0, import_jsx_runtime78.jsxs)("div", { className: "ds-filter-bar__filters", children: [
             inlineFilters.map(renderInline),
-            overflowFilters.length > 0 ? /* @__PURE__ */ (0, import_jsx_runtime77.jsxs)(Popover, { open: moreOpen, onOpenChange: setMoreOpen, placement: "bottom-end", children: [
-              /* @__PURE__ */ (0, import_jsx_runtime77.jsxs)(PopoverTrigger, { ref: triggerRef, className: "ds-filter-bar__more", "data-active": overflowActive > 0 ? "true" : void 0, children: [
-                /* @__PURE__ */ (0, import_jsx_runtime77.jsx)(FilterIcon, {}),
-                /* @__PURE__ */ (0, import_jsx_runtime77.jsx)("span", { children: triggerText }),
-                overflowActive > 0 ? /* @__PURE__ */ (0, import_jsx_runtime77.jsx)("span", { className: "ds-filter-bar__more-count", "aria-hidden": "true", children: overflowActive }) : null,
-                /* @__PURE__ */ (0, import_jsx_runtime77.jsx)("span", { className: "visually-hidden", children: labels.activeInOverflow(overflowActive) })
+            overflowFilters.length > 0 ? /* @__PURE__ */ (0, import_jsx_runtime78.jsxs)(Popover, { open: moreOpen, onOpenChange: setMoreOpen, placement: "bottom-end", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime78.jsxs)(PopoverTrigger, { ref: triggerRef, className: "ds-filter-bar__more", "data-active": overflowActive > 0 ? "true" : void 0, children: [
+                /* @__PURE__ */ (0, import_jsx_runtime78.jsx)(FilterIcon, {}),
+                /* @__PURE__ */ (0, import_jsx_runtime78.jsx)("span", { children: triggerText }),
+                overflowActive > 0 ? /* @__PURE__ */ (0, import_jsx_runtime78.jsx)("span", { className: "ds-filter-bar__more-count", "aria-hidden": "true", children: overflowActive }) : null,
+                /* @__PURE__ */ (0, import_jsx_runtime78.jsx)("span", { className: "visually-hidden", children: labels.activeInOverflow(overflowActive) })
               ] }),
-              /* @__PURE__ */ (0, import_jsx_runtime77.jsxs)(PopoverContent, { showPointer: false, className: "ds-filter-bar__panel", children: [
-                /* @__PURE__ */ (0, import_jsx_runtime77.jsx)("div", { className: "ds-filter-bar__panel-body", children: overflowFilters.map(renderOverflow) }),
-                /* @__PURE__ */ (0, import_jsx_runtime77.jsx)("div", { className: "ds-filter-bar__panel-footer", children: /* @__PURE__ */ (0, import_jsx_runtime77.jsx)(Button_default, { type: "button", variant: "outlineSecondary", size: "md", onClick: () => setMoreOpen(false), children: labels.done }) })
+              /* @__PURE__ */ (0, import_jsx_runtime78.jsxs)(PopoverContent, { showPointer: false, className: "ds-filter-bar__panel", children: [
+                /* @__PURE__ */ (0, import_jsx_runtime78.jsx)("div", { className: "ds-filter-bar__panel-body", children: overflowFilters.map(renderOverflow) }),
+                /* @__PURE__ */ (0, import_jsx_runtime78.jsx)("div", { className: "ds-filter-bar__panel-footer", children: /* @__PURE__ */ (0, import_jsx_runtime78.jsx)(Button_default, { type: "button", variant: "outlineSecondary", size: "md", onClick: () => setMoreOpen(false), children: labels.done }) })
               ] })
             ] }) : null
           ] }) : null,
-          extra ? /* @__PURE__ */ (0, import_jsx_runtime77.jsx)("div", { className: "ds-filter-bar__extra", children: extra }) : null
+          extra ? /* @__PURE__ */ (0, import_jsx_runtime78.jsx)("div", { className: "ds-filter-bar__extra", children: extra }) : null
         ] }),
-        chips.length > 0 || anyActive ? /* @__PURE__ */ (0, import_jsx_runtime77.jsxs)("div", { className: "ds-filter-bar__summary", children: [
-          chips.length > 0 ? /* @__PURE__ */ (0, import_jsx_runtime77.jsx)("ul", { ref: chipsRef, className: "ds-filter-bar__chips", "aria-label": labels.activeFilters, children: chips.map((chip, i) => /* @__PURE__ */ (0, import_jsx_runtime77.jsx)("li", { className: "ds-filter-bar__chip", children: /* @__PURE__ */ (0, import_jsx_runtime77.jsxs)(
+        chips.length > 0 || anyActive ? /* @__PURE__ */ (0, import_jsx_runtime78.jsxs)("div", { className: "ds-filter-bar__summary", children: [
+          chips.length > 0 ? /* @__PURE__ */ (0, import_jsx_runtime78.jsx)("ul", { ref: chipsRef, className: "ds-filter-bar__chips", "aria-label": labels.activeFilters, children: chips.map((chip, i) => /* @__PURE__ */ (0, import_jsx_runtime78.jsx)("li", { className: "ds-filter-bar__chip", children: /* @__PURE__ */ (0, import_jsx_runtime78.jsxs)(
             Badge_default,
             {
               shape: "pill",
@@ -20683,9 +20978,9 @@ var FilterBar = import_react77.default.forwardRef(function FilterBar2({
               ]
             }
           ) }, `${chip.filterId}-${chip.value}`)) }) : null,
-          anyActive ? /* @__PURE__ */ (0, import_jsx_runtime77.jsx)(Button_default, { type: "button", variant: "ghost", size: "md", className: "ds-filter-bar__clear", onClick: clearAll, children: labels.clearAll }) : null
+          anyActive ? /* @__PURE__ */ (0, import_jsx_runtime78.jsx)(Button_default, { type: "button", variant: "ghost", size: "md", className: "ds-filter-bar__clear", onClick: clearAll, children: labels.clearAll }) : null
         ] }) : null,
-        /* @__PURE__ */ (0, import_jsx_runtime77.jsx)("p", { className: "ds-filter-bar__count", "aria-live": "polite", "aria-atomic": "true", children: typeof resultCount === "number" ? labels.resultCount(resultCount) : "" })
+        /* @__PURE__ */ (0, import_jsx_runtime78.jsx)("p", { className: "ds-filter-bar__count", "aria-live": "polite", "aria-atomic": "true", children: typeof resultCount === "number" ? labels.resultCount(resultCount) : "" })
       ]
     }
   );
@@ -20694,7 +20989,7 @@ FilterBar.displayName = "FilterBar";
 var FilterBar_default = FilterBar;
 
 // src/components/molecules/DataTable/index.tsx
-var import_react78 = __toESM(require("react"));
+var import_react79 = __toESM(require("react"));
 
 // src/components/molecules/DataTable/DataTable.config.ts
 var DATA_TABLE_DEFAULTS = {
@@ -20901,7 +21196,7 @@ function findMissingTableMarkup(host, { selectable, hasRows }) {
 }
 
 // src/components/molecules/DataTable/index.tsx
-var import_jsx_runtime78 = require("react/jsx-runtime");
+var import_jsx_runtime79 = require("react/jsx-runtime");
 function cls38(...parts) {
   return parts.filter(Boolean).join(" ");
 }
@@ -20913,9 +21208,9 @@ function isDevelopment() {
 }
 var NO_SORT = { key: "", direction: null };
 function ColumnsIcon() {
-  return /* @__PURE__ */ (0, import_jsx_runtime78.jsxs)("svg", { className: "ds-data-table__tool-icon", viewBox: "0 0 20 20", fill: "none", "aria-hidden": "true", focusable: "false", children: [
-    /* @__PURE__ */ (0, import_jsx_runtime78.jsx)("rect", { x: "3", y: "4", width: "14", height: "12", rx: "1.5", stroke: "currentColor", strokeWidth: "1.6" }),
-    /* @__PURE__ */ (0, import_jsx_runtime78.jsx)("path", { d: "M8 4v12M12 4v12", stroke: "currentColor", strokeWidth: "1.6" })
+  return /* @__PURE__ */ (0, import_jsx_runtime79.jsxs)("svg", { className: "ds-data-table__tool-icon", viewBox: "0 0 20 20", fill: "none", "aria-hidden": "true", focusable: "false", children: [
+    /* @__PURE__ */ (0, import_jsx_runtime79.jsx)("rect", { x: "3", y: "4", width: "14", height: "12", rx: "1.5", stroke: "currentColor", strokeWidth: "1.6" }),
+    /* @__PURE__ */ (0, import_jsx_runtime79.jsx)("path", { d: "M8 4v12M12 4v12", stroke: "currentColor", strokeWidth: "1.6" })
   ] });
 }
 function initialVisibility(columns) {
@@ -20959,17 +21254,17 @@ function DataTableInner({
 }, ref) {
   var _a, _b, _c, _d, _e, _f, _g;
   const labels = { ...DATA_TABLE_LABELS, ...labelsProp };
-  const base = (0, import_react78.useId)().replace(/:/g, "");
+  const base = (0, import_react79.useId)().replace(/:/g, "");
   const captionId = `ds-data-table-caption-${base}`;
-  const tableHostRef = (0, import_react78.useRef)(null);
+  const tableHostRef = (0, import_react79.useRef)(null);
   const serverMode = typeof pagination === "object" && pagination !== null;
   const paged = pagination !== false;
-  const getKey = (0, import_react78.useCallback)((row) => resolveRowKey(row, rowKey), [rowKey]);
-  const [innerFilter, setInnerFilter] = (0, import_react78.useState)((_a = filterBar == null ? void 0 : filterBar.defaultValue) != null ? _a : EMPTY_FILTER_VALUE);
+  const getKey = (0, import_react79.useCallback)((row) => resolveRowKey(row, rowKey), [rowKey]);
+  const [innerFilter, setInnerFilter] = (0, import_react79.useState)((_a = filterBar == null ? void 0 : filterBar.defaultValue) != null ? _a : EMPTY_FILTER_VALUE);
   const filterValue = (_b = filterBar == null ? void 0 : filterBar.value) != null ? _b : innerFilter;
   const filtersActive = Boolean(filterBar) && hasActiveFilterValue(filterValue);
-  const [clientPage, setClientPage] = (0, import_react78.useState)(1);
-  const [clientPageSize, setClientPageSize] = (0, import_react78.useState)(defaultPageSize);
+  const [clientPage, setClientPage] = (0, import_react79.useState)(1);
+  const [clientPageSize, setClientPageSize] = (0, import_react79.useState)(defaultPageSize);
   const handleFilterChange = (next) => {
     var _a2;
     if ((filterBar == null ? void 0 : filterBar.value) === void 0)
@@ -20982,8 +21277,8 @@ function DataTableInner({
     setClientPage(1);
   };
   const visibilityControlled = typeof columnVisibility === "object" && columnVisibility !== null;
-  const [innerVisibility, setInnerVisibility] = (0, import_react78.useState)(() => initialVisibility(columns));
-  const visibility = (0, import_react78.useMemo)(() => {
+  const [innerVisibility, setInnerVisibility] = (0, import_react79.useState)(() => initialVisibility(columns));
+  const visibility = (0, import_react79.useMemo)(() => {
     const seeded = initialVisibility(columns);
     const source = visibilityControlled ? columnVisibility : innerVisibility;
     for (const key of Object.keys(seeded))
@@ -20992,21 +21287,21 @@ function DataTableInner({
     return seeded;
   }, [columns, columnVisibility, innerVisibility, visibilityControlled]);
   const isVisible = (c) => c.hideable === false ? true : visibility[c.key] !== false;
-  const tableColumns = (0, import_react78.useMemo)(
+  const tableColumns = (0, import_react79.useMemo)(
     () => columns.map((c) => ({ ...c, hidden: c.hideable === false ? false : visibility[c.key] === false })),
     [columns, visibility]
   );
-  const visibleColumns = (0, import_react78.useMemo)(() => tableColumns.filter((c) => !c.hidden), [tableColumns]);
+  const visibleColumns = (0, import_react79.useMemo)(() => tableColumns.filter((c) => !c.hidden), [tableColumns]);
   const setColumnVisible = (key, visible) => {
     const next = { ...visibility, [key]: visible };
     if (!visibilityControlled)
       setInnerVisibility(next);
     onColumnVisibilityChange == null ? void 0 : onColumnVisibilityChange(next);
   };
-  const [sort, setSort] = (0, import_react78.useState)(NO_SORT);
-  const sortRef = (0, import_react78.useRef)(sort);
+  const [sort, setSort] = (0, import_react79.useState)(NO_SORT);
+  const sortRef = (0, import_react79.useRef)(sort);
   sortRef.current = sort;
-  (0, import_react78.useEffect)(() => {
+  (0, import_react79.useEffect)(() => {
     if (error)
       setSort(NO_SORT);
   }, [error]);
@@ -21033,14 +21328,14 @@ function DataTableInner({
     onSortChange == null ? void 0 : onSortChange(next);
   };
   const hasFilterBar = Boolean(filterBar);
-  const filteredRows = (0, import_react78.useMemo)(() => {
+  const filteredRows = (0, import_react79.useMemo)(() => {
     if (serverMode || !hasFilterBar)
       return data;
     const searchKeys = visibleColumns.map((c) => c.key);
     return data.filter((row) => filterFn ? filterFn(row, filterValue) : defaultRowFilter(row, filterValue, searchKeys));
   }, [serverMode, hasFilterBar, data, filterFn, filterValue, visibleColumns]);
   const sortColumn = visibleColumns.find((c) => c.key === sort.key);
-  const orderedRows = (0, import_react78.useMemo)(
+  const orderedRows = (0, import_react79.useMemo)(
     () => serverMode ? filteredRows : sortRows(filteredRows, sortColumn, sort.direction),
     [serverMode, filteredRows, sortColumn, sort.direction]
   );
@@ -21048,21 +21343,21 @@ function DataTableInner({
   const pageSize = serverMode ? pagination.pageSize : clientPageSize;
   const pageCount = Math.max(1, Math.ceil(total / Math.max(1, pageSize)));
   const page = serverMode ? pagination.page : Math.min(Math.max(1, clientPage), pageCount);
-  (0, import_react78.useEffect)(() => {
+  (0, import_react79.useEffect)(() => {
     if (!serverMode && clientPage !== page)
       setClientPage(page);
   }, [serverMode, clientPage, page]);
-  const pageRows = (0, import_react78.useMemo)(() => {
+  const pageRows = (0, import_react79.useMemo)(() => {
     if (serverMode || !paged)
       return orderedRows;
     const start = (page - 1) * pageSize;
     return orderedRows.slice(start, start + pageSize);
   }, [serverMode, paged, orderedRows, page, pageSize]);
-  const [innerSelection, setInnerSelection] = (0, import_react78.useState)([]);
+  const [innerSelection, setInnerSelection] = (0, import_react79.useState)([]);
   const selection = selectedRowKeys != null ? selectedRowKeys : innerSelection;
-  const [selectionNote, setSelectionNote] = (0, import_react78.useState)("");
-  const noteSeen = (0, import_react78.useRef)(false);
-  const noteConsumed = (0, import_react78.useRef)(false);
+  const [selectionNote, setSelectionNote] = (0, import_react79.useState)("");
+  const noteSeen = (0, import_react79.useRef)(false);
+  const noteConsumed = (0, import_react79.useRef)(false);
   const raiseSelectionNote = (text) => {
     noteSeen.current = false;
     noteConsumed.current = false;
@@ -21081,17 +21376,17 @@ function DataTableInner({
       noteSeen.current = true;
     }
   }
-  (0, import_react78.useEffect)(() => {
+  (0, import_react79.useEffect)(() => {
     if (!loading && noteConsumed.current && selectionNote)
       setSelectionNote("");
   }, [loading, selectionNote]);
-  (0, import_react78.useEffect)(() => {
+  (0, import_react79.useEffect)(() => {
     if (!selectionNote)
       return;
     const t = setTimeout(() => setSelectionNote(""), SELECTION_NOTE_MS);
     return () => clearTimeout(t);
   }, [selectionNote]);
-  const rowCache = (0, import_react78.useRef)(/* @__PURE__ */ new Map());
+  const rowCache = (0, import_react79.useRef)(/* @__PURE__ */ new Map());
   for (const row of data)
     rowCache.current.set(getKey(row), row);
   if (rowCache.current.size > data.length + selection.length * 2 + 100) {
@@ -21124,8 +21419,8 @@ function DataTableInner({
   };
   const selectedRows = selection.map((k) => rowCache.current.get(k)).filter((r) => r !== void 0);
   const tableOwnsScroll = Boolean((_c = tableRest.scroll) == null ? void 0 : _c.y);
-  const markupWarned = (0, import_react78.useRef)(false);
-  (0, import_react78.useLayoutEffect)(() => {
+  const markupWarned = (0, import_react79.useRef)(false);
+  (0, import_react79.useLayoutEffect)(() => {
     var _a2;
     const host = tableHostRef.current;
     if (!host)
@@ -21182,18 +21477,18 @@ function DataTableInner({
     else
       downloadCsv(csv, filename);
   };
-  const [columnsOpen, setColumnsOpen] = (0, import_react78.useState)(false);
-  const columnMenu = columnVisibility ? /* @__PURE__ */ (0, import_jsx_runtime78.jsxs)(Popover, { open: columnsOpen, onOpenChange: setColumnsOpen, placement: "bottom-end", children: [
-    /* @__PURE__ */ (0, import_jsx_runtime78.jsxs)(PopoverTrigger, { className: "ds-data-table__tool", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime78.jsx)(ColumnsIcon, {}),
-      /* @__PURE__ */ (0, import_jsx_runtime78.jsx)("span", { children: labels.columns })
+  const [columnsOpen, setColumnsOpen] = (0, import_react79.useState)(false);
+  const columnMenu = columnVisibility ? /* @__PURE__ */ (0, import_jsx_runtime79.jsxs)(Popover, { open: columnsOpen, onOpenChange: setColumnsOpen, placement: "bottom-end", children: [
+    /* @__PURE__ */ (0, import_jsx_runtime79.jsxs)(PopoverTrigger, { className: "ds-data-table__tool", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime79.jsx)(ColumnsIcon, {}),
+      /* @__PURE__ */ (0, import_jsx_runtime79.jsx)("span", { children: labels.columns })
     ] }),
-    /* @__PURE__ */ (0, import_jsx_runtime78.jsx)(PopoverContent, { showPointer: false, className: "ds-data-table__menu", children: /* @__PURE__ */ (0, import_jsx_runtime78.jsxs)("fieldset", { className: "ds-data-table__fieldset", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime78.jsx)("legend", { className: "ds-data-table__legend", children: labels.columnsLegend }),
-      /* @__PURE__ */ (0, import_jsx_runtime78.jsx)("div", { className: "ds-data-table__checks", children: columns.map((c) => {
+    /* @__PURE__ */ (0, import_jsx_runtime79.jsx)(PopoverContent, { showPointer: false, className: "ds-data-table__menu", children: /* @__PURE__ */ (0, import_jsx_runtime79.jsxs)("fieldset", { className: "ds-data-table__fieldset", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime79.jsx)("legend", { className: "ds-data-table__legend", children: labels.columnsLegend }),
+      /* @__PURE__ */ (0, import_jsx_runtime79.jsx)("div", { className: "ds-data-table__checks", children: columns.map((c) => {
         const checked = isVisible(c);
         const locked = c.hideable === false || checked && visibleColumns.length <= 1;
-        return /* @__PURE__ */ (0, import_jsx_runtime78.jsx)(
+        return /* @__PURE__ */ (0, import_jsx_runtime79.jsx)(
           Checkbox_default,
           {
             id: `ds-data-table-${base}-col-${c.key}`,
@@ -21209,22 +21504,22 @@ function DataTableInner({
       }) })
     ] }) })
   ] }, "columns") : null;
-  const exportButton = exportOptions ? /* @__PURE__ */ (0, import_jsx_runtime78.jsx)(Button_default, { type: "button", variant: "outlineSecondary", size: "lg", onClick: handleExport, disabled: loading, children: (_d = exportOptions.label) != null ? _d : labels.exportCsv }, "export") : null;
+  const exportButton = exportOptions ? /* @__PURE__ */ (0, import_jsx_runtime79.jsx)(Button_default, { type: "button", variant: "outlineSecondary", size: "lg", onClick: handleExport, disabled: loading, children: (_d = exportOptions.label) != null ? _d : labels.exportCsv }, "export") : null;
   const toolItems = [filterBar == null ? void 0 : filterBar.extra, toolbarRight, columnMenu, exportButton].filter(Boolean);
-  const tools = toolItems.length > 0 ? /* @__PURE__ */ (0, import_jsx_runtime78.jsx)(import_jsx_runtime78.Fragment, { children: toolItems.map((n, i) => /* @__PURE__ */ (0, import_jsx_runtime78.jsx)(import_react78.default.Fragment, { children: n }, i)) }) : void 0;
+  const tools = toolItems.length > 0 ? /* @__PURE__ */ (0, import_jsx_runtime79.jsx)(import_jsx_runtime79.Fragment, { children: toolItems.map((n, i) => /* @__PURE__ */ (0, import_jsx_runtime79.jsx)(import_react79.default.Fragment, { children: n }, i)) }) : void 0;
   const clearFilters = () => handleFilterChange({ ...filterValue, search: "", filters: {} });
-  const emptyNode = filtersActive ? noResultsState != null ? noResultsState : /* @__PURE__ */ (0, import_jsx_runtime78.jsx)(
+  const emptyNode = filtersActive ? noResultsState != null ? noResultsState : /* @__PURE__ */ (0, import_jsx_runtime79.jsx)(
     EmptyState,
     {
       compact: true,
       title: labels.noResultsTitle,
       description: labels.noResultsDescription,
-      action: /* @__PURE__ */ (0, import_jsx_runtime78.jsx)(Button_default, { type: "button", variant: "outlineSecondary", size: "md", onClick: clearFilters, children: labels.clearFilters })
+      action: /* @__PURE__ */ (0, import_jsx_runtime79.jsx)(Button_default, { type: "button", variant: "outlineSecondary", size: "md", onClick: clearFilters, children: labels.clearFilters })
     }
-  ) : emptyState != null ? emptyState : /* @__PURE__ */ (0, import_jsx_runtime78.jsx)(EmptyState, { compact: true, title: labels.emptyTitle, description: labels.emptyDescription });
+  ) : emptyState != null ? emptyState : /* @__PURE__ */ (0, import_jsx_runtime79.jsx)(EmptyState, { compact: true, title: labels.emptyTitle, description: labels.emptyDescription });
   const paginationLabel = paginationAriaLabel != null ? paginationAriaLabel : typeof caption === "string" && caption.trim() ? `${caption} pagination` : labels.pagination;
   const showPagination = paged && !error && total > 0;
-  const lastResultCount = (0, import_react78.useRef)(void 0);
+  const lastResultCount = (0, import_react79.useRef)(void 0);
   if (!loading && !error)
     lastResultCount.current = total;
   const setRootRef = (el) => {
@@ -21241,7 +21536,7 @@ function DataTableInner({
     resultCount: filterResultCount,
     ...filterBarRest
   } = filterBar != null ? filterBar : {};
-  return /* @__PURE__ */ (0, import_jsx_runtime78.jsxs)(
+  return /* @__PURE__ */ (0, import_jsx_runtime79.jsxs)(
     "div",
     {
       ref: setRootRef,
@@ -21249,8 +21544,8 @@ function DataTableInner({
       "data-loading": loading ? "true" : void 0,
       "data-error": error ? "true" : void 0,
       children: [
-        /* @__PURE__ */ (0, import_jsx_runtime78.jsx)("div", { id: captionId, className: cls38("ds-data-table__caption", hideCaption && "visually-hidden"), children: caption }),
-        filterBar ? /* @__PURE__ */ (0, import_jsx_runtime78.jsx)(
+        /* @__PURE__ */ (0, import_jsx_runtime79.jsx)("div", { id: captionId, className: cls38("ds-data-table__caption", hideCaption && "visually-hidden"), children: caption }),
+        filterBar ? /* @__PURE__ */ (0, import_jsx_runtime79.jsx)(
           FilterBar_default,
           {
             ...filterBarRest,
@@ -21259,11 +21554,11 @@ function DataTableInner({
             resultCount: filterResultCount != null ? filterResultCount : error ? void 0 : loading ? lastResultCount.current : total,
             extra: tools
           }
-        ) : tools ? /* @__PURE__ */ (0, import_jsx_runtime78.jsx)("div", { className: "ds-data-table__toolbar", children: tools }) : null,
-        selectable ? /* @__PURE__ */ (0, import_jsx_runtime78.jsx)("div", { className: "ds-data-table__bulk-slot", "data-active": selection.length > 0 ? "true" : "false", children: selection.length > 0 ? /* @__PURE__ */ (0, import_jsx_runtime78.jsxs)("div", { className: "ds-data-table__bulk", role: "group", "aria-label": labels.bulkActions, children: [
-          /* @__PURE__ */ (0, import_jsx_runtime78.jsx)("span", { className: "ds-data-table__bulk-count", children: labels.selectedCount(selection.length) }),
-          /* @__PURE__ */ (0, import_jsx_runtime78.jsx)("span", { className: "ds-data-table__bulk-sep", "aria-hidden": "true", children: "\xB7" }),
-          /* @__PURE__ */ (0, import_jsx_runtime78.jsx)(
+        ) : tools ? /* @__PURE__ */ (0, import_jsx_runtime79.jsx)("div", { className: "ds-data-table__toolbar", children: tools }) : null,
+        selectable ? /* @__PURE__ */ (0, import_jsx_runtime79.jsx)("div", { className: "ds-data-table__bulk-slot", "data-active": selection.length > 0 ? "true" : "false", children: selection.length > 0 ? /* @__PURE__ */ (0, import_jsx_runtime79.jsxs)("div", { className: "ds-data-table__bulk", role: "group", "aria-label": labels.bulkActions, children: [
+          /* @__PURE__ */ (0, import_jsx_runtime79.jsx)("span", { className: "ds-data-table__bulk-count", children: labels.selectedCount(selection.length) }),
+          /* @__PURE__ */ (0, import_jsx_runtime79.jsx)("span", { className: "ds-data-table__bulk-sep", "aria-hidden": "true", children: "\xB7" }),
+          /* @__PURE__ */ (0, import_jsx_runtime79.jsx)(
             Button_default,
             {
               type: "button",
@@ -21274,9 +21569,9 @@ function DataTableInner({
               children: labels.clearSelection
             }
           ),
-          bulkActions && bulkActions.length > 0 ? /* @__PURE__ */ (0, import_jsx_runtime78.jsx)("div", { className: "ds-data-table__bulk-actions", children: bulkActions.map((action) => {
+          bulkActions && bulkActions.length > 0 ? /* @__PURE__ */ (0, import_jsx_runtime79.jsx)("div", { className: "ds-data-table__bulk-actions", children: bulkActions.map((action) => {
             var _a2;
-            return /* @__PURE__ */ (0, import_jsx_runtime78.jsx)(
+            return /* @__PURE__ */ (0, import_jsx_runtime79.jsx)(
               Button_default,
               {
                 type: "button",
@@ -21289,9 +21584,9 @@ function DataTableInner({
               action.label
             );
           }) }) : null
-        ] }) : /* @__PURE__ */ (0, import_jsx_runtime78.jsx)("p", { className: "ds-data-table__bulk-hint", children: labels.bulkHint }) }) : null,
-        /* @__PURE__ */ (0, import_jsx_runtime78.jsx)("p", { className: "visually-hidden", "aria-live": "polite", "aria-atomic": "true", children: loading ? loadingLiveText : selectable && selection.length > 0 ? labels.selectionStatus(selection.length) : liveSelectionNote }),
-        error ? /* @__PURE__ */ (0, import_jsx_runtime78.jsx)("div", { className: "ds-data-table__state", children: /* @__PURE__ */ (0, import_jsx_runtime78.jsx)(
+        ] }) : /* @__PURE__ */ (0, import_jsx_runtime79.jsx)("p", { className: "ds-data-table__bulk-hint", children: labels.bulkHint }) }) : null,
+        /* @__PURE__ */ (0, import_jsx_runtime79.jsx)("p", { className: "visually-hidden", "aria-live": "polite", "aria-atomic": "true", children: loading ? loadingLiveText : selectable && selection.length > 0 ? labels.selectionStatus(selection.length) : liveSelectionNote }),
+        error ? /* @__PURE__ */ (0, import_jsx_runtime79.jsx)("div", { className: "ds-data-table__state", children: /* @__PURE__ */ (0, import_jsx_runtime79.jsx)(
           ErrorState,
           {
             compact: true,
@@ -21299,7 +21594,7 @@ function DataTableInner({
             description: (_f = error.description) != null ? _f : labels.errorDescription,
             onRetry: error.onRetry
           }
-        ) }) : /* @__PURE__ */ (0, import_jsx_runtime78.jsx)(
+        ) }) : /* @__PURE__ */ (0, import_jsx_runtime79.jsx)(
           "div",
           {
             ref: tableHostRef,
@@ -21313,7 +21608,7 @@ function DataTableInner({
               if (e.key === "Enter" || e.key === " ")
                 handleHeaderActivation(e.target);
             },
-            children: /* @__PURE__ */ (0, import_jsx_runtime78.jsx)(
+            children: /* @__PURE__ */ (0, import_jsx_runtime79.jsx)(
               Table_default,
               {
                 ...tableRest,
@@ -21330,12 +21625,12 @@ function DataTableInner({
                 loading,
                 loadingVariant: "skeleton",
                 loadingRows,
-                emptyComponent: /* @__PURE__ */ (0, import_jsx_runtime78.jsx)("div", { className: "ds-data-table__state", children: emptyNode })
+                emptyComponent: /* @__PURE__ */ (0, import_jsx_runtime79.jsx)("div", { className: "ds-data-table__state", children: emptyNode })
               }
             )
           }
         ),
-        showPagination ? /* @__PURE__ */ (0, import_jsx_runtime78.jsx)(
+        showPagination ? /* @__PURE__ */ (0, import_jsx_runtime79.jsx)(
           Pagination_default,
           {
             className: "ds-data-table__pagination",
@@ -21362,12 +21657,12 @@ function DataTableInner({
     }
   );
 }
-var DataTable = import_react78.default.forwardRef(DataTableInner);
+var DataTable = import_react79.default.forwardRef(DataTableInner);
 DataTable.displayName = "DataTable";
 var DataTable_default = DataTable;
 
 // src/components/molecules/SegmentedControl/index.tsx
-var import_react79 = __toESM(require("react"));
+var import_react80 = __toESM(require("react"));
 
 // src/components/molecules/SegmentedControl/SegmentedControl.config.ts
 var SEGMENTED_CONTROL_DEFAULTS = {
@@ -21377,7 +21672,7 @@ var SEGMENTED_CONTROL_DEFAULTS = {
 var SEGMENTED_CONTROL_SIZES = ["sm", "md"];
 
 // src/components/molecules/SegmentedControl/index.tsx
-var import_jsx_runtime79 = require("react/jsx-runtime");
+var import_jsx_runtime80 = require("react/jsx-runtime");
 function isDev4() {
   var _a;
   const env = (_a = globalThis.process) == null ? void 0 : _a.env;
@@ -21386,8 +21681,8 @@ function isDev4() {
 function isTextLabel(label) {
   return typeof label === "string" && label.trim().length > 0 || typeof label === "number";
 }
-var useIsoLayoutEffect2 = typeof window !== "undefined" ? import_react79.useLayoutEffect : import_react79.useEffect;
-var SegmentedControl = import_react79.default.forwardRef(function SegmentedControl2({
+var useIsoLayoutEffect2 = typeof window !== "undefined" ? import_react80.useLayoutEffect : import_react80.useEffect;
+var SegmentedControl = import_react80.default.forwardRef(function SegmentedControl2({
   options,
   value: valueProp,
   defaultValue,
@@ -21402,13 +21697,13 @@ var SegmentedControl = import_react79.default.forwardRef(function SegmentedContr
   ...rest
 }, ref) {
   const isControlled = valueProp !== void 0;
-  const [inner, setInner] = (0, import_react79.useState)(defaultValue);
+  const [inner, setInner] = (0, import_react80.useState)(defaultValue);
   const selected = isControlled ? valueProp : inner;
-  const rootRef = (0, import_react79.useRef)(null);
-  const itemRefs = (0, import_react79.useRef)([]);
-  const focusWithin = (0, import_react79.useRef)(false);
-  const [box, setBox] = (0, import_react79.useState)(null);
-  const setRootRef = (0, import_react79.useCallback)(
+  const rootRef = (0, import_react80.useRef)(null);
+  const itemRefs = (0, import_react80.useRef)([]);
+  const focusWithin = (0, import_react80.useRef)(false);
+  const [box, setBox] = (0, import_react80.useState)(null);
+  const setRootRef = (0, import_react80.useCallback)(
     (node) => {
       rootRef.current = node;
       if (typeof ref === "function")
@@ -21481,8 +21776,8 @@ var SegmentedControl = import_react79.default.forwardRef(function SegmentedContr
     if (target >= 0)
       moveTo(target);
   };
-  const warned = (0, import_react79.useRef)(/* @__PURE__ */ new Set());
-  (0, import_react79.useEffect)(() => {
+  const warned = (0, import_react80.useRef)(/* @__PURE__ */ new Set());
+  (0, import_react80.useEffect)(() => {
     if (!isDev4())
       return;
     options.forEach((o) => {
@@ -21494,7 +21789,7 @@ var SegmentedControl = import_react79.default.forwardRef(function SegmentedContr
       );
     });
   }, [options]);
-  const measure = (0, import_react79.useCallback)(() => {
+  const measure = (0, import_react80.useCallback)(() => {
     const el = selectedIndex >= 0 ? itemRefs.current[selectedIndex] : null;
     if (!el || el.offsetWidth === 0) {
       setBox(null);
@@ -21508,7 +21803,7 @@ var SegmentedControl = import_react79.default.forwardRef(function SegmentedContr
   useIsoLayoutEffect2(() => {
     measure();
   }, [measure, options, size, fullWidth]);
-  (0, import_react79.useEffect)(() => {
+  (0, import_react80.useEffect)(() => {
     if (typeof ResizeObserver === "undefined" || !rootRef.current)
       return void 0;
     const ro = new ResizeObserver(() => measure());
@@ -21516,7 +21811,7 @@ var SegmentedControl = import_react79.default.forwardRef(function SegmentedContr
     itemRefs.current.forEach((el) => el && ro.observe(el));
     return () => ro.disconnect();
   }, [measure, options.length]);
-  (0, import_react79.useEffect)(() => {
+  (0, import_react80.useEffect)(() => {
     var _a;
     if (!focusWithin.current || typeof document === "undefined")
       return;
@@ -21528,7 +21823,7 @@ var SegmentedControl = import_react79.default.forwardRef(function SegmentedContr
     else
       focusWithin.current = false;
   }, [tabStop, disabled, options]);
-  return /* @__PURE__ */ (0, import_jsx_runtime79.jsxs)(
+  return /* @__PURE__ */ (0, import_jsx_runtime80.jsxs)(
     "div",
     {
       ref: setRootRef,
@@ -21553,7 +21848,7 @@ var SegmentedControl = import_react79.default.forwardRef(function SegmentedContr
       },
       ...rest,
       children: [
-        /* @__PURE__ */ (0, import_jsx_runtime79.jsx)(
+        /* @__PURE__ */ (0, import_jsx_runtime80.jsx)(
           "span",
           {
             className: "ds-segmented__indicator",
@@ -21571,7 +21866,7 @@ var SegmentedControl = import_react79.default.forwardRef(function SegmentedContr
           const enabled = isEnabled(i);
           const iconOnly = !isTextLabel(opt.label);
           const name = opt.ariaLabel && opt.ariaLabel.trim() ? opt.ariaLabel : void 0;
-          return /* @__PURE__ */ (0, import_jsx_runtime79.jsxs)(
+          return /* @__PURE__ */ (0, import_jsx_runtime80.jsxs)(
             "button",
             {
               ref: (node) => {
@@ -21589,8 +21884,8 @@ var SegmentedControl = import_react79.default.forwardRef(function SegmentedContr
               onClick: () => select(i),
               onKeyDown: (e) => handleKeyDown(e, i),
               children: [
-                opt.icon ? /* @__PURE__ */ (0, import_jsx_runtime79.jsx)("span", { className: "ds-segmented__icon", "aria-hidden": "true", children: opt.icon }) : null,
-                opt.label !== null && opt.label !== void 0 && opt.label !== false ? /* @__PURE__ */ (0, import_jsx_runtime79.jsx)("span", { className: "ds-segmented__label", "aria-hidden": name && iconOnly ? "true" : void 0, children: opt.label }) : null
+                opt.icon ? /* @__PURE__ */ (0, import_jsx_runtime80.jsx)("span", { className: "ds-segmented__icon", "aria-hidden": "true", children: opt.icon }) : null,
+                opt.label !== null && opt.label !== void 0 && opt.label !== false ? /* @__PURE__ */ (0, import_jsx_runtime80.jsx)("span", { className: "ds-segmented__label", "aria-hidden": name && iconOnly ? "true" : void 0, children: opt.label }) : null
               ]
             },
             opt.value
@@ -21604,7 +21899,7 @@ SegmentedControl.displayName = "SegmentedControl";
 var SegmentedControl_default = SegmentedControl;
 
 // src/components/molecules/Wizard/index.tsx
-var import_react80 = __toESM(require("react"));
+var import_react81 = __toESM(require("react"));
 
 // src/components/molecules/Wizard/Wizard.config.ts
 var WIZARD_DEFAULTS = {
@@ -21644,14 +21939,14 @@ async function runValidator(validate) {
 }
 
 // src/components/molecules/Wizard/index.tsx
-var import_jsx_runtime80 = require("react/jsx-runtime");
-var useIsoLayoutEffect3 = typeof window !== "undefined" ? import_react80.useLayoutEffect : import_react80.useEffect;
+var import_jsx_runtime81 = require("react/jsx-runtime");
+var useIsoLayoutEffect3 = typeof window !== "undefined" ? import_react81.useLayoutEffect : import_react81.useEffect;
 function isDev5() {
   var _a;
   const env = (_a = globalThis.process) == null ? void 0 : _a.env;
   return (env == null ? void 0 : env.NODE_ENV) !== "production";
 }
-var Wizard = import_react80.default.forwardRef(function Wizard2({
+var Wizard = import_react81.default.forwardRef(function Wizard2({
   steps,
   activeStep: activeStepProp,
   defaultActiveStep = WIZARD_DEFAULTS.defaultActiveStep,
@@ -21676,40 +21971,40 @@ var Wizard = import_react80.default.forwardRef(function Wizard2({
   className,
   ...rest
 }, ref) {
-  const baseId = `ds-wizard-${(0, import_react80.useId)().replace(/:/g, "")}`;
+  const baseId = `ds-wizard-${(0, import_react81.useId)().replace(/:/g, "")}`;
   const total = steps.length + (showReview ? 1 : 0);
   const reviewIndex = showReview ? steps.length : -1;
   const lastIndex = Math.max(0, total - 1);
   const isControlled = activeStepProp !== void 0;
-  const [inner, setInner] = (0, import_react80.useState)(defaultActiveStep);
+  const [inner, setInner] = (0, import_react81.useState)(defaultActiveStep);
   const rawActive = isControlled ? activeStepProp : inner;
   const active2 = Math.min(Math.max(0, rawActive), lastIndex);
   const isReview = active2 === reviewIndex;
   const isLast = active2 === lastIndex;
-  const [furthest, setFurthest] = (0, import_react80.useState)(active2);
-  const [error, setError] = (0, import_react80.useState)(null);
-  const [validating, setValidating] = (0, import_react80.useState)(false);
-  const [focusTick, setFocusTick] = (0, import_react80.useState)(0);
-  const [internalLoading, setInternalLoading] = (0, import_react80.useState)(false);
+  const [furthest, setFurthest] = (0, import_react81.useState)(active2);
+  const [error, setError] = (0, import_react81.useState)(null);
+  const [validating, setValidating] = (0, import_react81.useState)(false);
+  const [focusTick, setFocusTick] = (0, import_react81.useState)(0);
+  const [internalLoading, setInternalLoading] = (0, import_react81.useState)(false);
   const loading = loadingProp !== void 0 ? loadingProp : internalLoading;
-  const headingRef = (0, import_react80.useRef)(null);
-  const footerRef = (0, import_react80.useRef)(null);
-  const runId = (0, import_react80.useRef)(0);
-  const pending = (0, import_react80.useRef)(false);
-  const errorSeq = (0, import_react80.useRef)(0);
-  const mounted = (0, import_react80.useRef)(false);
-  const activeRef = (0, import_react80.useRef)(active2);
+  const headingRef = (0, import_react81.useRef)(null);
+  const footerRef = (0, import_react81.useRef)(null);
+  const runId = (0, import_react81.useRef)(0);
+  const pending = (0, import_react81.useRef)(false);
+  const errorSeq = (0, import_react81.useRef)(0);
+  const mounted = (0, import_react81.useRef)(false);
+  const activeRef = (0, import_react81.useRef)(active2);
   activeRef.current = active2;
-  (0, import_react80.useEffect)(() => {
+  (0, import_react81.useEffect)(() => {
     mounted.current = true;
     return () => {
       mounted.current = false;
     };
   }, []);
-  (0, import_react80.useEffect)(() => {
+  (0, import_react81.useEffect)(() => {
     setFurthest((f) => active2 > f ? active2 : f);
   }, [active2]);
-  const prevActive = (0, import_react80.useRef)(active2);
+  const prevActive = (0, import_react81.useRef)(active2);
   useIsoLayoutEffect3(() => {
     var _a;
     if (prevActive.current === active2)
@@ -21722,7 +22017,7 @@ var Wizard = import_react80.default.forwardRef(function Wizard2({
     if (focusTick > 0)
       (_a = headingRef.current) == null ? void 0 : _a.focus();
   }, [focusTick]);
-  const prevLoading = (0, import_react80.useRef)(loading);
+  const prevLoading = (0, import_react81.useRef)(loading);
   useIsoLayoutEffect3(() => {
     var _a, _b;
     if (loading && !prevLoading.current && typeof document !== "undefined") {
@@ -21732,7 +22027,7 @@ var Wizard = import_react80.default.forwardRef(function Wizard2({
     }
     prevLoading.current = loading;
   }, [loading]);
-  const goTo = (0, import_react80.useCallback)(
+  const goTo = (0, import_react81.useCallback)(
     (index) => {
       const next = Math.min(Math.max(0, index), lastIndex);
       setError(null);
@@ -21828,7 +22123,7 @@ var Wizard = import_react80.default.forwardRef(function Wizard2({
     void guarded(active2, index, () => goTo(index));
   };
   if (total === 0) {
-    return /* @__PURE__ */ (0, import_jsx_runtime80.jsx)("div", { ref, className: ["ds-wizard", className].filter(Boolean).join(" "), ...rest });
+    return /* @__PURE__ */ (0, import_jsx_runtime81.jsx)("div", { ref, className: ["ds-wizard", className].filter(Boolean).join(" "), ...rest });
   }
   const Heading = `h${headingLevel}`;
   const headingId = `${baseId}-heading`;
@@ -21841,15 +22136,15 @@ var Wizard = import_react80.default.forwardRef(function Wizard2({
   const stepperDescription = (s) => {
     if (!s.optional)
       return s.description;
-    return s.description ? /* @__PURE__ */ (0, import_jsx_runtime80.jsxs)(import_jsx_runtime80.Fragment, { children: [
+    return s.description ? /* @__PURE__ */ (0, import_jsx_runtime81.jsxs)(import_jsx_runtime81.Fragment, { children: [
       s.description,
-      /* @__PURE__ */ (0, import_jsx_runtime80.jsxs)("span", { className: "ds-wizard__optional", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime81.jsxs)("span", { className: "ds-wizard__optional", children: [
         " \xB7 ",
         optionalLabel
       ] })
-    ] }) : /* @__PURE__ */ (0, import_jsx_runtime80.jsx)("span", { className: "ds-wizard__optional", children: optionalLabel });
+    ] }) : /* @__PURE__ */ (0, import_jsx_runtime81.jsx)("span", { className: "ds-wizard__optional", children: optionalLabel });
   };
-  return /* @__PURE__ */ (0, import_jsx_runtime80.jsxs)(
+  return /* @__PURE__ */ (0, import_jsx_runtime81.jsxs)(
     "div",
     {
       ref,
@@ -21857,7 +22152,7 @@ var Wizard = import_react80.default.forwardRef(function Wizard2({
       "data-step": active2,
       ...rest,
       children: [
-        /* @__PURE__ */ (0, import_jsx_runtime80.jsxs)(
+        /* @__PURE__ */ (0, import_jsx_runtime81.jsxs)(
           Stepper,
           {
             className: "ds-wizard__stepper",
@@ -21867,7 +22162,7 @@ var Wizard = import_react80.default.forwardRef(function Wizard2({
             ariaLabel: stepperAriaLabel,
             scrollable: total > 5,
             children: [
-              steps.map((s, i) => /* @__PURE__ */ (0, import_jsx_runtime80.jsx)(
+              steps.map((s, i) => /* @__PURE__ */ (0, import_jsx_runtime81.jsx)(
                 StepperStep,
                 {
                   label: s.title,
@@ -21876,7 +22171,7 @@ var Wizard = import_react80.default.forwardRef(function Wizard2({
                 },
                 s.id
               )),
-              showReview ? /* @__PURE__ */ (0, import_jsx_runtime80.jsx)(
+              showReview ? /* @__PURE__ */ (0, import_jsx_runtime81.jsx)(
                 StepperStep,
                 {
                   label: reviewTitle,
@@ -21887,7 +22182,7 @@ var Wizard = import_react80.default.forwardRef(function Wizard2({
             ]
           }
         ),
-        /* @__PURE__ */ (0, import_jsx_runtime80.jsxs)(
+        /* @__PURE__ */ (0, import_jsx_runtime81.jsxs)(
           "div",
           {
             className: "ds-wizard__panel",
@@ -21896,36 +22191,36 @@ var Wizard = import_react80.default.forwardRef(function Wizard2({
             "aria-describedby": hasDescription ? descId : void 0,
             "aria-busy": validating || loading || void 0,
             children: [
-              /* @__PURE__ */ (0, import_jsx_runtime80.jsxs)(Heading, { ref: headingRef, id: headingId, tabIndex: -1, className: "ds-wizard__heading", children: [
-                /* @__PURE__ */ (0, import_jsx_runtime80.jsx)("span", { className: "ds-wizard__counter", children: formatStepCounter(active2 + 1, total) }),
-                /* @__PURE__ */ (0, import_jsx_runtime80.jsx)("span", { className: "ds-wizard__title", children: title })
+              /* @__PURE__ */ (0, import_jsx_runtime81.jsxs)(Heading, { ref: headingRef, id: headingId, tabIndex: -1, className: "ds-wizard__heading", children: [
+                /* @__PURE__ */ (0, import_jsx_runtime81.jsx)("span", { className: "ds-wizard__counter", children: formatStepCounter(active2 + 1, total) }),
+                /* @__PURE__ */ (0, import_jsx_runtime81.jsx)("span", { className: "ds-wizard__title", children: title })
               ] }),
-              hasDescription ? /* @__PURE__ */ (0, import_jsx_runtime80.jsx)("p", { id: descId, className: "ds-wizard__description", children: description }) : null,
-              showError ? /* @__PURE__ */ (0, import_jsx_runtime80.jsx)(Alert_default, { className: "ds-wizard__alert", variant: "danger", live: "assertive", title: validationTitle, children: error.message }, error.key) : null,
-              steps.map((s, i) => /* @__PURE__ */ (0, import_jsx_runtime80.jsx)("div", { className: "ds-wizard__content", hidden: i !== active2, "data-step-id": s.id, children: s.content }, s.id)),
-              isReview ? /* @__PURE__ */ (0, import_jsx_runtime80.jsx)("ol", { className: "ds-wizard__review", children: steps.map((s, i) => /* @__PURE__ */ (0, import_jsx_runtime80.jsxs)("li", { className: "ds-wizard__review-item", children: [
-                /* @__PURE__ */ (0, import_jsx_runtime80.jsxs)("div", { className: "ds-wizard__review-text", children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime80.jsxs)("span", { className: "ds-wizard__review-title", children: [
+              hasDescription ? /* @__PURE__ */ (0, import_jsx_runtime81.jsx)("p", { id: descId, className: "ds-wizard__description", children: description }) : null,
+              showError ? /* @__PURE__ */ (0, import_jsx_runtime81.jsx)(Alert_default, { className: "ds-wizard__alert", variant: "danger", live: "assertive", title: validationTitle, children: error.message }, error.key) : null,
+              steps.map((s, i) => /* @__PURE__ */ (0, import_jsx_runtime81.jsx)("div", { className: "ds-wizard__content", hidden: i !== active2, "data-step-id": s.id, children: s.content }, s.id)),
+              isReview ? /* @__PURE__ */ (0, import_jsx_runtime81.jsx)("ol", { className: "ds-wizard__review", children: steps.map((s, i) => /* @__PURE__ */ (0, import_jsx_runtime81.jsxs)("li", { className: "ds-wizard__review-item", children: [
+                /* @__PURE__ */ (0, import_jsx_runtime81.jsxs)("div", { className: "ds-wizard__review-text", children: [
+                  /* @__PURE__ */ (0, import_jsx_runtime81.jsxs)("span", { className: "ds-wizard__review-title", children: [
                     s.title,
-                    s.optional ? /* @__PURE__ */ (0, import_jsx_runtime80.jsxs)("span", { className: "ds-wizard__optional", children: [
+                    s.optional ? /* @__PURE__ */ (0, import_jsx_runtime81.jsxs)("span", { className: "ds-wizard__optional", children: [
                       " \xB7 ",
                       optionalLabel
                     ] }) : null
                   ] }),
-                  s.summary !== void 0 && s.summary !== null ? /* @__PURE__ */ (0, import_jsx_runtime80.jsx)("div", { className: "ds-wizard__review-summary", children: s.summary }) : null
+                  s.summary !== void 0 && s.summary !== null ? /* @__PURE__ */ (0, import_jsx_runtime81.jsx)("div", { className: "ds-wizard__review-summary", children: s.summary }) : null
                 ] }),
-                /* @__PURE__ */ (0, import_jsx_runtime80.jsxs)(Button_default, { variant: "link", size: "sm", onClick: () => goTo(i), disabled: loading, children: [
+                /* @__PURE__ */ (0, import_jsx_runtime81.jsxs)(Button_default, { variant: "link", size: "sm", onClick: () => goTo(i), disabled: loading, children: [
                   editLabel,
                   " ",
-                  /* @__PURE__ */ (0, import_jsx_runtime80.jsx)("span", { className: "sr-only", children: s.title })
+                  /* @__PURE__ */ (0, import_jsx_runtime81.jsx)("span", { className: "sr-only", children: s.title })
                 ] })
               ] }, s.id)) }) : null
             ]
           }
         ),
-        /* @__PURE__ */ (0, import_jsx_runtime80.jsxs)("div", { ref: footerRef, className: "ds-wizard__footer", children: [
-          active2 > 0 ? /* @__PURE__ */ (0, import_jsx_runtime80.jsx)(Button_default, { variant: "outlineSecondary", onClick: handleBack, disabled: loading, "data-wizard-action": "back", children: backLabel }) : null,
-          /* @__PURE__ */ (0, import_jsx_runtime80.jsx)("div", { className: "ds-wizard__footer-end", children: /* @__PURE__ */ (0, import_jsx_runtime80.jsx)(
+        /* @__PURE__ */ (0, import_jsx_runtime81.jsxs)("div", { ref: footerRef, className: "ds-wizard__footer", children: [
+          active2 > 0 ? /* @__PURE__ */ (0, import_jsx_runtime81.jsx)(Button_default, { variant: "outlineSecondary", onClick: handleBack, disabled: loading, "data-wizard-action": "back", children: backLabel }) : null,
+          /* @__PURE__ */ (0, import_jsx_runtime81.jsx)("div", { className: "ds-wizard__footer-end", children: /* @__PURE__ */ (0, import_jsx_runtime81.jsx)(
             Button_default,
             {
               variant: "primary",
@@ -21936,7 +22231,7 @@ var Wizard = import_react80.default.forwardRef(function Wizard2({
             }
           ) })
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime80.jsx)("div", { className: "sr-only", role: "status", "aria-live": "polite", children: loading ? loadingLabel : "" })
+        /* @__PURE__ */ (0, import_jsx_runtime81.jsx)("div", { className: "sr-only", role: "status", "aria-live": "polite", children: loading ? loadingLabel : "" })
       ]
     }
   );
@@ -21945,7 +22240,7 @@ Wizard.displayName = "Wizard";
 var Wizard_default = Wizard;
 
 // src/components/molecules/CommandPalette/index.tsx
-var import_react81 = __toESM(require("react"));
+var import_react82 = __toESM(require("react"));
 var import_react_dom13 = require("react-dom");
 
 // src/components/molecules/CommandPalette/CommandPalette.config.ts
@@ -22150,18 +22445,18 @@ function matchesHotkey(event, hotkey, isMac) {
 }
 
 // src/components/molecules/CommandPalette/index.tsx
-var import_jsx_runtime81 = require("react/jsx-runtime");
+var import_jsx_runtime82 = require("react/jsx-runtime");
 function SearchGlyph() {
-  return /* @__PURE__ */ (0, import_jsx_runtime81.jsxs)("svg", { viewBox: "0 0 20 20", width: "18", height: "18", "aria-hidden": true, focusable: "false", children: [
-    /* @__PURE__ */ (0, import_jsx_runtime81.jsx)("circle", { cx: "9", cy: "9", r: "5.5", fill: "none", stroke: "currentColor", strokeWidth: "1.75" }),
-    /* @__PURE__ */ (0, import_jsx_runtime81.jsx)("path", { d: "M13.2 13.2 17 17", fill: "none", stroke: "currentColor", strokeWidth: "1.75", strokeLinecap: "round" })
+  return /* @__PURE__ */ (0, import_jsx_runtime82.jsxs)("svg", { viewBox: "0 0 20 20", width: "18", height: "18", "aria-hidden": true, focusable: "false", children: [
+    /* @__PURE__ */ (0, import_jsx_runtime82.jsx)("circle", { cx: "9", cy: "9", r: "5.5", fill: "none", stroke: "currentColor", strokeWidth: "1.75" }),
+    /* @__PURE__ */ (0, import_jsx_runtime82.jsx)("path", { d: "M13.2 13.2 17 17", fill: "none", stroke: "currentColor", strokeWidth: "1.75", strokeLinecap: "round" })
   ] });
 }
 function CloseGlyph2() {
-  return /* @__PURE__ */ (0, import_jsx_runtime81.jsx)("svg", { viewBox: "0 0 16 16", width: "16", height: "16", "aria-hidden": true, focusable: "false", children: /* @__PURE__ */ (0, import_jsx_runtime81.jsx)("path", { d: "M4 4l8 8M12 4l-8 8", fill: "none", stroke: "currentColor", strokeWidth: "1.75", strokeLinecap: "round" }) });
+  return /* @__PURE__ */ (0, import_jsx_runtime82.jsx)("svg", { viewBox: "0 0 16 16", width: "16", height: "16", "aria-hidden": true, focusable: "false", children: /* @__PURE__ */ (0, import_jsx_runtime82.jsx)("path", { d: "M4 4l8 8M12 4l-8 8", fill: "none", stroke: "currentColor", strokeWidth: "1.75", strokeLinecap: "round" }) });
 }
 var NO_GROUPS = [];
-var CommandPalette = import_react81.default.forwardRef(function CommandPalette2({
+var CommandPalette = import_react82.default.forwardRef(function CommandPalette2({
   open: openProp,
   defaultOpen = false,
   onOpenChange,
@@ -22190,21 +22485,21 @@ var CommandPalette = import_react81.default.forwardRef(function CommandPalette2(
   id
 }, forwardedRef) {
   var _a;
-  const autoId = (0, import_react81.useId)();
+  const autoId = (0, import_react82.useId)();
   const layerId = `command-palette-${autoId}`;
-  const parentLayerId = (0, import_react81.useContext)(OverlayLayerContext);
+  const parentLayerId = (0, import_react82.useContext)(OverlayLayerContext);
   const baseId = id != null ? id : `ds-command-palette-${autoId.replace(/[^A-Za-z0-9_-]/g, "")}`;
   const inputId = `${baseId}-input`;
   const listboxId = `${baseId}-listbox`;
   const isMac = useIsMac();
   const isControlled = openProp !== void 0;
-  const [internalOpen, setInternalOpen] = (0, import_react81.useState)(defaultOpen);
+  const [internalOpen, setInternalOpen] = (0, import_react82.useState)(defaultOpen);
   const isOpen = isControlled ? !!openProp : internalOpen;
-  const isOpenRef = (0, import_react81.useRef)(isOpen);
+  const isOpenRef = (0, import_react82.useRef)(isOpen);
   isOpenRef.current = isOpen;
-  const onOpenChangeRef = (0, import_react81.useRef)(onOpenChange);
+  const onOpenChangeRef = (0, import_react82.useRef)(onOpenChange);
   onOpenChangeRef.current = onOpenChange;
-  const setOpen = (0, import_react81.useCallback)(
+  const setOpen = (0, import_react82.useCallback)(
     (next) => {
       var _a2;
       if (!isControlled)
@@ -22213,24 +22508,24 @@ var CommandPalette = import_react81.default.forwardRef(function CommandPalette2(
     },
     [isControlled]
   );
-  const setOpenRef = (0, import_react81.useRef)(setOpen);
+  const setOpenRef = (0, import_react82.useRef)(setOpen);
   setOpenRef.current = setOpen;
-  const panelRef = (0, import_react81.useRef)(null);
-  const inputRef = (0, import_react81.useRef)(null);
-  const listboxRef = (0, import_react81.useRef)(null);
-  const lastFocusedRef = (0, import_react81.useRef)(null);
-  const ownedFocusTargetRef = (0, import_react81.useRef)(null);
-  const returnFocusRef = (0, import_react81.useRef)(returnFocus);
+  const panelRef = (0, import_react82.useRef)(null);
+  const inputRef = (0, import_react82.useRef)(null);
+  const listboxRef = (0, import_react82.useRef)(null);
+  const lastFocusedRef = (0, import_react82.useRef)(null);
+  const ownedFocusTargetRef = (0, import_react82.useRef)(null);
+  const returnFocusRef = (0, import_react82.useRef)(returnFocus);
   returnFocusRef.current = returnFocus;
-  const hotkeyRef = (0, import_react81.useRef)(hotkey);
+  const hotkeyRef = (0, import_react82.useRef)(hotkey);
   hotkeyRef.current = hotkey;
-  const allowInInputsRef = (0, import_react81.useRef)(allowInInputs);
+  const allowInInputsRef = (0, import_react82.useRef)(allowInInputs);
   allowInInputsRef.current = allowInInputs;
-  const onSearchRef = (0, import_react81.useRef)(onSearch);
+  const onSearchRef = (0, import_react82.useRef)(onSearch);
   onSearchRef.current = onSearch;
-  const pendingSelectRef = (0, import_react81.useRef)(null);
-  const [selectTick, setSelectTick] = (0, import_react81.useState)(0);
-  const setPanelRef = (0, import_react81.useCallback)(
+  const pendingSelectRef = (0, import_react82.useRef)(null);
+  const [selectTick, setSelectTick] = (0, import_react82.useState)(0);
+  const setPanelRef = (0, import_react82.useCallback)(
     (node) => {
       panelRef.current = node;
       if (typeof forwardedRef === "function")
@@ -22240,12 +22535,12 @@ var CommandPalette = import_react81.default.forwardRef(function CommandPalette2(
     },
     [forwardedRef]
   );
-  const [query, setQuery] = (0, import_react81.useState)("");
-  const [activeKey, setActiveKey] = (0, import_react81.useState)(null);
-  const [remoteGroups, setRemoteGroups] = (0, import_react81.useState)(NO_GROUPS);
-  const [searching, setSearching] = (0, import_react81.useState)(false);
+  const [query, setQuery] = (0, import_react82.useState)("");
+  const [activeKey, setActiveKey] = (0, import_react82.useState)(null);
+  const [remoteGroups, setRemoteGroups] = (0, import_react82.useState)(NO_GROUPS);
+  const [searching, setSearching] = (0, import_react82.useState)(false);
   const hasOnSearch = typeof onSearch === "function";
-  (0, import_react81.useEffect)(() => {
+  (0, import_react82.useEffect)(() => {
     if (isOpen)
       return;
     setQuery("");
@@ -22253,7 +22548,7 @@ var CommandPalette = import_react81.default.forwardRef(function CommandPalette2(
     setRemoteGroups(NO_GROUPS);
     setSearching(false);
   }, [isOpen]);
-  (0, import_react81.useEffect)(() => {
+  (0, import_react82.useEffect)(() => {
     if (!isOpen || !hasOnSearch)
       return void 0;
     const controller = new AbortController();
@@ -22297,7 +22592,7 @@ var CommandPalette = import_react81.default.forwardRef(function CommandPalette2(
   }, [isOpen, hasOnSearch, query, searchDebounceMs]);
   const isLoading = loading || searching;
   const hasQuery = query.trim().length > 0;
-  const rankedGroups = (0, import_react81.useMemo)(() => {
+  const rankedGroups = (0, import_react82.useMemo)(() => {
     const showRecent = !hasQuery && recent && recent.items.length > 0;
     const local = shouldFilter ? rankGroups(groups, query) : listGroups(groups);
     return [
@@ -22306,23 +22601,23 @@ var CommandPalette = import_react81.default.forwardRef(function CommandPalette2(
       ...listGroups(remoteGroups, "remote:")
     ];
   }, [groups, recent, query, hasQuery, shouldFilter, remoteGroups]);
-  const options = (0, import_react81.useMemo)(() => flattenOptions2(rankedGroups), [rankedGroups]);
-  const enabledOptions = (0, import_react81.useMemo)(() => options.filter((o) => !o.item.disabled), [options]);
+  const options = (0, import_react82.useMemo)(() => flattenOptions2(rankedGroups), [rankedGroups]);
+  const enabledOptions = (0, import_react82.useMemo)(() => options.filter((o) => !o.item.disabled), [options]);
   const activeOption = (_a = enabledOptions.find((o) => o.key === activeKey)) != null ? _a : enabledOptions[0];
   const optionDomId = (key) => `${baseId}-option-${toDomId(key)}`;
   const activeDomId = activeOption ? optionDomId(activeOption.key) : void 0;
-  (0, import_react81.useEffect)(() => {
+  (0, import_react82.useEffect)(() => {
     if (!isOpen || !activeDomId)
       return;
     const el = typeof document !== "undefined" ? document.getElementById(activeDomId) : null;
     if (el && typeof el.scrollIntoView === "function")
       el.scrollIntoView({ block: "nearest" });
   }, [isOpen, activeDomId]);
-  const resultsLabelRef = (0, import_react81.useRef)(resultsLabel);
+  const resultsLabelRef = (0, import_react82.useRef)(resultsLabel);
   resultsLabelRef.current = resultsLabel;
   const pendingMessage = !isOpen ? "" : isLoading ? loadingLabel : hasQuery ? resultsLabelRef.current(options.length) : "";
-  const [announcement, setAnnouncement] = (0, import_react81.useState)("");
-  (0, import_react81.useEffect)(() => {
+  const [announcement, setAnnouncement] = (0, import_react82.useState)("");
+  (0, import_react82.useEffect)(() => {
     if (!isOpen) {
       setAnnouncement("");
       return void 0;
@@ -22330,7 +22625,7 @@ var CommandPalette = import_react81.default.forwardRef(function CommandPalette2(
     const timer = setTimeout(() => setAnnouncement(pendingMessage), announceDelayMs);
     return () => clearTimeout(timer);
   }, [isOpen, pendingMessage, query, announceDelayMs]);
-  (0, import_react81.useEffect)(() => {
+  (0, import_react82.useEffect)(() => {
     if (!enableHotkey || typeof document === "undefined")
       return void 0;
     const onKeyDown = (e) => {
@@ -22356,13 +22651,13 @@ var CommandPalette = import_react81.default.forwardRef(function CommandPalette2(
     document.addEventListener("keydown", onKeyDown);
     return () => document.removeEventListener("keydown", onKeyDown);
   }, [enableHotkey, layerId]);
-  (0, import_react81.useEffect)(() => {
+  (0, import_react82.useEffect)(() => {
     if (!isOpen)
       return void 0;
     pushLayer(layerId, parentLayerId);
     return () => popLayer(layerId);
   }, [isOpen, layerId, parentLayerId]);
-  (0, import_react81.useEffect)(() => {
+  (0, import_react82.useEffect)(() => {
     if (!isOpen)
       return void 0;
     const onFocusIn = (e) => {
@@ -22391,7 +22686,7 @@ var CommandPalette = import_react81.default.forwardRef(function CommandPalette2(
     document.addEventListener("focusin", onFocusIn);
     return () => document.removeEventListener("focusin", onFocusIn);
   }, [isOpen, layerId]);
-  (0, import_react81.useEffect)(() => {
+  (0, import_react82.useEffect)(() => {
     var _a2, _b;
     if (!isOpen)
       return void 0;
@@ -22409,13 +22704,13 @@ var CommandPalette = import_react81.default.forwardRef(function CommandPalette2(
         previous.focus({ preventScroll: true });
     };
   }, [isOpen]);
-  (0, import_react81.useEffect)(() => {
+  (0, import_react82.useEffect)(() => {
     if (!isOpen)
       return void 0;
     acquireBodyScrollLock();
     return () => releaseBodyScrollLock();
   }, [isOpen]);
-  (0, import_react81.useEffect)(() => {
+  (0, import_react82.useEffect)(() => {
     if (!isOpen)
       return void 0;
     const onKeyDown = (e) => {
@@ -22430,7 +22725,7 @@ var CommandPalette = import_react81.default.forwardRef(function CommandPalette2(
     document.addEventListener("keydown", onKeyDown);
     return () => document.removeEventListener("keydown", onKeyDown);
   }, [isOpen, layerId]);
-  (0, import_react81.useEffect)(() => {
+  (0, import_react82.useEffect)(() => {
     const item = pendingSelectRef.current;
     if (!item)
       return;
@@ -22504,7 +22799,7 @@ var CommandPalette = import_react81.default.forwardRef(function CommandPalette2(
   const hasOptions = options.length > 0;
   const showEmpty = !hasOptions && !isLoading;
   return (0, import_react_dom13.createPortal)(
-    /* @__PURE__ */ (0, import_jsx_runtime81.jsx)(OverlayLayerContext.Provider, { value: layerId, children: /* @__PURE__ */ (0, import_jsx_runtime81.jsxs)(
+    /* @__PURE__ */ (0, import_jsx_runtime82.jsx)(OverlayLayerContext.Provider, { value: layerId, children: /* @__PURE__ */ (0, import_jsx_runtime82.jsxs)(
       "div",
       {
         className: "ds-command-palette-root",
@@ -22512,7 +22807,7 @@ var CommandPalette = import_react81.default.forwardRef(function CommandPalette2(
           ownedFocusTargetRef.current = e.target;
         },
         children: [
-          /* @__PURE__ */ (0, import_jsx_runtime81.jsx)(
+          /* @__PURE__ */ (0, import_jsx_runtime82.jsx)(
             "div",
             {
               className: "ds-command-palette__backdrop",
@@ -22524,7 +22819,7 @@ var CommandPalette = import_react81.default.forwardRef(function CommandPalette2(
               }
             }
           ),
-          /* @__PURE__ */ (0, import_jsx_runtime81.jsxs)(
+          /* @__PURE__ */ (0, import_jsx_runtime82.jsxs)(
             "div",
             {
               ref: setPanelRef,
@@ -22539,9 +22834,9 @@ var CommandPalette = import_react81.default.forwardRef(function CommandPalette2(
                   trapTabKey(e.nativeEvent, panelRef.current);
               },
               children: [
-                /* @__PURE__ */ (0, import_jsx_runtime81.jsxs)("div", { className: "ds-command-palette__search", children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime81.jsx)("span", { className: "ds-command-palette__search-icon", children: /* @__PURE__ */ (0, import_jsx_runtime81.jsx)(SearchGlyph, {}) }),
-                  /* @__PURE__ */ (0, import_jsx_runtime81.jsx)(
+                /* @__PURE__ */ (0, import_jsx_runtime82.jsxs)("div", { className: "ds-command-palette__search", children: [
+                  /* @__PURE__ */ (0, import_jsx_runtime82.jsx)("span", { className: "ds-command-palette__search-icon", children: /* @__PURE__ */ (0, import_jsx_runtime82.jsx)(SearchGlyph, {}) }),
+                  /* @__PURE__ */ (0, import_jsx_runtime82.jsx)(
                     "input",
                     {
                       ref: inputRef,
@@ -22568,19 +22863,19 @@ var CommandPalette = import_react81.default.forwardRef(function CommandPalette2(
                       onKeyDown: handleInputKeyDown
                     }
                   ),
-                  /* @__PURE__ */ (0, import_jsx_runtime81.jsx)(
+                  /* @__PURE__ */ (0, import_jsx_runtime82.jsx)(
                     "button",
                     {
                       type: "button",
                       className: "ds-command-palette__close",
                       "aria-label": closeLabel,
                       onClick: () => setOpen(false),
-                      children: /* @__PURE__ */ (0, import_jsx_runtime81.jsx)(CloseGlyph2, {})
+                      children: /* @__PURE__ */ (0, import_jsx_runtime82.jsx)(CloseGlyph2, {})
                     }
                   )
                 ] }),
-                /* @__PURE__ */ (0, import_jsx_runtime81.jsxs)("div", { className: "ds-command-palette__body", children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime81.jsx)(
+                /* @__PURE__ */ (0, import_jsx_runtime82.jsxs)("div", { className: "ds-command-palette__body", children: [
+                  /* @__PURE__ */ (0, import_jsx_runtime82.jsx)(
                     "div",
                     {
                       ref: listboxRef,
@@ -22592,18 +22887,18 @@ var CommandPalette = import_react81.default.forwardRef(function CommandPalette2(
                       hidden: !hasOptions,
                       children: rankedGroups.map(({ group, options: groupOptions }, groupIndex) => {
                         const headingId = `${baseId}-group-${groupIndex}-${toDomId(group.id)}`;
-                        return /* @__PURE__ */ (0, import_jsx_runtime81.jsxs)(
+                        return /* @__PURE__ */ (0, import_jsx_runtime82.jsxs)(
                           "div",
                           {
                             role: "group",
                             "aria-labelledby": headingId,
                             className: "ds-command-palette__group",
                             children: [
-                              /* @__PURE__ */ (0, import_jsx_runtime81.jsx)("div", { role: "presentation", id: headingId, className: "ds-command-palette__group-label", children: group.label }),
+                              /* @__PURE__ */ (0, import_jsx_runtime82.jsx)("div", { role: "presentation", id: headingId, className: "ds-command-palette__group-label", children: group.label }),
                               groupOptions.map((option) => {
                                 const { item } = option;
                                 const active2 = (activeOption == null ? void 0 : activeOption.key) === option.key;
-                                return /* @__PURE__ */ (0, import_jsx_runtime81.jsxs)(
+                                return /* @__PURE__ */ (0, import_jsx_runtime82.jsxs)(
                                   "div",
                                   {
                                     id: optionDomId(option.key),
@@ -22620,12 +22915,12 @@ var CommandPalette = import_react81.default.forwardRef(function CommandPalette2(
                                     },
                                     onClick: () => selectOption(option),
                                     children: [
-                                      item.icon != null ? /* @__PURE__ */ (0, import_jsx_runtime81.jsx)("span", { className: "ds-command-palette__option-icon", "aria-hidden": "true", children: item.icon }) : null,
-                                      /* @__PURE__ */ (0, import_jsx_runtime81.jsxs)("span", { className: "ds-command-palette__option-text", children: [
-                                        /* @__PURE__ */ (0, import_jsx_runtime81.jsx)("span", { className: "ds-command-palette__option-label", children: item.label }),
-                                        item.description ? /* @__PURE__ */ (0, import_jsx_runtime81.jsx)("span", { className: "ds-command-palette__option-description", children: item.description }) : null
+                                      item.icon != null ? /* @__PURE__ */ (0, import_jsx_runtime82.jsx)("span", { className: "ds-command-palette__option-icon", "aria-hidden": "true", children: item.icon }) : null,
+                                      /* @__PURE__ */ (0, import_jsx_runtime82.jsxs)("span", { className: "ds-command-palette__option-text", children: [
+                                        /* @__PURE__ */ (0, import_jsx_runtime82.jsx)("span", { className: "ds-command-palette__option-label", children: item.label }),
+                                        item.description ? /* @__PURE__ */ (0, import_jsx_runtime82.jsx)("span", { className: "ds-command-palette__option-description", children: item.description }) : null
                                       ] }),
-                                      item.shortcut && item.shortcut.length > 0 ? /* @__PURE__ */ (0, import_jsx_runtime81.jsx)(Kbd_default, { keys: item.shortcut, className: "ds-command-palette__option-kbd", "aria-hidden": "true" }) : null
+                                      item.shortcut && item.shortcut.length > 0 ? /* @__PURE__ */ (0, import_jsx_runtime82.jsx)(Kbd_default, { keys: item.shortcut, className: "ds-command-palette__option-kbd", "aria-hidden": "true" }) : null
                                     ]
                                   },
                                   option.key
@@ -22638,28 +22933,28 @@ var CommandPalette = import_react81.default.forwardRef(function CommandPalette2(
                       })
                     }
                   ),
-                  isLoading ? /* @__PURE__ */ (0, import_jsx_runtime81.jsxs)("div", { className: "ds-command-palette__loading", "aria-hidden": "true", children: [
-                    /* @__PURE__ */ (0, import_jsx_runtime81.jsx)(Spinner_default, { size: "xs", tone: "muted", decorative: true }),
-                    /* @__PURE__ */ (0, import_jsx_runtime81.jsx)("span", { children: loadingLabel })
+                  isLoading ? /* @__PURE__ */ (0, import_jsx_runtime82.jsxs)("div", { className: "ds-command-palette__loading", "aria-hidden": "true", children: [
+                    /* @__PURE__ */ (0, import_jsx_runtime82.jsx)(Spinner_default, { size: "xs", tone: "muted", decorative: true }),
+                    /* @__PURE__ */ (0, import_jsx_runtime82.jsx)("span", { children: loadingLabel })
                   ] }) : null,
-                  showEmpty ? /* @__PURE__ */ (0, import_jsx_runtime81.jsx)("div", { className: "ds-command-palette__empty", children: emptyState }) : null
+                  showEmpty ? /* @__PURE__ */ (0, import_jsx_runtime82.jsx)("div", { className: "ds-command-palette__empty", children: emptyState }) : null
                 ] }),
-                showFooter ? /* @__PURE__ */ (0, import_jsx_runtime81.jsxs)("div", { className: "ds-command-palette__footer", "aria-hidden": "true", children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime81.jsxs)("span", { className: "ds-command-palette__hint", children: [
-                    /* @__PURE__ */ (0, import_jsx_runtime81.jsx)(Kbd_default, { keys: ["up"] }),
-                    /* @__PURE__ */ (0, import_jsx_runtime81.jsx)(Kbd_default, { keys: ["down"] }),
-                    /* @__PURE__ */ (0, import_jsx_runtime81.jsx)("span", { children: "to navigate" })
+                showFooter ? /* @__PURE__ */ (0, import_jsx_runtime82.jsxs)("div", { className: "ds-command-palette__footer", "aria-hidden": "true", children: [
+                  /* @__PURE__ */ (0, import_jsx_runtime82.jsxs)("span", { className: "ds-command-palette__hint", children: [
+                    /* @__PURE__ */ (0, import_jsx_runtime82.jsx)(Kbd_default, { keys: ["up"] }),
+                    /* @__PURE__ */ (0, import_jsx_runtime82.jsx)(Kbd_default, { keys: ["down"] }),
+                    /* @__PURE__ */ (0, import_jsx_runtime82.jsx)("span", { children: "to navigate" })
                   ] }),
-                  /* @__PURE__ */ (0, import_jsx_runtime81.jsxs)("span", { className: "ds-command-palette__hint", children: [
-                    /* @__PURE__ */ (0, import_jsx_runtime81.jsx)(Kbd_default, { keys: ["enter"] }),
-                    /* @__PURE__ */ (0, import_jsx_runtime81.jsx)("span", { children: "to select" })
+                  /* @__PURE__ */ (0, import_jsx_runtime82.jsxs)("span", { className: "ds-command-palette__hint", children: [
+                    /* @__PURE__ */ (0, import_jsx_runtime82.jsx)(Kbd_default, { keys: ["enter"] }),
+                    /* @__PURE__ */ (0, import_jsx_runtime82.jsx)("span", { children: "to select" })
                   ] }),
-                  /* @__PURE__ */ (0, import_jsx_runtime81.jsxs)("span", { className: "ds-command-palette__hint", children: [
-                    /* @__PURE__ */ (0, import_jsx_runtime81.jsx)(Kbd_default, { keys: ["esc"] }),
-                    /* @__PURE__ */ (0, import_jsx_runtime81.jsx)("span", { children: "to close" })
+                  /* @__PURE__ */ (0, import_jsx_runtime82.jsxs)("span", { className: "ds-command-palette__hint", children: [
+                    /* @__PURE__ */ (0, import_jsx_runtime82.jsx)(Kbd_default, { keys: ["esc"] }),
+                    /* @__PURE__ */ (0, import_jsx_runtime82.jsx)("span", { children: "to close" })
                   ] })
                 ] }) : null,
-                /* @__PURE__ */ (0, import_jsx_runtime81.jsx)("div", { className: "ds-command-palette__sr", role: "status", "aria-live": "polite", "aria-atomic": "true", children: announcement })
+                /* @__PURE__ */ (0, import_jsx_runtime82.jsx)("div", { className: "ds-command-palette__sr", role: "status", "aria-live": "polite", "aria-atomic": "true", children: announcement })
               ]
             }
           )
@@ -22673,7 +22968,7 @@ CommandPalette.displayName = "CommandPalette";
 var CommandPalette_default = CommandPalette;
 
 // src/components/atoms/NumberInput/index.tsx
-var import_react82 = __toESM(require("react"));
+var import_react83 = __toESM(require("react"));
 
 // src/components/atoms/NumberInput/NumberInput.config.ts
 var NUMBER_INPUT_DEFAULTS = {
@@ -22947,7 +23242,7 @@ function stepValue(value, { step, direction, multiplier = 1, min, max, precision
 }
 
 // src/components/atoms/NumberInput/index.tsx
-var import_jsx_runtime82 = require("react/jsx-runtime");
+var import_jsx_runtime83 = require("react/jsx-runtime");
 function cls39(...parts) {
   return parts.filter(Boolean).join(" ");
 }
@@ -22955,19 +23250,19 @@ function hasContent4(node) {
   return node !== void 0 && node !== null && node !== false && node !== "" && node !== true;
 }
 function useAnnounceOnChange2(value) {
-  const initial = (0, import_react82.useRef)(value);
-  const changed = (0, import_react82.useRef)(false);
+  const initial = (0, import_react83.useRef)(value);
+  const changed = (0, import_react83.useRef)(false);
   if (!changed.current && value !== initial.current)
     changed.current = true;
   return changed.current;
 }
 function MinusGlyph() {
-  return /* @__PURE__ */ (0, import_jsx_runtime82.jsx)("svg", { viewBox: "0 0 16 16", width: "16", height: "16", "aria-hidden": "true", focusable: "false", children: /* @__PURE__ */ (0, import_jsx_runtime82.jsx)("path", { d: "M3.5 8h9", stroke: "currentColor", strokeWidth: "1.75", strokeLinecap: "round" }) });
+  return /* @__PURE__ */ (0, import_jsx_runtime83.jsx)("svg", { viewBox: "0 0 16 16", width: "16", height: "16", "aria-hidden": "true", focusable: "false", children: /* @__PURE__ */ (0, import_jsx_runtime83.jsx)("path", { d: "M3.5 8h9", stroke: "currentColor", strokeWidth: "1.75", strokeLinecap: "round" }) });
 }
 function PlusGlyph() {
-  return /* @__PURE__ */ (0, import_jsx_runtime82.jsx)("svg", { viewBox: "0 0 16 16", width: "16", height: "16", "aria-hidden": "true", focusable: "false", children: /* @__PURE__ */ (0, import_jsx_runtime82.jsx)("path", { d: "M3.5 8h9M8 3.5v9", stroke: "currentColor", strokeWidth: "1.75", strokeLinecap: "round" }) });
+  return /* @__PURE__ */ (0, import_jsx_runtime83.jsx)("svg", { viewBox: "0 0 16 16", width: "16", height: "16", "aria-hidden": "true", focusable: "false", children: /* @__PURE__ */ (0, import_jsx_runtime83.jsx)("path", { d: "M3.5 8h9M8 3.5v9", stroke: "currentColor", strokeWidth: "1.75", strokeLinecap: "round" }) });
 }
-var NumberInput = import_react82.default.forwardRef(function NumberInput2({
+var NumberInput = import_react83.default.forwardRef(function NumberInput2({
   value: valueProp,
   defaultValue,
   onChange,
@@ -23004,28 +23299,28 @@ var NumberInput = import_react82.default.forwardRef(function NumberInput2({
 }, forwardedRef) {
   var _a, _b;
   const field = useFormField();
-  const reactId = (0, import_react82.useId)().replace(/[^a-zA-Z0-9_-]/g, "");
+  const reactId = (0, import_react83.useId)().replace(/[^a-zA-Z0-9_-]/g, "");
   const inputId = (_a = idProp != null ? idProp : field == null ? void 0 : field.id) != null ? _a : `ds-number-input-${reactId}`;
   const labelId = `ds-number-input-${reactId}-label`;
   const errorId = `ds-number-input-${reactId}-error`;
   const min = allowNegative ? minProp : Math.max(minProp != null ? minProp : 0, 0);
   const optionsKey = JSON.stringify(formatOptions != null ? formatOptions : {});
-  const options = (0, import_react82.useMemo)(() => JSON.parse(optionsKey), [optionsKey]);
+  const options = (0, import_react83.useMemo)(() => JSON.parse(optionsKey), [optionsKey]);
   const isControlled = valueProp !== void 0;
-  const [innerValue, setInnerValue] = (0, import_react82.useState)(defaultValue != null ? defaultValue : null);
+  const [innerValue, setInnerValue] = (0, import_react83.useState)(defaultValue != null ? defaultValue : null);
   const current = isControlled ? valueProp != null ? valueProp : null : innerValue;
-  const currentRef = (0, import_react82.useRef)(current);
+  const currentRef = (0, import_react83.useRef)(current);
   currentRef.current = current;
-  const [focused, setFocused] = (0, import_react82.useState)(false);
-  const focusedRef = (0, import_react82.useRef)(false);
-  const [editText, setEditText] = (0, import_react82.useState)("");
-  const editTextRef = (0, import_react82.useRef)("");
+  const [focused, setFocused] = (0, import_react83.useState)(false);
+  const focusedRef = (0, import_react83.useRef)(false);
+  const [editText, setEditText] = (0, import_react83.useState)("");
+  const editTextRef = (0, import_react83.useRef)("");
   const setEdit = (t) => {
     editTextRef.current = t;
     setEditText(t);
   };
-  const inputRef = (0, import_react82.useRef)(null);
-  const setInputRef = (0, import_react82.useCallback)(
+  const inputRef = (0, import_react83.useRef)(null);
+  const setInputRef = (0, import_react83.useCallback)(
     (node) => {
       inputRef.current = node;
       if (typeof forwardedRef === "function")
@@ -23035,11 +23330,11 @@ var NumberInput = import_react82.default.forwardRef(function NumberInput2({
     },
     [forwardedRef]
   );
-  const toEdit = (0, import_react82.useCallback)(
+  const toEdit = (0, import_react83.useCallback)(
     (v) => v === null ? "" : formatForEditing(v, locale, options, precision),
     [locale, options, precision]
   );
-  const setValue = (0, import_react82.useCallback)(
+  const setValue = (0, import_react83.useCallback)(
     (next) => {
       if (Object.is(next, currentRef.current))
         return false;
@@ -23051,7 +23346,7 @@ var NumberInput = import_react82.default.forwardRef(function NumberInput2({
     },
     [isControlled, onChange]
   );
-  (0, import_react82.useEffect)(() => {
+  (0, import_react83.useEffect)(() => {
     if (!focusedRef.current)
       return;
     if (parseLocaleNumber(editTextRef.current, locale, options) !== current)
@@ -23120,16 +23415,16 @@ var NumberInput = import_react82.default.forwardRef(function NumberInput2({
     setValue(next);
     return next;
   };
-  const holdTimer = (0, import_react82.useRef)(void 0);
-  const repeatTimer = (0, import_react82.useRef)(void 0);
-  const stopRepeat = (0, import_react82.useCallback)(() => {
+  const holdTimer = (0, import_react83.useRef)(void 0);
+  const repeatTimer = (0, import_react83.useRef)(void 0);
+  const stopRepeat = (0, import_react83.useCallback)(() => {
     clearTimeout(holdTimer.current);
     clearInterval(repeatTimer.current);
     holdTimer.current = void 0;
     repeatTimer.current = void 0;
   }, []);
-  (0, import_react82.useEffect)(() => stopRepeat, [stopRepeat]);
-  const stepByRef = (0, import_react82.useRef)(stepBy);
+  (0, import_react83.useEffect)(() => stopRepeat, [stopRepeat]);
+  const stepByRef = (0, import_react83.useRef)(stepBy);
   stepByRef.current = stepBy;
   const startRepeat = (direction) => {
     stopRepeat();
@@ -23246,7 +23541,7 @@ var NumberInput = import_react82.default.forwardRef(function NumberInput2({
   const invalid = ariaInvalidProp != null ? ariaInvalidProp : (field == null ? void 0 : field.invalid) || error === true || hasContent4(error) || textRejected ? true : void 0;
   const required = ariaRequiredProp != null ? ariaRequiredProp : (field == null ? void 0 : field.required) ? true : void 0;
   const labelledBy = ariaLabelledByProp != null ? ariaLabelledByProp : void 0;
-  return /* @__PURE__ */ (0, import_jsx_runtime82.jsxs)(
+  return /* @__PURE__ */ (0, import_jsx_runtime83.jsxs)(
     "div",
     {
       className: cls39("ds-number-input", className),
@@ -23256,8 +23551,8 @@ var NumberInput = import_react82.default.forwardRef(function NumberInput2({
       "data-readonly": readOnly ? "true" : void 0,
       "data-invalid": invalid ? "true" : void 0,
       children: [
-        !field && hasContent4(label) ? /* @__PURE__ */ (0, import_jsx_runtime82.jsx)("label", { id: labelId, htmlFor: inputId, className: "ds-number-input__label", children: label }) : null,
-        /* @__PURE__ */ (0, import_jsx_runtime82.jsxs)(
+        !field && hasContent4(label) ? /* @__PURE__ */ (0, import_jsx_runtime83.jsx)("label", { id: labelId, htmlFor: inputId, className: "ds-number-input__label", children: label }) : null,
+        /* @__PURE__ */ (0, import_jsx_runtime83.jsxs)(
           "div",
           {
             className: "ds-number-input__field",
@@ -23270,8 +23565,8 @@ var NumberInput = import_react82.default.forwardRef(function NumberInput2({
               (_a2 = inputRef.current) == null ? void 0 : _a2.focus();
             },
             children: [
-              prefix != null ? /* @__PURE__ */ (0, import_jsx_runtime82.jsx)("span", { className: "ds-number-input__affix", "data-slot": "prefix", "aria-hidden": "true", children: prefix }) : null,
-              /* @__PURE__ */ (0, import_jsx_runtime82.jsx)(
+              prefix != null ? /* @__PURE__ */ (0, import_jsx_runtime83.jsx)("span", { className: "ds-number-input__affix", "data-slot": "prefix", "aria-hidden": "true", children: prefix }) : null,
+              /* @__PURE__ */ (0, import_jsx_runtime83.jsx)(
                 "input",
                 {
                   ...rest,
@@ -23300,9 +23595,9 @@ var NumberInput = import_react82.default.forwardRef(function NumberInput2({
                   onKeyDown: handleKeyDown
                 }
               ),
-              suffix != null ? /* @__PURE__ */ (0, import_jsx_runtime82.jsx)("span", { className: "ds-number-input__affix", "data-slot": "suffix", "aria-hidden": "true", children: suffix }) : null,
-              showSteppers ? /* @__PURE__ */ (0, import_jsx_runtime82.jsxs)("span", { className: "ds-number-input__steppers", children: [
-                /* @__PURE__ */ (0, import_jsx_runtime82.jsx)(
+              suffix != null ? /* @__PURE__ */ (0, import_jsx_runtime83.jsx)("span", { className: "ds-number-input__affix", "data-slot": "suffix", "aria-hidden": "true", children: suffix }) : null,
+              showSteppers ? /* @__PURE__ */ (0, import_jsx_runtime83.jsxs)("span", { className: "ds-number-input__steppers", children: [
+                /* @__PURE__ */ (0, import_jsx_runtime83.jsx)(
                   "button",
                   {
                     type: "button",
@@ -23312,10 +23607,10 @@ var NumberInput = import_react82.default.forwardRef(function NumberInput2({
                     "aria-controls": inputId,
                     disabled: !canStep(-1),
                     ...stepperHandlers(-1),
-                    children: /* @__PURE__ */ (0, import_jsx_runtime82.jsx)(MinusGlyph, {})
+                    children: /* @__PURE__ */ (0, import_jsx_runtime83.jsx)(MinusGlyph, {})
                   }
                 ),
-                /* @__PURE__ */ (0, import_jsx_runtime82.jsx)(
+                /* @__PURE__ */ (0, import_jsx_runtime83.jsx)(
                   "button",
                   {
                     type: "button",
@@ -23325,15 +23620,15 @@ var NumberInput = import_react82.default.forwardRef(function NumberInput2({
                     "aria-controls": inputId,
                     disabled: !canStep(1),
                     ...stepperHandlers(1),
-                    children: /* @__PURE__ */ (0, import_jsx_runtime82.jsx)(PlusGlyph, {})
+                    children: /* @__PURE__ */ (0, import_jsx_runtime83.jsx)(PlusGlyph, {})
                   }
                 )
               ] }) : null
             ]
           }
         ),
-        name ? /* @__PURE__ */ (0, import_jsx_runtime82.jsx)("input", { type: "hidden", name, value: current != null ? current : "", disabled }) : null,
-        showOwnError ? /* @__PURE__ */ (0, import_jsx_runtime82.jsx)("p", { id: errorId, className: "ds-number-input__error", role: announceError ? "alert" : void 0, children: error }) : null
+        name ? /* @__PURE__ */ (0, import_jsx_runtime83.jsx)("input", { type: "hidden", name, value: current != null ? current : "", disabled }) : null,
+        showOwnError ? /* @__PURE__ */ (0, import_jsx_runtime83.jsx)("p", { id: errorId, className: "ds-number-input__error", role: announceError ? "alert" : void 0, children: error }) : null
       ]
     }
   );
@@ -23343,7 +23638,7 @@ NumberInput[FORM_FIELD_CONSUMER_KEY] = true;
 var NumberInput_default = NumberInput;
 
 // src/components/molecules/DateRangePicker/index.tsx
-var import_react83 = __toESM(require("react"));
+var import_react84 = __toESM(require("react"));
 var import_react_dom14 = require("react-dom");
 var import_react_day_picker = require("react-day-picker");
 
@@ -23461,7 +23756,7 @@ function getTabbable(container) {
 }
 
 // src/components/molecules/DateRangePicker/index.tsx
-var import_jsx_runtime83 = require("react/jsx-runtime");
+var import_jsx_runtime84 = require("react/jsx-runtime");
 function cls40(...parts) {
   return parts.filter(Boolean).join(" ");
 }
@@ -23469,19 +23764,19 @@ function hasContent5(node) {
   return node !== void 0 && node !== null && node !== false && node !== "" && node !== true;
 }
 function useAnnounceOnChange3(value) {
-  const initial = (0, import_react83.useRef)(value);
-  const changed = (0, import_react83.useRef)(false);
+  const initial = (0, import_react84.useRef)(value);
+  const changed = (0, import_react84.useRef)(false);
   if (!changed.current && value !== initial.current)
     changed.current = true;
   return changed.current;
 }
 function useMediaQuery2(query, onChange) {
-  const onChangeRef = (0, import_react83.useRef)(onChange);
+  const onChangeRef = (0, import_react84.useRef)(onChange);
   onChangeRef.current = onChange;
-  const [matches, setMatches] = (0, import_react83.useState)(
+  const [matches, setMatches] = (0, import_react84.useState)(
     () => typeof window !== "undefined" && typeof window.matchMedia === "function" && window.matchMedia(query).matches
   );
-  (0, import_react83.useEffect)(() => {
+  (0, import_react84.useEffect)(() => {
     var _a;
     if (typeof window === "undefined" || typeof window.matchMedia !== "function")
       return void 0;
@@ -23514,15 +23809,15 @@ function safeDateTimeFormat(locale, options) {
   }
 }
 function CalendarGlyph() {
-  return /* @__PURE__ */ (0, import_jsx_runtime83.jsxs)("svg", { className: "ds-date-range-picker__icon", viewBox: "0 0 20 20", fill: "none", "aria-hidden": "true", focusable: "false", children: [
-    /* @__PURE__ */ (0, import_jsx_runtime83.jsx)("rect", { x: "3", y: "4.5", width: "14", height: "12", rx: "2", stroke: "currentColor", strokeWidth: "1.5" }),
-    /* @__PURE__ */ (0, import_jsx_runtime83.jsx)("path", { d: "M3 8.5h14M7 2.75v3.5M13 2.75v3.5", stroke: "currentColor", strokeWidth: "1.5", strokeLinecap: "round" })
+  return /* @__PURE__ */ (0, import_jsx_runtime84.jsxs)("svg", { className: "ds-date-range-picker__icon", viewBox: "0 0 20 20", fill: "none", "aria-hidden": "true", focusable: "false", children: [
+    /* @__PURE__ */ (0, import_jsx_runtime84.jsx)("rect", { x: "3", y: "4.5", width: "14", height: "12", rx: "2", stroke: "currentColor", strokeWidth: "1.5" }),
+    /* @__PURE__ */ (0, import_jsx_runtime84.jsx)("path", { d: "M3 8.5h14M7 2.75v3.5M13 2.75v3.5", stroke: "currentColor", strokeWidth: "1.5", strokeLinecap: "round" })
   ] });
 }
 function ClearGlyph2() {
-  return /* @__PURE__ */ (0, import_jsx_runtime83.jsx)("svg", { viewBox: "0 0 16 16", width: "16", height: "16", "aria-hidden": "true", focusable: "false", children: /* @__PURE__ */ (0, import_jsx_runtime83.jsx)("path", { d: "M4 4l8 8M12 4l-8 8", fill: "none", stroke: "currentColor", strokeWidth: "1.75", strokeLinecap: "round" }) });
+  return /* @__PURE__ */ (0, import_jsx_runtime84.jsx)("svg", { viewBox: "0 0 16 16", width: "16", height: "16", "aria-hidden": "true", focusable: "false", children: /* @__PURE__ */ (0, import_jsx_runtime84.jsx)("path", { d: "M4 4l8 8M12 4l-8 8", fill: "none", stroke: "currentColor", strokeWidth: "1.75", strokeLinecap: "round" }) });
 }
-var DateRangePicker = import_react83.default.forwardRef(function DateRangePicker2({
+var DateRangePicker = import_react84.default.forwardRef(function DateRangePicker2({
   value: valueProp,
   defaultValue,
   onChange,
@@ -23556,7 +23851,7 @@ var DateRangePicker = import_react83.default.forwardRef(function DateRangePicker
     ...rest
   } = restProps;
   const field = useFormField();
-  const reactId = (0, import_react83.useId)().replace(/[^a-zA-Z0-9_-]/g, "");
+  const reactId = (0, import_react84.useId)().replace(/[^a-zA-Z0-9_-]/g, "");
   const baseId = `ds-drp-${reactId}`;
   const triggerId = (_a = idProp != null ? idProp : field == null ? void 0 : field.id) != null ? _a : `${baseId}-trigger`;
   const ownLabelId = `${baseId}-label`;
@@ -23565,13 +23860,13 @@ var DateRangePicker = import_react83.default.forwardRef(function DateRangePicker
   const dialogId = `${baseId}-dialog`;
   const errorId = `${baseId}-error`;
   const layerId = `date-range-picker-${reactId}`;
-  const parentLayerId = (0, import_react83.useContext)(OverlayLayerContext);
-  const rootRef = (0, import_react83.useRef)(null);
-  const triggerRef = (0, import_react83.useRef)(null);
-  const dialogRef = (0, import_react83.useRef)(null);
-  const focusInsideRef = (0, import_react83.useRef)(false);
-  const lastFocusDayRef = (0, import_react83.useRef)(null);
-  const setRootRef = (0, import_react83.useCallback)(
+  const parentLayerId = (0, import_react84.useContext)(OverlayLayerContext);
+  const rootRef = (0, import_react84.useRef)(null);
+  const triggerRef = (0, import_react84.useRef)(null);
+  const dialogRef = (0, import_react84.useRef)(null);
+  const focusInsideRef = (0, import_react84.useRef)(false);
+  const lastFocusDayRef = (0, import_react84.useRef)(null);
+  const setRootRef = (0, import_react84.useCallback)(
     (node) => {
       rootRef.current = node;
       if (typeof ref === "function")
@@ -23582,21 +23877,21 @@ var DateRangePicker = import_react83.default.forwardRef(function DateRangePicker
     [ref]
   );
   const isControlled = valueProp !== void 0;
-  const [innerValue, setInnerValue] = (0, import_react83.useState)(() => defaultValue != null ? defaultValue : {});
+  const [innerValue, setInnerValue] = (0, import_react84.useState)(() => defaultValue != null ? defaultValue : {});
   const current = (_b = isControlled ? valueProp : innerValue) != null ? _b : {};
-  const [open, setOpen] = (0, import_react83.useState)(false);
-  const openRef = (0, import_react83.useRef)(open);
+  const [open, setOpen] = (0, import_react84.useState)(false);
+  const openRef = (0, import_react84.useRef)(open);
   openRef.current = open;
-  const [draft, setDraft] = (0, import_react83.useState)(null);
-  const [hoverDay, setHoverDay] = (0, import_react83.useState)(null);
-  const [month, setMonth] = (0, import_react83.useState)(() => {
+  const [draft, setDraft] = (0, import_react84.useState)(null);
+  const [hoverDay, setHoverDay] = (0, import_react84.useState)(null);
+  const [month, setMonth] = (0, import_react84.useState)(() => {
     var _a2;
     return startOfMonth2((_a2 = current.from) != null ? _a2 : /* @__PURE__ */ new Date());
   });
-  const [announcement, setAnnouncement] = (0, import_react83.useState)("");
-  const [align, setAlign] = (0, import_react83.useState)("start");
-  const [autoFocusGrid, setAutoFocusGrid] = (0, import_react83.useState)(false);
-  const [portalContext, setPortalContext] = (0, import_react83.useState)({});
+  const [announcement, setAnnouncement] = (0, import_react84.useState)("");
+  const [align, setAlign] = (0, import_react84.useState)("start");
+  const [autoFocusGrid, setAutoFocusGrid] = (0, import_react84.useState)(false);
+  const [portalContext, setPortalContext] = (0, import_react84.useState)({});
   const narrow = useMediaQuery2(DATE_RANGE_PICKER_NARROW_QUERY, (nowNarrow) => {
     if (!openRef.current || !nowNarrow)
       return;
@@ -23605,9 +23900,9 @@ var DateRangePicker = import_react83.default.forwardRef(function DateRangePicker
       setMonth(startOfMonth2(focusedDay));
   });
   const months = narrow ? 1 : Math.max(1, Math.floor(numberOfMonths));
-  const format = (0, import_react83.useMemo)(() => formatProp != null ? formatProp : createDateFormatter(locale), [formatProp, locale]);
+  const format = (0, import_react84.useMemo)(() => formatProp != null ? formatProp : createDateFormatter(locale), [formatProp, locale]);
   const displayText = formatRange(current, format);
-  const commit = (0, import_react83.useCallback)(
+  const commit = (0, import_react84.useCallback)(
     (next, message) => {
       if (!isControlled)
         setInnerValue(next);
@@ -23616,7 +23911,7 @@ var DateRangePicker = import_react83.default.forwardRef(function DateRangePicker
     },
     [isControlled, onChange]
   );
-  const close = (0, import_react83.useCallback)((restoreFocus2) => {
+  const close = (0, import_react84.useCallback)((restoreFocus2) => {
     var _a2;
     setOpen(false);
     setDraft(null);
@@ -23641,17 +23936,17 @@ var DateRangePicker = import_react83.default.forwardRef(function DateRangePicker
     setAutoFocusGrid(true);
     setOpen(true);
   };
-  (0, import_react83.useEffect)(() => {
+  (0, import_react84.useEffect)(() => {
     if (disabled && open)
       close(false);
   }, [disabled, open, close]);
-  (0, import_react83.useEffect)(() => {
+  (0, import_react84.useEffect)(() => {
     if (!open)
       return void 0;
     pushLayer(layerId, parentLayerId);
     return () => popLayer(layerId);
   }, [open, layerId, parentLayerId]);
-  (0, import_react83.useEffect)(() => {
+  (0, import_react84.useEffect)(() => {
     if (!open)
       return void 0;
     const onKeyDown = (e) => {
@@ -23666,9 +23961,9 @@ var DateRangePicker = import_react83.default.forwardRef(function DateRangePicker
     document.addEventListener("keydown", onKeyDown);
     return () => document.removeEventListener("keydown", onKeyDown);
   }, [open, layerId, close]);
-  const refocusTimerRef = (0, import_react83.useRef)(void 0);
-  (0, import_react83.useEffect)(() => () => clearTimeout(refocusTimerRef.current), []);
-  (0, import_react83.useEffect)(() => {
+  const refocusTimerRef = (0, import_react84.useRef)(void 0);
+  (0, import_react84.useEffect)(() => () => clearTimeout(refocusTimerRef.current), []);
+  (0, import_react84.useEffect)(() => {
     if (!open)
       return void 0;
     const onPointerDown = (e) => {
@@ -23695,7 +23990,7 @@ var DateRangePicker = import_react83.default.forwardRef(function DateRangePicker
       document.removeEventListener(type, onPointerDown, true);
     };
   }, [open, layerId, close]);
-  (0, import_react83.useLayoutEffect)(() => {
+  (0, import_react84.useLayoutEffect)(() => {
     var _a2, _b2, _c, _d;
     if (!open || !narrow)
       return;
@@ -23704,7 +23999,7 @@ var DateRangePicker = import_react83.default.forwardRef(function DateRangePicker
     const dir = (_d = (_c = root == null ? void 0 : root.closest("[dir]")) == null ? void 0 : _c.getAttribute("dir")) != null ? _d : void 0;
     setPortalContext((prev) => prev.theme === theme && prev.dir === dir ? prev : { theme, dir });
   }, [open, narrow]);
-  (0, import_react83.useLayoutEffect)(() => {
+  (0, import_react84.useLayoutEffect)(() => {
     if (!open || narrow || typeof window === "undefined")
       return;
     const dialog = dialogRef.current;
@@ -23717,7 +24012,7 @@ var DateRangePicker = import_react83.default.forwardRef(function DateRangePicker
     if (rect.right > window.innerWidth && root.getBoundingClientRect().right - rect.width >= 0)
       setAlign("end");
   }, [open, narrow, months]);
-  (0, import_react83.useLayoutEffect)(() => {
+  (0, import_react84.useLayoutEffect)(() => {
     var _a2;
     if (!open || !focusInsideRef.current)
       return;
@@ -23778,7 +24073,7 @@ var DateRangePicker = import_react83.default.forwardRef(function DateRangePicker
       first.focus();
     }
   };
-  const intl = (0, import_react83.useMemo)(
+  const intl = (0, import_react84.useMemo)(
     () => ({
       caption: safeDateTimeFormat(locale, { month: "long", year: "numeric" }),
       weekdayShort: safeDateTimeFormat(locale, { weekday: "short" }),
@@ -23787,7 +24082,7 @@ var DateRangePicker = import_react83.default.forwardRef(function DateRangePicker
     }),
     [locale]
   );
-  const formatters = (0, import_react83.useMemo)(
+  const formatters = (0, import_react84.useMemo)(
     () => ({
       formatCaption: (m) => intl.caption.format(m),
       formatWeekdayName: (d) => intl.weekdayShort.format(d)
@@ -23795,7 +24090,7 @@ var DateRangePicker = import_react83.default.forwardRef(function DateRangePicker
     [intl]
   );
   const draftFrom = draft == null ? void 0 : draft.from;
-  const labels = (0, import_react83.useMemo)(
+  const labels = (0, import_react84.useMemo)(
     () => ({
       labelGrid: (m) => intl.caption.format(m),
       labelWeekday: (d) => intl.weekdayLong.format(d),
@@ -23824,7 +24119,7 @@ var DateRangePicker = import_react83.default.forwardRef(function DateRangePicker
     }),
     [intl, draftFrom]
   );
-  const disabledMatchers = (0, import_react83.useMemo)(() => {
+  const disabledMatchers = (0, import_react84.useMemo)(() => {
     const list = [];
     if (min)
       list.push({ before: startOfDay(min) });
@@ -23842,7 +24137,7 @@ var DateRangePicker = import_react83.default.forwardRef(function DateRangePicker
   const invalid = ariaInvalidProp != null ? ariaInvalidProp : (field == null ? void 0 : field.invalid) || error === true || hasContent5(error) ? true : void 0;
   const showClear = clearable && !disabled && Boolean(current.from || current.to);
   const renderPopover = (node) => narrow && typeof document !== "undefined" ? (0, import_react_dom14.createPortal)(node, document.body) : node;
-  return /* @__PURE__ */ (0, import_jsx_runtime83.jsxs)(
+  return /* @__PURE__ */ (0, import_jsx_runtime84.jsxs)(
     "div",
     {
       ...rest,
@@ -23852,19 +24147,19 @@ var DateRangePicker = import_react83.default.forwardRef(function DateRangePicker
       "data-disabled": disabled ? "true" : void 0,
       "data-invalid": invalid ? "true" : void 0,
       children: [
-        !field && hasContent5(label) ? /* @__PURE__ */ (0, import_jsx_runtime83.jsxs)("label", { id: ownLabelId, htmlFor: triggerId, className: "ds-date-range-picker__label", children: [
+        !field && hasContent5(label) ? /* @__PURE__ */ (0, import_jsx_runtime84.jsxs)("label", { id: ownLabelId, htmlFor: triggerId, className: "ds-date-range-picker__label", children: [
           label,
-          requiredProp ? /* @__PURE__ */ (0, import_jsx_runtime83.jsxs)(import_jsx_runtime83.Fragment, { children: [
-            /* @__PURE__ */ (0, import_jsx_runtime83.jsx)("span", { className: "ds-date-range-picker__required", "aria-hidden": "true", children: "*" }),
-            /* @__PURE__ */ (0, import_jsx_runtime83.jsx)("span", { className: "ds-date-range-picker__sr", children: " required" })
+          requiredProp ? /* @__PURE__ */ (0, import_jsx_runtime84.jsxs)(import_jsx_runtime84.Fragment, { children: [
+            /* @__PURE__ */ (0, import_jsx_runtime84.jsx)("span", { className: "ds-date-range-picker__required", "aria-hidden": "true", children: "*" }),
+            /* @__PURE__ */ (0, import_jsx_runtime84.jsx)("span", { className: "ds-date-range-picker__sr", children: " required" })
           ] }) : null
         ] }) : null,
-        !field && !hasContent5(label) && ariaLabel ? /* @__PURE__ */ (0, import_jsx_runtime83.jsxs)("span", { id: hiddenNameId, hidden: true, children: [
+        !field && !hasContent5(label) && ariaLabel ? /* @__PURE__ */ (0, import_jsx_runtime84.jsxs)("span", { id: hiddenNameId, hidden: true, children: [
           ariaLabel,
           requiredProp ? " required" : ""
         ] }) : null,
-        /* @__PURE__ */ (0, import_jsx_runtime83.jsxs)("div", { className: "ds-date-range-picker__field", "data-clearable": showClear ? "true" : void 0, children: [
-          /* @__PURE__ */ (0, import_jsx_runtime83.jsxs)(
+        /* @__PURE__ */ (0, import_jsx_runtime84.jsxs)("div", { className: "ds-date-range-picker__field", "data-clearable": showClear ? "true" : void 0, children: [
+          /* @__PURE__ */ (0, import_jsx_runtime84.jsxs)(
             "button",
             {
               ref: triggerRef,
@@ -23886,8 +24181,8 @@ var DateRangePicker = import_react83.default.forwardRef(function DateRangePicker
                 }
               },
               children: [
-                /* @__PURE__ */ (0, import_jsx_runtime83.jsx)(CalendarGlyph, {}),
-                /* @__PURE__ */ (0, import_jsx_runtime83.jsx)(
+                /* @__PURE__ */ (0, import_jsx_runtime84.jsx)(CalendarGlyph, {}),
+                /* @__PURE__ */ (0, import_jsx_runtime84.jsx)(
                   "span",
                   {
                     id: valueId,
@@ -23899,9 +24194,9 @@ var DateRangePicker = import_react83.default.forwardRef(function DateRangePicker
               ]
             }
           ),
-          showClear ? /* @__PURE__ */ (0, import_jsx_runtime83.jsx)("button", { type: "button", className: "ds-date-range-picker__clear", "aria-label": clearLabel, onClick: clear, children: /* @__PURE__ */ (0, import_jsx_runtime83.jsx)(ClearGlyph2, {}) }) : null,
+          showClear ? /* @__PURE__ */ (0, import_jsx_runtime84.jsx)("button", { type: "button", className: "ds-date-range-picker__clear", "aria-label": clearLabel, onClick: clear, children: /* @__PURE__ */ (0, import_jsx_runtime84.jsx)(ClearGlyph2, {}) }) : null,
           open ? renderPopover(
-            /* @__PURE__ */ (0, import_jsx_runtime83.jsx)(OverlayLayerContext.Provider, { value: layerId, children: /* @__PURE__ */ (0, import_jsx_runtime83.jsxs)(
+            /* @__PURE__ */ (0, import_jsx_runtime84.jsx)(OverlayLayerContext.Provider, { value: layerId, children: /* @__PURE__ */ (0, import_jsx_runtime84.jsxs)(
               "div",
               {
                 ref: dialogRef,
@@ -23931,7 +24226,7 @@ var DateRangePicker = import_react83.default.forwardRef(function DateRangePicker
                   }
                 },
                 children: [
-                  (presets == null ? void 0 : presets.length) ? /* @__PURE__ */ (0, import_jsx_runtime83.jsx)(
+                  (presets == null ? void 0 : presets.length) ? /* @__PURE__ */ (0, import_jsx_runtime84.jsx)(
                     "div",
                     {
                       role: "group",
@@ -23940,7 +24235,7 @@ var DateRangePicker = import_react83.default.forwardRef(function DateRangePicker
                       children: presets.map((preset) => {
                         const range2 = clampRange(preset.range(), min, max);
                         const active2 = Boolean(range2 && isCompleteRange(current) && isSameRange(range2, current));
-                        return /* @__PURE__ */ (0, import_jsx_runtime83.jsx)(
+                        return /* @__PURE__ */ (0, import_jsx_runtime84.jsx)(
                           "button",
                           {
                             type: "button",
@@ -23955,7 +24250,7 @@ var DateRangePicker = import_react83.default.forwardRef(function DateRangePicker
                       })
                     }
                   ) : null,
-                  /* @__PURE__ */ (0, import_jsx_runtime83.jsx)(
+                  /* @__PURE__ */ (0, import_jsx_runtime84.jsx)(
                     import_react_day_picker.DayPicker,
                     {
                       mode: "range",
@@ -23984,8 +24279,8 @@ var DateRangePicker = import_react83.default.forwardRef(function DateRangePicker
             ) })
           ) : null
         ] }),
-        showOwnError ? /* @__PURE__ */ (0, import_jsx_runtime83.jsx)("p", { id: errorId, className: "ds-date-range-picker__error", role: announceError ? "alert" : void 0, children: error }) : null,
-        /* @__PURE__ */ (0, import_jsx_runtime83.jsx)("span", { className: "ds-date-range-picker__sr", "aria-live": "polite", "aria-atomic": "true", children: announcement })
+        showOwnError ? /* @__PURE__ */ (0, import_jsx_runtime84.jsx)("p", { id: errorId, className: "ds-date-range-picker__error", role: announceError ? "alert" : void 0, children: error }) : null,
+        /* @__PURE__ */ (0, import_jsx_runtime84.jsx)("span", { className: "ds-date-range-picker__sr", "aria-live": "polite", "aria-atomic": "true", children: announcement })
       ]
     }
   );
@@ -23995,7 +24290,7 @@ DateRangePicker[FORM_FIELD_CONSUMER_KEY] = true;
 var DateRangePicker_default = DateRangePicker;
 
 // src/components/charts/LineChart.tsx
-var import_react87 = __toESM(require("react"));
+var import_react88 = __toESM(require("react"));
 
 // src/components/charts/Chart.types.ts
 var CHART_THEME_COLORS = {
@@ -24028,17 +24323,17 @@ var CHART_COLORS = [
 ];
 
 // src/components/charts/chartPrimitives.tsx
-var import_react84 = require("react");
-var import_jsx_runtime84 = require("react/jsx-runtime");
+var import_react85 = require("react");
+var import_jsx_runtime85 = require("react/jsx-runtime");
 function AnimatedLineStroke({
   pathD,
   progress,
   color,
   strokeWidth
 }) {
-  const ref = (0, import_react84.useRef)(null);
-  const [length, setLength] = (0, import_react84.useState)(0);
-  (0, import_react84.useLayoutEffect)(() => {
+  const ref = (0, import_react85.useRef)(null);
+  const [length, setLength] = (0, import_react85.useState)(0);
+  (0, import_react85.useLayoutEffect)(() => {
     const el = ref.current;
     if (!el || !pathD) {
       setLength(0);
@@ -24052,7 +24347,7 @@ function AnimatedLineStroke({
   }, [pathD]);
   const len = length || 1;
   const offset = len * (1 - progress);
-  return /* @__PURE__ */ (0, import_jsx_runtime84.jsx)(
+  return /* @__PURE__ */ (0, import_jsx_runtime85.jsx)(
     "path",
     {
       ref,
@@ -24069,12 +24364,12 @@ function AnimatedLineStroke({
 }
 
 // src/components/charts/ChartTooltip.tsx
-var import_react85 = __toESM(require("react"));
-var import_jsx_runtime85 = require("react/jsx-runtime");
+var import_react86 = __toESM(require("react"));
+var import_jsx_runtime86 = require("react/jsx-runtime");
 function cls41(...parts) {
   return parts.filter(Boolean).join(" ");
 }
-var ChartTooltip = import_react85.default.memo(function ChartTooltip2({
+var ChartTooltip = import_react86.default.memo(function ChartTooltip2({
   theme,
   open,
   pointerX,
@@ -24087,10 +24382,10 @@ var ChartTooltip = import_react85.default.memo(function ChartTooltip2({
   followPointer = true
 }) {
   const themeColors = CHART_THEME_COLORS[theme];
-  const ref = (0, import_react85.useRef)(null);
-  const [pos, setPos] = (0, import_react85.useState)({ left: 0, top: 0 });
-  const [enter, setEnter] = (0, import_react85.useState)(false);
-  (0, import_react85.useLayoutEffect)(() => {
+  const ref = (0, import_react86.useRef)(null);
+  const [pos, setPos] = (0, import_react86.useState)({ left: 0, top: 0 });
+  const [enter, setEnter] = (0, import_react86.useState)(false);
+  (0, import_react86.useLayoutEffect)(() => {
     if (!open || !ref.current)
       return;
     const el = ref.current;
@@ -24125,7 +24420,7 @@ var ChartTooltip = import_react85.default.memo(function ChartTooltip2({
     label,
     items.length
   ]);
-  import_react85.default.useEffect(() => {
+  import_react86.default.useEffect(() => {
     if (!open) {
       setEnter(false);
       return;
@@ -24136,7 +24431,7 @@ var ChartTooltip = import_react85.default.memo(function ChartTooltip2({
   }, [open]);
   if (!open)
     return null;
-  return /* @__PURE__ */ (0, import_jsx_runtime85.jsxs)(
+  return /* @__PURE__ */ (0, import_jsx_runtime86.jsxs)(
     "div",
     {
       ref,
@@ -24155,7 +24450,7 @@ var ChartTooltip = import_react85.default.memo(function ChartTooltip2({
         color: themeColors.tooltipText
       },
       children: [
-        /* @__PURE__ */ (0, import_jsx_runtime85.jsx)(
+        /* @__PURE__ */ (0, import_jsx_runtime86.jsx)(
           "div",
           {
             className: "ds-chart-tooltip__label",
@@ -24167,12 +24462,12 @@ var ChartTooltip = import_react85.default.memo(function ChartTooltip2({
             children: label
           }
         ),
-        /* @__PURE__ */ (0, import_jsx_runtime85.jsx)("div", { className: "ds-chart-tooltip__rows", children: items.map((item, i) => {
+        /* @__PURE__ */ (0, import_jsx_runtime86.jsx)("div", { className: "ds-chart-tooltip__rows", children: items.map((item, i) => {
           var _a;
-          return /* @__PURE__ */ (0, import_jsx_runtime85.jsxs)("div", { className: "ds-chart-tooltip__row", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime85.jsx)("span", { className: "ds-chart-tooltip__dot", style: { background: item.color }, "aria-hidden": true }),
-            /* @__PURE__ */ (0, import_jsx_runtime85.jsx)("span", { className: "ds-chart-tooltip__name", style: { color: themeColors.legendText }, children: item.name }),
-            /* @__PURE__ */ (0, import_jsx_runtime85.jsx)("span", { className: "ds-chart-tooltip__value", children: (_a = item.displayValue) != null ? _a : item.value })
+          return /* @__PURE__ */ (0, import_jsx_runtime86.jsxs)("div", { className: "ds-chart-tooltip__row", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime86.jsx)("span", { className: "ds-chart-tooltip__dot", style: { background: item.color }, "aria-hidden": true }),
+            /* @__PURE__ */ (0, import_jsx_runtime86.jsx)("span", { className: "ds-chart-tooltip__name", style: { color: themeColors.legendText }, children: item.name }),
+            /* @__PURE__ */ (0, import_jsx_runtime86.jsx)("span", { className: "ds-chart-tooltip__value", children: (_a = item.displayValue) != null ? _a : item.value })
           ] }, `${item.name}-${i}`);
         }) })
       ]
@@ -24181,7 +24476,7 @@ var ChartTooltip = import_react85.default.memo(function ChartTooltip2({
 });
 
 // src/components/charts/useChartAnimation.ts
-var import_react86 = require("react");
+var import_react87 = require("react");
 var DEFAULT_MS_LINE = 800;
 var DEFAULT_MS_BAR = 650;
 var DEFAULT_MS_PIE = 750;
@@ -24219,8 +24514,8 @@ function chartEase(t, preset) {
   }
 }
 function usePrefersReducedMotion() {
-  const [reduced, setReduced] = (0, import_react86.useState)(false);
-  (0, import_react86.useEffect)(() => {
+  const [reduced, setReduced] = (0, import_react87.useState)(false);
+  (0, import_react87.useEffect)(() => {
     const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
     setReduced(mq.matches);
     const fn = () => setReduced(mq.matches);
@@ -24231,8 +24526,8 @@ function usePrefersReducedMotion() {
 }
 function useChartAnimationProgress(enabled, durationMs, easing, resetKey) {
   const reduced = usePrefersReducedMotion();
-  const [progress, setProgress] = (0, import_react86.useState)(() => !enabled || reduced ? 1 : 0);
-  (0, import_react86.useEffect)(() => {
+  const [progress, setProgress] = (0, import_react87.useState)(() => !enabled || reduced ? 1 : 0);
+  (0, import_react87.useEffect)(() => {
     if (!enabled || reduced) {
       setProgress(1);
       return;
@@ -24372,7 +24667,7 @@ function arcPath(cx2, cy, r, startAngleDeg, endAngleDeg, innerRadius = 0) {
 }
 
 // src/components/charts/chartMarks.tsx
-var import_jsx_runtime86 = require("react/jsx-runtime");
+var import_jsx_runtime87 = require("react/jsx-runtime");
 var fmt = (n) => Number(n.toFixed(3));
 function polygon(pts) {
   return pts.map(([x, y], i) => `${i === 0 ? "M" : "L"} ${fmt(x)} ${fmt(y)}`).join(" ") + " Z";
@@ -24463,7 +24758,7 @@ function ChartSymbol({
   size,
   ...rest
 }) {
-  return /* @__PURE__ */ (0, import_jsx_runtime86.jsx)("path", { d: symbolPath(shape, cx2, cy, size), "data-shape": shape, ...rest });
+  return /* @__PURE__ */ (0, import_jsx_runtime87.jsx)("path", { d: symbolPath(shape, cx2, cy, size), "data-shape": shape, ...rest });
 }
 function resolveDataLabel(seriesOpt, chartOpt, dataKey, defaults) {
   var _a, _b, _c;
@@ -24552,7 +24847,7 @@ function DataLabelText({
 }) {
   if (!text)
     return null;
-  return /* @__PURE__ */ (0, import_jsx_runtime86.jsx)(
+  return /* @__PURE__ */ (0, import_jsx_runtime87.jsx)(
     "text",
     {
       className: "ds-chart-data-label",
@@ -24571,7 +24866,7 @@ function DataLabelText({
 }
 
 // src/components/charts/cartesian.tsx
-var import_jsx_runtime87 = require("react/jsx-runtime");
+var import_jsx_runtime88 = require("react/jsx-runtime");
 var AXIS_FONT_SIZE = 11;
 var APPROX_CHAR_W = 6.5;
 var defaultNumberFormat = typeof Intl !== "undefined" ? new Intl.NumberFormat(void 0, { maximumFractionDigits: 2 }) : null;
@@ -24681,7 +24976,7 @@ function XAxisLabels({
   color
 }) {
   const rotated = Math.abs(angle) > 0.01;
-  return /* @__PURE__ */ (0, import_jsx_runtime87.jsx)(
+  return /* @__PURE__ */ (0, import_jsx_runtime88.jsx)(
     "g",
     {
       className: "ds-chart-x-axis",
@@ -24693,10 +24988,10 @@ function XAxisLabels({
         if (x === void 0)
           return null;
         if (!rotated) {
-          return /* @__PURE__ */ (0, import_jsx_runtime87.jsx)("text", { x, y, children: labels[i] }, i);
+          return /* @__PURE__ */ (0, import_jsx_runtime88.jsx)("text", { x, y, children: labels[i] }, i);
         }
         const ry = y - 6;
-        return /* @__PURE__ */ (0, import_jsx_runtime87.jsx)("text", { x, y: ry, dy: "0.71em", transform: `rotate(${angle} ${x} ${ry})`, children: labels[i] }, i);
+        return /* @__PURE__ */ (0, import_jsx_runtime88.jsx)("text", { x, y: ry, dy: "0.71em", transform: `rotate(${angle} ${x} ${ry})`, children: labels[i] }, i);
       })
     }
   );
@@ -24709,14 +25004,14 @@ function YAxisLabels({
   format,
   color
 }) {
-  return /* @__PURE__ */ (0, import_jsx_runtime87.jsx)(
+  return /* @__PURE__ */ (0, import_jsx_runtime88.jsx)(
     "g",
     {
       className: `ds-chart-y-axis ds-chart-y-axis--${side}`,
       fill: color,
       fontSize: AXIS_FONT_SIZE,
       textAnchor: side === "left" ? "end" : "start",
-      children: ticks.map((t) => /* @__PURE__ */ (0, import_jsx_runtime87.jsx)("text", { x: side === "left" ? x - 6 : x + 6, y: scale(t), dominantBaseline: "middle", children: format(t) }, t))
+      children: ticks.map((t) => /* @__PURE__ */ (0, import_jsx_runtime88.jsx)("text", { x: side === "left" ? x - 6 : x + 6, y: scale(t), dominantBaseline: "middle", children: format(t) }, t))
     }
   );
 }
@@ -24725,7 +25020,7 @@ function ChartLegend({
   position,
   textColor
 }) {
-  return /* @__PURE__ */ (0, import_jsx_runtime87.jsx)(
+  return /* @__PURE__ */ (0, import_jsx_runtime88.jsx)(
     "div",
     {
       className: "ds-chart-legend",
@@ -24738,8 +25033,8 @@ function ChartLegend({
         marginBottom: position === "bottom" ? 0 : 8,
         fontSize: 12
       },
-      children: items.map((it) => /* @__PURE__ */ (0, import_jsx_runtime87.jsxs)("div", { style: { display: "flex", alignItems: "center", gap: 6 }, children: [
-        it.marker ? /* @__PURE__ */ (0, import_jsx_runtime87.jsx)("svg", { "aria-hidden": true, width: 12, height: 12, viewBox: "0 0 12 12", children: /* @__PURE__ */ (0, import_jsx_runtime87.jsx)("path", { d: symbolPath(it.marker, 6, 6, 5), fill: it.color }) }) : /* @__PURE__ */ (0, import_jsx_runtime87.jsx)(
+      children: items.map((it) => /* @__PURE__ */ (0, import_jsx_runtime88.jsxs)("div", { style: { display: "flex", alignItems: "center", gap: 6 }, children: [
+        it.marker ? /* @__PURE__ */ (0, import_jsx_runtime88.jsx)("svg", { "aria-hidden": true, width: 12, height: 12, viewBox: "0 0 12 12", children: /* @__PURE__ */ (0, import_jsx_runtime88.jsx)("path", { d: symbolPath(it.marker, 6, 6, 5), fill: it.color }) }) : /* @__PURE__ */ (0, import_jsx_runtime88.jsx)(
           "span",
           {
             "aria-hidden": true,
@@ -24752,7 +25047,7 @@ function ChartLegend({
             }
           }
         ),
-        /* @__PURE__ */ (0, import_jsx_runtime87.jsx)("span", { style: { color: textColor }, children: it.label })
+        /* @__PURE__ */ (0, import_jsx_runtime88.jsx)("span", { style: { color: textColor }, children: it.label })
       ] }, it.key))
     }
   );
@@ -24809,11 +25104,11 @@ function AxisTitle({
     return null;
   const common = { fill: color, fontSize: AXIS_FONT_SIZE, textAnchor: "middle" };
   if (side === "bottom") {
-    return /* @__PURE__ */ (0, import_jsx_runtime87.jsx)("text", { className: "ds-chart-axis-title ds-chart-axis-title--bottom", x: plot.left + plot.width / 2, y: height - 4, ...common, children: text });
+    return /* @__PURE__ */ (0, import_jsx_runtime88.jsx)("text", { className: "ds-chart-axis-title ds-chart-axis-title--bottom", x: plot.left + plot.width / 2, y: height - 4, ...common, children: text });
   }
   const x = side === "left" ? 12 : width - 12;
   const y = plot.top + plot.height / 2;
-  return /* @__PURE__ */ (0, import_jsx_runtime87.jsx)(
+  return /* @__PURE__ */ (0, import_jsx_runtime88.jsx)(
     "text",
     {
       className: `ds-chart-axis-title ds-chart-axis-title--${side}`,
@@ -24838,7 +25133,7 @@ function seriesOnSide(series, side) {
 }
 
 // src/components/charts/LineChart.tsx
-var import_jsx_runtime88 = require("react/jsx-runtime");
+var import_jsx_runtime89 = require("react/jsx-runtime");
 var DEFAULT_COLORS = [
   "var(--button-primary-default-bg)",
   "var(--color-state-success)",
@@ -24891,14 +25186,14 @@ var LineChartComponent = (props) => {
   } = props;
   const axes = resolveAxes(props, series);
   const animCfg = resolveChartAnimation(chartAnimation, "line");
-  const animKey = (0, import_react87.useMemo)(
+  const animKey = (0, import_react88.useMemo)(
     () => `${data.length}-${series.map((s) => s.dataKey).join(",")}-${xAxisKey}-${curve}`,
     [data.length, series, xAxisKey, curve]
   );
   const animProgress = useChartAnimationProgress(animCfg.enabled, animCfg.durationMs, animCfg.easing, animKey);
   const themeColors = CHART_THEME_COLORS[theme];
   const gridStroke = gridColor != null ? gridColor : themeColors.gridColor;
-  const [tooltip, setTooltip] = (0, import_react87.useState)(null);
+  const [tooltip, setTooltip] = (0, import_react88.useState)(null);
   const w = typeof width === "number" ? width : 400;
   const h2 = typeof height === "number" ? height : 300;
   const rightTitle = axes.hasRight ? rightYAxisLabel : void 0;
@@ -24915,7 +25210,7 @@ var LineChartComponent = (props) => {
     var _a2;
     return (_a2 = s.color) != null ? _a2 : colors[i % colors.length];
   };
-  const xLabels = (0, import_react87.useMemo)(
+  const xLabels = (0, import_react88.useMemo)(
     () => data.map((d, i) => {
       var _a2;
       return xTickFormatter ? xTickFormatter(d[xAxisKey], i) : String((_a2 = d[xAxisKey]) != null ? _a2 : "");
@@ -24974,7 +25269,7 @@ var LineChartComponent = (props) => {
     };
   });
   const { valueFormatter, labelFormat, tooltipFormatter } = axes;
-  const handleMouseMove = (0, import_react87.useCallback)(
+  const handleMouseMove = (0, import_react88.useCallback)(
     (e) => {
       if (!showTooltip || data.length === 0)
         return;
@@ -25009,12 +25304,12 @@ var LineChartComponent = (props) => {
     },
     [showTooltip, data, series, xAxisKey, colors, innerW, m.left, w, valueFormatter, labelFormat, tooltipFormatter, skipMissing]
   );
-  const handleMouseLeave = (0, import_react87.useCallback)(() => setTooltip(null), []);
+  const handleMouseLeave = (0, import_react88.useCallback)(() => setTooltip(null), []);
   const gridYs = axes.showYAxis ? leftAxis.ticks.map((t) => leftAxis.scale(t)) : [0.25, 0.5, 0.75].map((t) => innerH * t);
   const tickIdx = xTickIndices(xLabels, xTickInterval, innerW / Math.max(1, data.length - 1), xTickAngle);
   const grid = gridFlags(gridLines, { horizontal: true, vertical: true });
   const plotBox = { left: m.left, top: m.top, width: innerW, height: innerH };
-  return /* @__PURE__ */ (0, import_jsx_runtime88.jsxs)(
+  return /* @__PURE__ */ (0, import_jsx_runtime89.jsxs)(
     "div",
     {
       className,
@@ -25025,7 +25320,7 @@ var LineChartComponent = (props) => {
         ...style
       },
       children: [
-        /* @__PURE__ */ (0, import_jsx_runtime88.jsxs)(
+        /* @__PURE__ */ (0, import_jsx_runtime89.jsxs)(
           "svg",
           {
             width: "100%",
@@ -25037,15 +25332,15 @@ var LineChartComponent = (props) => {
             onMouseMove: handleMouseMove,
             onMouseLeave: handleMouseLeave,
             children: [
-              showGrid && /* @__PURE__ */ (0, import_jsx_runtime88.jsxs)("g", { stroke: gridStroke, strokeDasharray: "3 3", strokeOpacity: 0.6, children: [
-                grid.horizontal && gridYs.map((gy) => /* @__PURE__ */ (0, import_jsx_runtime88.jsx)("line", { x1: m.left, y1: m.top + gy, x2: m.left + innerW, y2: m.top + gy }, gy)),
-                grid.vertical && (gridLines ? tickIdx.map((idx) => /* @__PURE__ */ (0, import_jsx_runtime88.jsx)("line", { x1: m.left + xScale(idx), y1: m.top, x2: m.left + xScale(idx), y2: m.top + innerH }, `v${idx}`)) : xLabels.slice(0, 6).map((_, i) => {
+              showGrid && /* @__PURE__ */ (0, import_jsx_runtime89.jsxs)("g", { stroke: gridStroke, strokeDasharray: "3 3", strokeOpacity: 0.6, children: [
+                grid.horizontal && gridYs.map((gy) => /* @__PURE__ */ (0, import_jsx_runtime89.jsx)("line", { x1: m.left, y1: m.top + gy, x2: m.left + innerW, y2: m.top + gy }, gy)),
+                grid.vertical && (gridLines ? tickIdx.map((idx) => /* @__PURE__ */ (0, import_jsx_runtime89.jsx)("line", { x1: m.left + xScale(idx), y1: m.top, x2: m.left + xScale(idx), y2: m.top + innerH }, `v${idx}`)) : xLabels.slice(0, 6).map((_, i) => {
                   const idx = Math.floor(i / 5 * (data.length - 1));
-                  return /* @__PURE__ */ (0, import_jsx_runtime88.jsx)("line", { x1: m.left + xScale(idx), y1: m.top, x2: m.left + xScale(idx), y2: m.top + innerH }, i);
+                  return /* @__PURE__ */ (0, import_jsx_runtime89.jsx)("line", { x1: m.left + xScale(idx), y1: m.top, x2: m.left + xScale(idx), y2: m.top + innerH }, i);
                 }))
               ] }),
-              paths.map(({ key, path: pathD, points, color, width: sw, dash, shape, r: dotR }) => /* @__PURE__ */ (0, import_jsx_runtime88.jsxs)("g", { children: [
-                dash ? /* @__PURE__ */ (0, import_jsx_runtime88.jsx)(
+              paths.map(({ key, path: pathD, points, color, width: sw, dash, shape, r: dotR }) => /* @__PURE__ */ (0, import_jsx_runtime89.jsxs)("g", { children: [
+                dash ? /* @__PURE__ */ (0, import_jsx_runtime89.jsx)(
                   "path",
                   {
                     d: pathD,
@@ -25057,9 +25352,9 @@ var LineChartComponent = (props) => {
                     strokeLinejoin: "round",
                     opacity: animProgress
                   }
-                ) : /* @__PURE__ */ (0, import_jsx_runtime88.jsx)(AnimatedLineStroke, { pathD, progress: animProgress, color, strokeWidth: sw }),
+                ) : /* @__PURE__ */ (0, import_jsx_runtime89.jsx)(AnimatedLineStroke, { pathD, progress: animProgress, color, strokeWidth: sw }),
                 showDots && points.map(
-                  (p, i) => p.missing ? null : shape && shape !== "circle" ? /* @__PURE__ */ (0, import_jsx_runtime88.jsx)(
+                  (p, i) => p.missing ? null : shape && shape !== "circle" ? /* @__PURE__ */ (0, import_jsx_runtime89.jsx)(
                     ChartSymbol,
                     {
                       shape,
@@ -25072,7 +25367,7 @@ var LineChartComponent = (props) => {
                       opacity: Math.min(1, animProgress * 2.5)
                     },
                     i
-                  ) : /* @__PURE__ */ (0, import_jsx_runtime88.jsx)(
+                  ) : /* @__PURE__ */ (0, import_jsx_runtime89.jsx)(
                     "circle",
                     {
                       cx: p.x,
@@ -25087,13 +25382,13 @@ var LineChartComponent = (props) => {
                   )
                 )
               ] }, key)),
-              paths.some((p) => p.label) && /* @__PURE__ */ (0, import_jsx_runtime88.jsx)("g", { className: "ds-chart-data-labels", opacity: Math.min(1, animProgress * 1.5), children: paths.map(
+              paths.some((p) => p.label) && /* @__PURE__ */ (0, import_jsx_runtime89.jsx)("g", { className: "ds-chart-data-labels", opacity: Math.min(1, animProgress * 1.5), children: paths.map(
                 ({ key, points, label, r: dotR }) => label ? points.map((p) => {
                   if (p.missing)
                     return null;
                   const row = data[p.i];
                   const v = num(row, key);
-                  return /* @__PURE__ */ (0, import_jsx_runtime88.jsx)(
+                  return /* @__PURE__ */ (0, import_jsx_runtime89.jsx)(
                     DataLabelText,
                     {
                       text: label.text(v, row, p.i),
@@ -25106,8 +25401,8 @@ var LineChartComponent = (props) => {
                   );
                 }) : null
               ) }),
-              showTooltip && showCrosshair && tooltip !== null && data.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime88.jsxs)("g", { className: "ds-chart-crosshair", pointerEvents: "none", children: [
-                /* @__PURE__ */ (0, import_jsx_runtime88.jsx)(
+              showTooltip && showCrosshair && tooltip !== null && data.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime89.jsxs)("g", { className: "ds-chart-crosshair", pointerEvents: "none", children: [
+                /* @__PURE__ */ (0, import_jsx_runtime89.jsx)(
                   "line",
                   {
                     x1: m.left + xScale(tooltip.activeIndex),
@@ -25127,7 +25422,7 @@ var LineChartComponent = (props) => {
                     return null;
                   const cx2 = m.left + xScale(tooltip.activeIndex);
                   const cy = m.top + yScaleFor(s)(num(row, s.dataKey));
-                  return /* @__PURE__ */ (0, import_jsx_runtime88.jsx)(
+                  return /* @__PURE__ */ (0, import_jsx_runtime89.jsx)(
                     "circle",
                     {
                       cx: cx2,
@@ -25142,7 +25437,7 @@ var LineChartComponent = (props) => {
                   );
                 })
               ] }),
-              axes.showYAxis && /* @__PURE__ */ (0, import_jsx_runtime88.jsx)(
+              axes.showYAxis && /* @__PURE__ */ (0, import_jsx_runtime89.jsx)(
                 YAxisLabels,
                 {
                   ticks: leftAxis.ticks,
@@ -25153,7 +25448,7 @@ var LineChartComponent = (props) => {
                   color: themeColors.axisText
                 }
               ),
-              axes.showYAxis && axes.hasRight && /* @__PURE__ */ (0, import_jsx_runtime88.jsx)(
+              axes.showYAxis && axes.hasRight && /* @__PURE__ */ (0, import_jsx_runtime89.jsx)(
                 YAxisLabels,
                 {
                   ticks: rightAxis.ticks,
@@ -25164,7 +25459,7 @@ var LineChartComponent = (props) => {
                   color: themeColors.axisText
                 }
               ),
-              showXAxis && /* @__PURE__ */ (0, import_jsx_runtime88.jsx)(
+              showXAxis && /* @__PURE__ */ (0, import_jsx_runtime89.jsx)(
                 XAxisLabels,
                 {
                   positions: xPositions,
@@ -25175,13 +25470,13 @@ var LineChartComponent = (props) => {
                   color: themeColors.axisText
                 }
               ),
-              /* @__PURE__ */ (0, import_jsx_runtime88.jsx)(AxisTitle, { text: xAxisLabel, side: "bottom", plot: plotBox, width: w, height: h2, color: themeColors.axisText }),
-              /* @__PURE__ */ (0, import_jsx_runtime88.jsx)(AxisTitle, { text: yAxisLabel, side: "left", plot: plotBox, width: w, height: h2, color: themeColors.axisText }),
-              /* @__PURE__ */ (0, import_jsx_runtime88.jsx)(AxisTitle, { text: rightTitle, side: "right", plot: plotBox, width: w, height: h2, color: themeColors.axisText })
+              /* @__PURE__ */ (0, import_jsx_runtime89.jsx)(AxisTitle, { text: xAxisLabel, side: "bottom", plot: plotBox, width: w, height: h2, color: themeColors.axisText }),
+              /* @__PURE__ */ (0, import_jsx_runtime89.jsx)(AxisTitle, { text: yAxisLabel, side: "left", plot: plotBox, width: w, height: h2, color: themeColors.axisText }),
+              /* @__PURE__ */ (0, import_jsx_runtime89.jsx)(AxisTitle, { text: rightTitle, side: "right", plot: plotBox, width: w, height: h2, color: themeColors.axisText })
             ]
           }
         ),
-        showTooltip && tooltip && /* @__PURE__ */ (0, import_jsx_runtime88.jsx)(
+        showTooltip && tooltip && /* @__PURE__ */ (0, import_jsx_runtime89.jsx)(
           ChartTooltip,
           {
             theme,
@@ -25196,7 +25491,7 @@ var LineChartComponent = (props) => {
             followPointer: tooltipFollowPointer
           }
         ),
-        showLegend && /* @__PURE__ */ (0, import_jsx_runtime88.jsx)(
+        showLegend && /* @__PURE__ */ (0, import_jsx_runtime89.jsx)(
           ChartLegend,
           {
             position: legendPosition,
@@ -25211,11 +25506,11 @@ var LineChartComponent = (props) => {
     }
   );
 };
-var LineChart_default = import_react87.default.memo(LineChartComponent);
+var LineChart_default = import_react88.default.memo(LineChartComponent);
 
 // src/components/charts/BarChart.tsx
-var import_react88 = __toESM(require("react"));
-var import_jsx_runtime89 = require("react/jsx-runtime");
+var import_react89 = __toESM(require("react"));
+var import_jsx_runtime90 = require("react/jsx-runtime");
 var DEFAULT_COLORS2 = [
   "var(--button-primary-default-bg)",
   "var(--color-state-success)",
@@ -25303,15 +25598,15 @@ var BarChartComponent = (props) => {
   const axisSeries = horizontal ? series.map((s) => ({ ...s, yAxis: "left" })) : series;
   const axes = resolveAxes(props, axisSeries);
   const animCfg = resolveChartAnimation(chartAnimation, "bar");
-  const animKey = (0, import_react88.useMemo)(
+  const animKey = (0, import_react89.useMemo)(
     () => `${data.length}-${series.map((s) => s.dataKey).join(",")}-${xAxisKey}-${horizontal}-${stacked}`,
     [data.length, series, xAxisKey, horizontal, stacked]
   );
   const animProgress = useChartAnimationProgress(animCfg.enabled, animCfg.durationMs, animCfg.easing, animKey);
   const themeColors = CHART_THEME_COLORS[theme];
   const gridStroke = gridColor != null ? gridColor : themeColors.gridColor;
-  const containerRef = (0, import_react88.useRef)(null);
-  const [tooltip, setTooltip] = (0, import_react88.useState)(null);
+  const containerRef = (0, import_react89.useRef)(null);
+  const [tooltip, setTooltip] = (0, import_react89.useState)(null);
   const w = typeof width === "number" ? width : 400;
   const h2 = typeof height === "number" ? height : 300;
   const leftTitle = horizontal ? xAxisLabel : yAxisLabel;
@@ -25415,7 +25710,7 @@ var BarChartComponent = (props) => {
       }
     });
   });
-  const categoryLabels = (0, import_react88.useMemo)(
+  const categoryLabels = (0, import_react89.useMemo)(
     () => data.map((d, i) => {
       var _a2;
       return xTickFormatter ? xTickFormatter(d[xAxisKey], i) : String((_a2 = d[xAxisKey]) != null ? _a2 : "");
@@ -25423,7 +25718,7 @@ var BarChartComponent = (props) => {
     [data, xAxisKey, xTickFormatter]
   );
   const { valueFormatter, labelFormat, tooltipFormatter } = axes;
-  const handleMouseMove = (0, import_react88.useCallback)(
+  const handleMouseMove = (0, import_react89.useCallback)(
     (e, idx) => {
       if (!showTooltip || !containerRef.current)
         return;
@@ -25455,10 +25750,10 @@ var BarChartComponent = (props) => {
     },
     [showTooltip, data, series, xAxisKey, colors, getBarColor, colorKey, valueFormatter, labelFormat, tooltipFormatter, skipMissing]
   );
-  const handleMouseLeave = (0, import_react88.useCallback)(() => setTooltip(null), []);
+  const handleMouseLeave = (0, import_react89.useCallback)(() => setTooltip(null), []);
   const r = Array.isArray(radius) ? radius[0] : radius;
-  const clipUid = `ds-bar-${(0, import_react88.useId)().replace(/[^a-zA-Z0-9_-]/g, "")}`;
-  const clips = (0, import_react88.useMemo)(() => {
+  const clipUid = `ds-bar-${(0, import_react89.useId)().replace(/[^a-zA-Z0-9_-]/g, "")}`;
+  const clips = (0, import_react89.useMemo)(() => {
     if (!(r > 0))
       return [];
     const byGroup = /* @__PURE__ */ new Map();
@@ -25486,7 +25781,7 @@ var BarChartComponent = (props) => {
       return { group, id: `${clipUid}-b${i}`, x: x0, y: y0, w: Math.max(0, x1 - x0), h: Math.max(0, y1 - y0) };
     });
   }, [rects.map((b) => `${b.group}:${b.x},${b.y},${b.w},${b.h}`).join("|"), r, clipUid]);
-  const clipOf = (0, import_react88.useMemo)(() => new Map(clips.map((c) => [c.group, c.id])), [clips]);
+  const clipOf = (0, import_react89.useMemo)(() => new Map(clips.map((c) => [c.group, c.id])), [clips]);
   const bandCenters = data.map((_, i) => (horizontal ? m.top : m.left) + (i + 0.5) * slot);
   const plotBox = { left: m.left, top: m.top, width: innerW, height: innerH };
   const tickIdx = horizontal ? data.map((_, i) => i) : xTickIndices(categoryLabels, xTickInterval, slot, xTickAngle);
@@ -25494,7 +25789,7 @@ var BarChartComponent = (props) => {
   const grid = gridFlags(gridLines, { horizontal: !horizontal, vertical: horizontal });
   const showValueGrid = horizontal ? grid.vertical : grid.horizontal;
   const showCategoryGrid = horizontal ? grid.horizontal : grid.vertical;
-  return /* @__PURE__ */ (0, import_jsx_runtime89.jsxs)(
+  return /* @__PURE__ */ (0, import_jsx_runtime90.jsxs)(
     "div",
     {
       ref: containerRef,
@@ -25506,7 +25801,7 @@ var BarChartComponent = (props) => {
         ...style
       },
       children: [
-        /* @__PURE__ */ (0, import_jsx_runtime89.jsxs)(
+        /* @__PURE__ */ (0, import_jsx_runtime90.jsxs)(
           "svg",
           {
             width: "100%",
@@ -25517,19 +25812,19 @@ var BarChartComponent = (props) => {
             "aria-label": ariaLabel,
             onMouseLeave: handleMouseLeave,
             children: [
-              showGrid && /* @__PURE__ */ (0, import_jsx_runtime89.jsxs)("g", { stroke: gridStroke, strokeDasharray: "3 3", strokeOpacity: 0.6, children: [
+              showGrid && /* @__PURE__ */ (0, import_jsx_runtime90.jsxs)("g", { stroke: gridStroke, strokeDasharray: "3 3", strokeOpacity: 0.6, children: [
                 showValueGrid && valueGrid.map(
-                  (g) => horizontal ? /* @__PURE__ */ (0, import_jsx_runtime89.jsx)("line", { x1: m.left + g, y1: m.top, x2: m.left + g, y2: m.top + innerH }, g) : /* @__PURE__ */ (0, import_jsx_runtime89.jsx)("line", { x1: m.left, y1: m.top + g, x2: m.left + innerW, y2: m.top + g }, g)
+                  (g) => horizontal ? /* @__PURE__ */ (0, import_jsx_runtime90.jsx)("line", { x1: m.left + g, y1: m.top, x2: m.left + g, y2: m.top + innerH }, g) : /* @__PURE__ */ (0, import_jsx_runtime90.jsx)("line", { x1: m.left, y1: m.top + g, x2: m.left + innerW, y2: m.top + g }, g)
                 ),
                 showCategoryGrid && bandCenters.map(
-                  (c, i) => horizontal ? /* @__PURE__ */ (0, import_jsx_runtime89.jsx)("line", { x1: m.left, y1: c, x2: m.left + innerW, y2: c }, `c${i}`) : /* @__PURE__ */ (0, import_jsx_runtime89.jsx)("line", { x1: c, y1: m.top, x2: c, y2: m.top + innerH }, `c${i}`)
+                  (c, i) => horizontal ? /* @__PURE__ */ (0, import_jsx_runtime90.jsx)("line", { x1: m.left, y1: c, x2: m.left + innerW, y2: c }, `c${i}`) : /* @__PURE__ */ (0, import_jsx_runtime90.jsx)("line", { x1: c, y1: m.top, x2: c, y2: m.top + innerH }, `c${i}`)
                 )
               ] }),
-              showTooltip && /* @__PURE__ */ (0, import_jsx_runtime89.jsx)("g", { className: "ds-chart-bar-bands", fill: "transparent", children: data.map(
-                (_, idx) => horizontal ? /* @__PURE__ */ (0, import_jsx_runtime89.jsx)("rect", { x: m.left, y: m.top + idx * slot, width: innerW, height: slot, onMouseMove: (e) => handleMouseMove(e, idx) }, idx) : /* @__PURE__ */ (0, import_jsx_runtime89.jsx)("rect", { x: m.left + idx * slot, y: m.top, width: slot, height: innerH, onMouseMove: (e) => handleMouseMove(e, idx) }, idx)
+              showTooltip && /* @__PURE__ */ (0, import_jsx_runtime90.jsx)("g", { className: "ds-chart-bar-bands", fill: "transparent", children: data.map(
+                (_, idx) => horizontal ? /* @__PURE__ */ (0, import_jsx_runtime90.jsx)("rect", { x: m.left, y: m.top + idx * slot, width: innerW, height: slot, onMouseMove: (e) => handleMouseMove(e, idx) }, idx) : /* @__PURE__ */ (0, import_jsx_runtime90.jsx)("rect", { x: m.left + idx * slot, y: m.top, width: slot, height: innerH, onMouseMove: (e) => handleMouseMove(e, idx) }, idx)
               ) }),
-              clips.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime89.jsx)("defs", { children: clips.map((c) => /* @__PURE__ */ (0, import_jsx_runtime89.jsx)("clipPath", { id: c.id, children: /* @__PURE__ */ (0, import_jsx_runtime89.jsx)("rect", { x: c.x, y: c.y, width: c.w, height: c.h, rx: r, ry: r }) }, c.id)) }),
-              rects.map((b) => /* @__PURE__ */ (0, import_jsx_runtime89.jsx)(
+              clips.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime90.jsx)("defs", { children: clips.map((c) => /* @__PURE__ */ (0, import_jsx_runtime90.jsx)("clipPath", { id: c.id, children: /* @__PURE__ */ (0, import_jsx_runtime90.jsx)("rect", { x: c.x, y: c.y, width: c.w, height: c.h, rx: r, ry: r }) }, c.id)) }),
+              rects.map((b) => /* @__PURE__ */ (0, import_jsx_runtime90.jsx)(
                 "rect",
                 {
                   x: b.x,
@@ -25544,12 +25839,12 @@ var BarChartComponent = (props) => {
                 },
                 b.key
               )),
-              rects.some((b) => b.label) && /* @__PURE__ */ (0, import_jsx_runtime89.jsx)("g", { className: "ds-chart-data-labels", opacity: Math.min(1, animProgress * 1.5), children: rects.map((b) => {
+              rects.some((b) => b.label) && /* @__PURE__ */ (0, import_jsx_runtime90.jsx)("g", { className: "ds-chart-data-labels", opacity: Math.min(1, animProgress * 1.5), children: rects.map((b) => {
                 if (!b.label)
                   return null;
                 const row = data[b.idx];
                 const place = barLabelPlacement(b, b.label.position, b.label.offset, horizontal, b.value < 0);
-                return /* @__PURE__ */ (0, import_jsx_runtime89.jsx)(
+                return /* @__PURE__ */ (0, import_jsx_runtime90.jsx)(
                   DataLabelText,
                   {
                     text: b.label.text(b.value, row, b.idx),
@@ -25561,11 +25856,11 @@ var BarChartComponent = (props) => {
                   `l-${b.key}`
                 );
               }) }),
-              horizontal ? /* @__PURE__ */ (0, import_jsx_runtime89.jsxs)(import_jsx_runtime89.Fragment, { children: [
-                showXAxis && /* @__PURE__ */ (0, import_jsx_runtime89.jsx)("g", { className: "ds-chart-category-axis", fill: themeColors.axisText, fontSize: 11, textAnchor: "end", children: data.map((_, i) => /* @__PURE__ */ (0, import_jsx_runtime89.jsx)("text", { x: m.left - 6, y: bandCenters[i], dominantBaseline: "middle", children: categoryLabels[i] }, i)) }),
-                axes.showYAxis && /* @__PURE__ */ (0, import_jsx_runtime89.jsx)("g", { className: "ds-chart-value-axis", fill: themeColors.axisText, fontSize: 11, textAnchor: "middle", children: leftAxis.ticks.map((t) => /* @__PURE__ */ (0, import_jsx_runtime89.jsx)("text", { x: m.left + leftAxis.scale(t), y: m.top + innerH + 16, children: axes.leftTickFormat(t) }, t)) })
-              ] }) : /* @__PURE__ */ (0, import_jsx_runtime89.jsxs)(import_jsx_runtime89.Fragment, { children: [
-                axes.showYAxis && /* @__PURE__ */ (0, import_jsx_runtime89.jsx)(
+              horizontal ? /* @__PURE__ */ (0, import_jsx_runtime90.jsxs)(import_jsx_runtime90.Fragment, { children: [
+                showXAxis && /* @__PURE__ */ (0, import_jsx_runtime90.jsx)("g", { className: "ds-chart-category-axis", fill: themeColors.axisText, fontSize: 11, textAnchor: "end", children: data.map((_, i) => /* @__PURE__ */ (0, import_jsx_runtime90.jsx)("text", { x: m.left - 6, y: bandCenters[i], dominantBaseline: "middle", children: categoryLabels[i] }, i)) }),
+                axes.showYAxis && /* @__PURE__ */ (0, import_jsx_runtime90.jsx)("g", { className: "ds-chart-value-axis", fill: themeColors.axisText, fontSize: 11, textAnchor: "middle", children: leftAxis.ticks.map((t) => /* @__PURE__ */ (0, import_jsx_runtime90.jsx)("text", { x: m.left + leftAxis.scale(t), y: m.top + innerH + 16, children: axes.leftTickFormat(t) }, t)) })
+              ] }) : /* @__PURE__ */ (0, import_jsx_runtime90.jsxs)(import_jsx_runtime90.Fragment, { children: [
+                axes.showYAxis && /* @__PURE__ */ (0, import_jsx_runtime90.jsx)(
                   YAxisLabels,
                   {
                     ticks: leftAxis.ticks,
@@ -25576,7 +25871,7 @@ var BarChartComponent = (props) => {
                     color: themeColors.axisText
                   }
                 ),
-                axes.showYAxis && axes.hasRight && /* @__PURE__ */ (0, import_jsx_runtime89.jsx)(
+                axes.showYAxis && axes.hasRight && /* @__PURE__ */ (0, import_jsx_runtime90.jsx)(
                   YAxisLabels,
                   {
                     ticks: rightAxis.ticks,
@@ -25587,7 +25882,7 @@ var BarChartComponent = (props) => {
                     color: themeColors.axisText
                   }
                 ),
-                showXAxis && /* @__PURE__ */ (0, import_jsx_runtime89.jsx)(
+                showXAxis && /* @__PURE__ */ (0, import_jsx_runtime90.jsx)(
                   XAxisLabels,
                   {
                     positions: bandCenters,
@@ -25599,13 +25894,13 @@ var BarChartComponent = (props) => {
                   }
                 )
               ] }),
-              /* @__PURE__ */ (0, import_jsx_runtime89.jsx)(AxisTitle, { text: bottomTitle, side: "bottom", plot: plotBox, width: w, height: h2, color: themeColors.axisText }),
-              /* @__PURE__ */ (0, import_jsx_runtime89.jsx)(AxisTitle, { text: leftTitle, side: "left", plot: plotBox, width: w, height: h2, color: themeColors.axisText }),
-              /* @__PURE__ */ (0, import_jsx_runtime89.jsx)(AxisTitle, { text: rightTitle, side: "right", plot: plotBox, width: w, height: h2, color: themeColors.axisText })
+              /* @__PURE__ */ (0, import_jsx_runtime90.jsx)(AxisTitle, { text: bottomTitle, side: "bottom", plot: plotBox, width: w, height: h2, color: themeColors.axisText }),
+              /* @__PURE__ */ (0, import_jsx_runtime90.jsx)(AxisTitle, { text: leftTitle, side: "left", plot: plotBox, width: w, height: h2, color: themeColors.axisText }),
+              /* @__PURE__ */ (0, import_jsx_runtime90.jsx)(AxisTitle, { text: rightTitle, side: "right", plot: plotBox, width: w, height: h2, color: themeColors.axisText })
             ]
           }
         ),
-        showTooltip && tooltip && /* @__PURE__ */ (0, import_jsx_runtime89.jsx)(
+        showTooltip && tooltip && /* @__PURE__ */ (0, import_jsx_runtime90.jsx)(
           ChartTooltip,
           {
             theme,
@@ -25620,7 +25915,7 @@ var BarChartComponent = (props) => {
             followPointer: tooltipFollowPointer
           }
         ),
-        showLegend && /* @__PURE__ */ (0, import_jsx_runtime89.jsx)(
+        showLegend && /* @__PURE__ */ (0, import_jsx_runtime90.jsx)(
           ChartLegend,
           {
             position: legendPosition,
@@ -25635,11 +25930,11 @@ var BarChartComponent = (props) => {
     }
   );
 };
-var BarChart_default = import_react88.default.memo(BarChartComponent);
+var BarChart_default = import_react89.default.memo(BarChartComponent);
 
 // src/components/charts/PieChart.tsx
-var import_react89 = __toESM(require("react"));
-var import_jsx_runtime90 = require("react/jsx-runtime");
+var import_react90 = __toESM(require("react"));
+var import_jsx_runtime91 = require("react/jsx-runtime");
 var DEFAULT_COLORS3 = [
   "var(--button-primary-default-bg)",
   "var(--color-state-success)",
@@ -25690,7 +25985,7 @@ var PieChartComponent = ({
 }) => {
   var _a, _b, _c, _d;
   const animCfg = resolveChartAnimation(chartAnimation, "pie");
-  const animKey = (0, import_react89.useMemo)(() => `${data.map((d) => d.value).join(",")}-${data.length}`, [data]);
+  const animKey = (0, import_react90.useMemo)(() => `${data.map((d) => d.value).join(",")}-${data.length}`, [data]);
   const animProgress = useChartAnimationProgress(
     animCfg.enabled,
     animCfg.durationMs,
@@ -25699,9 +25994,9 @@ var PieChartComponent = ({
   );
   const scaleFactor = 0.08 + animProgress * 0.92;
   const themeColors = CHART_THEME_COLORS[theme];
-  const containerRef = (0, import_react89.useRef)(null);
-  const [hovered, setHovered] = (0, import_react89.useState)(null);
-  const [tooltip, setTooltip] = (0, import_react89.useState)(null);
+  const containerRef = (0, import_react90.useRef)(null);
+  const [hovered, setHovered] = (0, import_react90.useState)(null);
+  const [tooltip, setTooltip] = (0, import_react90.useState)(null);
   const w = typeof width === "number" ? width : 400;
   const h2 = typeof height === "number" ? height : 300;
   const floor = Math.min(200, Math.max(0, minSize));
@@ -25752,8 +26047,8 @@ var PieChartComponent = ({
   const active2 = controlled ? activeIndex != null ? activeIndex : null : activeOnHover ? hovered : null;
   const interactive = Boolean(onSliceClick || onActiveIndexChange);
   const clickable = Boolean(onSliceClick);
-  const lastNotified = (0, import_react89.useRef)(null);
-  const notify = (0, import_react89.useCallback)(
+  const lastNotified = (0, import_react90.useRef)(null);
+  const notify2 = (0, import_react90.useCallback)(
     (i) => {
       if (lastNotified.current === i)
         return;
@@ -25773,11 +26068,11 @@ var PieChartComponent = ({
     const rOut = isActive && activeShape === "expand" ? or + activeShapeSize : or;
     return { dx: off.x, dy: off.y, rOut, isActive };
   };
-  const handleSlicePointer = (0, import_react89.useCallback)(
+  const handleSlicePointer = (0, import_react90.useCallback)(
     (e, i) => {
       var _a2, _b2;
       setHovered(i);
-      notify(i);
+      notify2(i);
       if (!showTooltip || !containerRef.current)
         return;
       const rect = containerRef.current.getBoundingClientRect();
@@ -25799,14 +26094,14 @@ var PieChartComponent = ({
         ]
       });
     },
-    [showTooltip, data, colors, total, valueFormatter, notify]
+    [showTooltip, data, colors, total, valueFormatter, notify2]
   );
-  const handleMouseLeave = (0, import_react89.useCallback)(() => {
+  const handleMouseLeave = (0, import_react90.useCallback)(() => {
     setHovered(null);
     setTooltip(null);
-    notify(null);
-  }, [notify]);
-  return /* @__PURE__ */ (0, import_jsx_runtime90.jsxs)(
+    notify2(null);
+  }, [notify2]);
+  return /* @__PURE__ */ (0, import_jsx_runtime91.jsxs)(
     "div",
     {
       ref: containerRef,
@@ -25823,8 +26118,8 @@ var PieChartComponent = ({
         ...style
       },
       children: [
-        /* @__PURE__ */ (0, import_jsx_runtime90.jsxs)("div", { style: { display: "flex", alignItems: "center", flex: 1, minHeight: Math.max(0, minSize - 20), position: "relative" }, children: [
-          /* @__PURE__ */ (0, import_jsx_runtime90.jsx)(
+        /* @__PURE__ */ (0, import_jsx_runtime91.jsxs)("div", { style: { display: "flex", alignItems: "center", flex: 1, minHeight: Math.max(0, minSize - 20), position: "relative" }, children: [
+          /* @__PURE__ */ (0, import_jsx_runtime91.jsx)(
             "svg",
             {
               width: "100%",
@@ -25835,11 +26130,11 @@ var PieChartComponent = ({
               role: ariaLabel ? interactive ? "group" : "img" : void 0,
               "aria-label": ariaLabel,
               onMouseLeave: handleMouseLeave,
-              children: /* @__PURE__ */ (0, import_jsx_runtime90.jsxs)("g", { transform: `translate(${cx2} ${cy}) scale(${scaleFactor}) translate(${-cx2} ${-cy})`, children: [
+              children: /* @__PURE__ */ (0, import_jsx_runtime91.jsxs)("g", { transform: `translate(${cx2} ${cy}) scale(${scaleFactor}) translate(${-cx2} ${-cy})`, children: [
                 slices.map((slice, i) => {
                   const g = geometry(i, slice.startDeg, slice.endDeg);
                   const pct = (slice.value / total * 100).toFixed(1);
-                  return /* @__PURE__ */ (0, import_jsx_runtime90.jsx)(
+                  return /* @__PURE__ */ (0, import_jsx_runtime91.jsx)(
                     "path",
                     {
                       d: arcPath(cx2 + g.dx, cy + g.dy, g.rOut, slice.startDeg, slice.endDeg, ir),
@@ -25857,11 +26152,11 @@ var PieChartComponent = ({
                       "aria-label": interactive ? `${slice.name}: ${fmtValue(slice.value, slice.name)} (${pct}%)` : void 0,
                       onFocus: interactive ? () => {
                         setHovered(i);
-                        notify(i);
+                        notify2(i);
                       } : void 0,
                       onBlur: interactive ? () => {
                         setHovered(null);
-                        notify(null);
+                        notify2(null);
                       } : void 0,
                       onKeyDown: onSliceClick ? (e) => {
                         if (e.key === "Enter" || e.key === " ") {
@@ -25870,7 +26165,7 @@ var PieChartComponent = ({
                         }
                       } : void 0,
                       style: { cursor: "pointer" },
-                      children: !showTooltip && /* @__PURE__ */ (0, import_jsx_runtime90.jsxs)("title", { children: [
+                      children: !showTooltip && /* @__PURE__ */ (0, import_jsx_runtime91.jsxs)("title", { children: [
                         slice.name,
                         ": ",
                         fmtValue(slice.value, slice.name),
@@ -25887,7 +26182,7 @@ var PieChartComponent = ({
                   const g = geometry(i, slice.startDeg, slice.endDeg);
                   const labelR = ir + (g.rOut - ir) * 0.5;
                   const { x: lx, y: ly } = polarToCartesian(cx2 + g.dx, cy + g.dy, labelR, midDeg);
-                  return /* @__PURE__ */ (0, import_jsx_runtime90.jsx)(
+                  return /* @__PURE__ */ (0, import_jsx_runtime91.jsx)(
                     "text",
                     {
                       x: lx,
@@ -25911,9 +26206,9 @@ var PieChartComponent = ({
                   const pt = polarToCartesian(cx2 + g.dx, cy + g.dy, g.rOut + 14, midDeg);
                   const norm = (midDeg % 360 + 360) % 360;
                   const anchor = norm > 5 && norm < 175 ? "start" : norm > 185 && norm < 355 ? "end" : "middle";
-                  return /* @__PURE__ */ (0, import_jsx_runtime90.jsxs)("g", { opacity: animProgress, style: { pointerEvents: "none" }, children: [
-                    showLabelLine && /* @__PURE__ */ (0, import_jsx_runtime90.jsx)("line", { x1: p0.x, y1: p0.y, x2: p1.x, y2: p1.y, stroke: slice.color, strokeWidth: 1 }),
-                    /* @__PURE__ */ (0, import_jsx_runtime90.jsx)(
+                  return /* @__PURE__ */ (0, import_jsx_runtime91.jsxs)("g", { opacity: animProgress, style: { pointerEvents: "none" }, children: [
+                    showLabelLine && /* @__PURE__ */ (0, import_jsx_runtime91.jsx)("line", { x1: p0.x, y1: p0.y, x2: p1.x, y2: p1.y, stroke: slice.color, strokeWidth: 1 }),
+                    /* @__PURE__ */ (0, import_jsx_runtime91.jsx)(
                       "text",
                       {
                         x: pt.x,
@@ -25930,7 +26225,7 @@ var PieChartComponent = ({
               ] })
             }
           ),
-          centerLabel != null && centerLabel !== false && /* @__PURE__ */ (0, import_jsx_runtime90.jsx)(
+          centerLabel != null && centerLabel !== false && /* @__PURE__ */ (0, import_jsx_runtime91.jsx)(
             "div",
             {
               className: "ds-chart-pie-center",
@@ -25948,7 +26243,7 @@ var PieChartComponent = ({
             }
           )
         ] }),
-        showTooltip && tooltip && /* @__PURE__ */ (0, import_jsx_runtime90.jsx)(
+        showTooltip && tooltip && /* @__PURE__ */ (0, import_jsx_runtime91.jsx)(
           ChartTooltip,
           {
             theme,
@@ -25963,7 +26258,7 @@ var PieChartComponent = ({
             followPointer: tooltipFollowPointer
           }
         ),
-        showLegend && /* @__PURE__ */ (0, import_jsx_runtime90.jsx)(
+        showLegend && /* @__PURE__ */ (0, import_jsx_runtime91.jsx)(
           "div",
           {
             style: {
@@ -25974,8 +26269,8 @@ var PieChartComponent = ({
               marginTop: 8,
               fontSize: 12
             },
-            children: data.map((d, i) => /* @__PURE__ */ (0, import_jsx_runtime90.jsxs)("div", { style: { display: "flex", alignItems: "center", gap: 6 }, children: [
-              /* @__PURE__ */ (0, import_jsx_runtime90.jsx)(
+            children: data.map((d, i) => /* @__PURE__ */ (0, import_jsx_runtime91.jsxs)("div", { style: { display: "flex", alignItems: "center", gap: 6 }, children: [
+              /* @__PURE__ */ (0, import_jsx_runtime91.jsx)(
                 "span",
                 {
                   style: {
@@ -25986,7 +26281,7 @@ var PieChartComponent = ({
                   }
                 }
               ),
-              /* @__PURE__ */ (0, import_jsx_runtime90.jsxs)("span", { style: { color: themeColors.legendText }, children: [
+              /* @__PURE__ */ (0, import_jsx_runtime91.jsxs)("span", { style: { color: themeColors.legendText }, children: [
                 d.name,
                 ": ",
                 fmtValue(d.value, d.name)
@@ -25998,11 +26293,11 @@ var PieChartComponent = ({
     }
   );
 };
-var PieChart_default = import_react89.default.memo(PieChartComponent);
+var PieChart_default = import_react90.default.memo(PieChartComponent);
 
 // src/components/charts/AreaChart.tsx
-var import_react90 = __toESM(require("react"));
-var import_jsx_runtime91 = require("react/jsx-runtime");
+var import_react91 = __toESM(require("react"));
+var import_jsx_runtime92 = require("react/jsx-runtime");
 var DEFAULT_COLORS4 = [
   "var(--button-primary-default-bg)",
   "var(--color-state-success)",
@@ -26057,14 +26352,14 @@ var AreaChartComponent = (props) => {
   const axisSeries = stacked ? series.map((s) => ({ ...s, yAxis: "left" })) : series;
   const axes = resolveAxes(props, axisSeries);
   const animCfg = resolveChartAnimation(chartAnimation, "area");
-  const animKey = (0, import_react90.useMemo)(
+  const animKey = (0, import_react91.useMemo)(
     () => `${data.length}-${series.map((s) => s.dataKey).join(",")}-${xAxisKey}-${stacked}-${curve}`,
     [data.length, series, xAxisKey, stacked, curve]
   );
   const animProgress = useChartAnimationProgress(animCfg.enabled, animCfg.durationMs, animCfg.easing, animKey);
   const themeColors = CHART_THEME_COLORS[theme];
   const gridStroke = gridColor != null ? gridColor : themeColors.gridColor;
-  const [tooltip, setTooltip] = (0, import_react90.useState)(null);
+  const [tooltip, setTooltip] = (0, import_react91.useState)(null);
   const w = typeof width === "number" ? width : 400;
   const h2 = typeof height === "number" ? height : 300;
   const rightTitle = axes.hasRight ? rightYAxisLabel : void 0;
@@ -26080,7 +26375,7 @@ var AreaChartComponent = (props) => {
     var _a2;
     return (_a2 = s.color) != null ? _a2 : colors[i % colors.length];
   };
-  const xLabels = (0, import_react90.useMemo)(
+  const xLabels = (0, import_react91.useMemo)(
     () => data.map((d, i) => {
       var _a2;
       return xTickFormatter ? xTickFormatter(d[xAxisKey], i) : String((_a2 = d[xAxisKey]) != null ? _a2 : "");
@@ -26154,7 +26449,7 @@ var AreaChartComponent = (props) => {
       format: (v, k) => valueFormatter ? valueFormatter(v, k) : defaultFormatNumber(v)
     })
   );
-  const handleMouseMove = (0, import_react90.useCallback)(
+  const handleMouseMove = (0, import_react91.useCallback)(
     (e) => {
       if (!showTooltip || data.length === 0)
         return;
@@ -26191,12 +26486,12 @@ var AreaChartComponent = (props) => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [showTooltip, data, series, xAxisKey, colors, innerW, m.left, w, valueFormatter, labelFormat, tooltipFormatter, skipMissing]
   );
-  const handleMouseLeave = (0, import_react90.useCallback)(() => setTooltip(null), []);
+  const handleMouseLeave = (0, import_react91.useCallback)(() => setTooltip(null), []);
   const gridYs = axes.showYAxis ? leftAxis.ticks.map((t) => leftAxis.scale(t)) : [0.25, 0.5, 0.75].map((t) => innerH * t);
   const tickIdx = xTickIndices(xLabels, xTickInterval, innerW / Math.max(1, data.length - 1), xTickAngle);
   const grid = gridFlags(gridLines, { horizontal: true, vertical: false });
   const plotBox = { left: m.left, top: m.top, width: innerW, height: innerH };
-  return /* @__PURE__ */ (0, import_jsx_runtime91.jsxs)(
+  return /* @__PURE__ */ (0, import_jsx_runtime92.jsxs)(
     "div",
     {
       className,
@@ -26207,7 +26502,7 @@ var AreaChartComponent = (props) => {
         ...style
       },
       children: [
-        /* @__PURE__ */ (0, import_jsx_runtime91.jsxs)(
+        /* @__PURE__ */ (0, import_jsx_runtime92.jsxs)(
           "svg",
           {
             width: "100%",
@@ -26219,17 +26514,17 @@ var AreaChartComponent = (props) => {
             onMouseMove: handleMouseMove,
             onMouseLeave: handleMouseLeave,
             children: [
-              showGrid && /* @__PURE__ */ (0, import_jsx_runtime91.jsxs)("g", { stroke: gridStroke, strokeDasharray: "3 3", strokeOpacity: 0.6, children: [
-                grid.horizontal && gridYs.map((gy) => /* @__PURE__ */ (0, import_jsx_runtime91.jsx)("line", { x1: m.left, y1: m.top + gy, x2: m.left + innerW, y2: m.top + gy }, gy)),
-                grid.vertical && tickIdx.map((idx) => /* @__PURE__ */ (0, import_jsx_runtime91.jsx)("line", { x1: m.left + xScale(idx), y1: m.top, x2: m.left + xScale(idx), y2: m.top + innerH }, `v${idx}`))
+              showGrid && /* @__PURE__ */ (0, import_jsx_runtime92.jsxs)("g", { stroke: gridStroke, strokeDasharray: "3 3", strokeOpacity: 0.6, children: [
+                grid.horizontal && gridYs.map((gy) => /* @__PURE__ */ (0, import_jsx_runtime92.jsx)("line", { x1: m.left, y1: m.top + gy, x2: m.left + innerW, y2: m.top + gy }, gy)),
+                grid.vertical && tickIdx.map((idx) => /* @__PURE__ */ (0, import_jsx_runtime92.jsx)("line", { x1: m.left + xScale(idx), y1: m.top, x2: m.left + xScale(idx), y2: m.top + innerH }, `v${idx}`))
               ] }),
-              finalPaths.map(({ key, areaPath: ap, linePath: lp, color }) => /* @__PURE__ */ (0, import_jsx_runtime91.jsxs)("g", { children: [
-                /* @__PURE__ */ (0, import_jsx_runtime91.jsx)("path", { d: ap, fill: color, fillOpacity: (fillOpacity != null ? fillOpacity : stacked ? 0.8 : 0.3) * animProgress, stroke: "none" }),
-                /* @__PURE__ */ (0, import_jsx_runtime91.jsx)(AnimatedLineStroke, { pathD: lp, progress: animProgress, color, strokeWidth })
+              finalPaths.map(({ key, areaPath: ap, linePath: lp, color }) => /* @__PURE__ */ (0, import_jsx_runtime92.jsxs)("g", { children: [
+                /* @__PURE__ */ (0, import_jsx_runtime92.jsx)("path", { d: ap, fill: color, fillOpacity: (fillOpacity != null ? fillOpacity : stacked ? 0.8 : 0.3) * animProgress, stroke: "none" }),
+                /* @__PURE__ */ (0, import_jsx_runtime92.jsx)(AnimatedLineStroke, { pathD: lp, progress: animProgress, color, strokeWidth })
               ] }, key)),
-              showDots && finalPaths.map(({ key, points, color }, si) => /* @__PURE__ */ (0, import_jsx_runtime91.jsx)("g", { className: "ds-chart-area-dots", opacity: Math.min(1, animProgress * 2.5), children: points.map((p, i) => {
+              showDots && finalPaths.map(({ key, points, color }, si) => /* @__PURE__ */ (0, import_jsx_runtime92.jsx)("g", { className: "ds-chart-area-dots", opacity: Math.min(1, animProgress * 2.5), children: points.map((p, i) => {
                 var _a2, _b2, _c2, _d2;
-                return gone(data[i], key) ? null : /* @__PURE__ */ (0, import_jsx_runtime91.jsx)(
+                return gone(data[i], key) ? null : /* @__PURE__ */ (0, import_jsx_runtime92.jsx)(
                   ChartSymbol,
                   {
                     shape: (_b2 = (_a2 = series[si]) == null ? void 0 : _a2.dotShape) != null ? _b2 : "circle",
@@ -26243,7 +26538,7 @@ var AreaChartComponent = (props) => {
                   i
                 );
               }) }, `dots-${key}`)),
-              labels.some(Boolean) && /* @__PURE__ */ (0, import_jsx_runtime91.jsx)("g", { className: "ds-chart-data-labels", opacity: Math.min(1, animProgress * 1.5), children: finalPaths.map(({ key, points }, si) => {
+              labels.some(Boolean) && /* @__PURE__ */ (0, import_jsx_runtime92.jsx)("g", { className: "ds-chart-data-labels", opacity: Math.min(1, animProgress * 1.5), children: finalPaths.map(({ key, points }, si) => {
                 const label = labels[si];
                 if (!label)
                   return null;
@@ -26252,7 +26547,7 @@ var AreaChartComponent = (props) => {
                   if (gone(row, key))
                     return null;
                   const v = num(row, key);
-                  return /* @__PURE__ */ (0, import_jsx_runtime91.jsx)(
+                  return /* @__PURE__ */ (0, import_jsx_runtime92.jsx)(
                     DataLabelText,
                     {
                       text: label.text(v, row, i),
@@ -26265,8 +26560,8 @@ var AreaChartComponent = (props) => {
                   );
                 });
               }) }),
-              showTooltip && showCrosshair && tooltip !== null && data.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime91.jsxs)("g", { className: "ds-chart-crosshair", pointerEvents: "none", children: [
-                /* @__PURE__ */ (0, import_jsx_runtime91.jsx)(
+              showTooltip && showCrosshair && tooltip !== null && data.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime92.jsxs)("g", { className: "ds-chart-crosshair", pointerEvents: "none", children: [
+                /* @__PURE__ */ (0, import_jsx_runtime92.jsx)(
                   "line",
                   {
                     x1: m.left + xScale(tooltip.activeIndex),
@@ -26283,7 +26578,7 @@ var AreaChartComponent = (props) => {
                   const p = points[tooltip.activeIndex];
                   if (!p || gone(data[tooltip.activeIndex], key))
                     return null;
-                  return /* @__PURE__ */ (0, import_jsx_runtime91.jsx)(
+                  return /* @__PURE__ */ (0, import_jsx_runtime92.jsx)(
                     "circle",
                     {
                       cx: p.x,
@@ -26298,7 +26593,7 @@ var AreaChartComponent = (props) => {
                   );
                 })
               ] }),
-              axes.showYAxis && /* @__PURE__ */ (0, import_jsx_runtime91.jsx)(
+              axes.showYAxis && /* @__PURE__ */ (0, import_jsx_runtime92.jsx)(
                 YAxisLabels,
                 {
                   ticks: leftAxis.ticks,
@@ -26309,7 +26604,7 @@ var AreaChartComponent = (props) => {
                   color: themeColors.axisText
                 }
               ),
-              axes.showYAxis && axes.hasRight && /* @__PURE__ */ (0, import_jsx_runtime91.jsx)(
+              axes.showYAxis && axes.hasRight && /* @__PURE__ */ (0, import_jsx_runtime92.jsx)(
                 YAxisLabels,
                 {
                   ticks: rightAxis.ticks,
@@ -26320,7 +26615,7 @@ var AreaChartComponent = (props) => {
                   color: themeColors.axisText
                 }
               ),
-              showXAxis && /* @__PURE__ */ (0, import_jsx_runtime91.jsx)(
+              showXAxis && /* @__PURE__ */ (0, import_jsx_runtime92.jsx)(
                 XAxisLabels,
                 {
                   positions: xPositions,
@@ -26331,13 +26626,13 @@ var AreaChartComponent = (props) => {
                   color: themeColors.axisText
                 }
               ),
-              /* @__PURE__ */ (0, import_jsx_runtime91.jsx)(AxisTitle, { text: xAxisLabel, side: "bottom", plot: plotBox, width: w, height: h2, color: themeColors.axisText }),
-              /* @__PURE__ */ (0, import_jsx_runtime91.jsx)(AxisTitle, { text: yAxisLabel, side: "left", plot: plotBox, width: w, height: h2, color: themeColors.axisText }),
-              /* @__PURE__ */ (0, import_jsx_runtime91.jsx)(AxisTitle, { text: rightTitle, side: "right", plot: plotBox, width: w, height: h2, color: themeColors.axisText })
+              /* @__PURE__ */ (0, import_jsx_runtime92.jsx)(AxisTitle, { text: xAxisLabel, side: "bottom", plot: plotBox, width: w, height: h2, color: themeColors.axisText }),
+              /* @__PURE__ */ (0, import_jsx_runtime92.jsx)(AxisTitle, { text: yAxisLabel, side: "left", plot: plotBox, width: w, height: h2, color: themeColors.axisText }),
+              /* @__PURE__ */ (0, import_jsx_runtime92.jsx)(AxisTitle, { text: rightTitle, side: "right", plot: plotBox, width: w, height: h2, color: themeColors.axisText })
             ]
           }
         ),
-        showTooltip && tooltip && /* @__PURE__ */ (0, import_jsx_runtime91.jsx)(
+        showTooltip && tooltip && /* @__PURE__ */ (0, import_jsx_runtime92.jsx)(
           ChartTooltip,
           {
             theme,
@@ -26352,7 +26647,7 @@ var AreaChartComponent = (props) => {
             followPointer: tooltipFollowPointer
           }
         ),
-        showLegend && /* @__PURE__ */ (0, import_jsx_runtime91.jsx)(
+        showLegend && /* @__PURE__ */ (0, import_jsx_runtime92.jsx)(
           ChartLegend,
           {
             position: legendPosition,
@@ -26367,11 +26662,11 @@ var AreaChartComponent = (props) => {
     }
   );
 };
-var AreaChart_default = import_react90.default.memo(AreaChartComponent);
+var AreaChart_default = import_react91.default.memo(AreaChartComponent);
 
 // src/components/charts/ComposedChart.tsx
-var import_react91 = __toESM(require("react"));
-var import_jsx_runtime92 = require("react/jsx-runtime");
+var import_react92 = __toESM(require("react"));
+var import_jsx_runtime93 = require("react/jsx-runtime");
 var ComposedChartComponent = (props) => {
   var _a, _b, _c, _d;
   const {
@@ -26425,15 +26720,15 @@ var ComposedChartComponent = (props) => {
   } = props;
   const axes = resolveAxes(props, series);
   const animCfg = resolveChartAnimation(chartAnimation, "line");
-  const animKey = (0, import_react91.useMemo)(
+  const animKey = (0, import_react92.useMemo)(
     () => `${data.length}-${series.map((s) => `${s.type}:${s.dataKey}`).join(",")}-${xAxisKey}`,
     [data.length, series, xAxisKey]
   );
   const progress = useChartAnimationProgress(animCfg.enabled, animCfg.durationMs, animCfg.easing, animKey);
   const themeColors = CHART_THEME_COLORS[theme];
   const gridStroke = gridColor != null ? gridColor : themeColors.gridColor;
-  const containerRef = (0, import_react91.useRef)(null);
-  const [tooltip, setTooltip] = (0, import_react91.useState)(null);
+  const containerRef = (0, import_react92.useRef)(null);
+  const [tooltip, setTooltip] = (0, import_react92.useState)(null);
   const w = typeof width === "number" ? width : 400;
   const h2 = typeof height === "number" ? height : 300;
   const rightTitle = axes.hasRight ? rightYAxisLabel : void 0;
@@ -26583,7 +26878,7 @@ var ComposedChartComponent = (props) => {
       runs.push(run);
     return runs.map((r) => linePath(r, c)).join(" ");
   };
-  const xLabels = (0, import_react91.useMemo)(
+  const xLabels = (0, import_react92.useMemo)(
     () => data.map((d, i) => {
       var _a2;
       return xTickFormatter ? xTickFormatter(d[xAxisKey], i) : String((_a2 = d[xAxisKey]) != null ? _a2 : "");
@@ -26591,11 +26886,11 @@ var ComposedChartComponent = (props) => {
     [data, xAxisKey, xTickFormatter]
   );
   const { valueFormatter, labelFormat, tooltipFormatter } = axes;
-  const fmt2 = (0, import_react91.useCallback)(
+  const fmt2 = (0, import_react92.useCallback)(
     (v, key) => valueFormatter ? valueFormatter(v, key) : void 0,
     [valueFormatter]
   );
-  const handleMove = (0, import_react91.useCallback)(
+  const handleMove = (0, import_react92.useCallback)(
     (e, idx) => {
       if (!showTooltip || !containerRef.current)
         return;
@@ -26643,7 +26938,7 @@ var ComposedChartComponent = (props) => {
   const grid = gridFlags(gridLines, { horizontal: true, vertical: false });
   const plotBox = { left: m.left, top: m.top, width: innerW, height: innerH };
   const ordered = (type) => series.map((s, i) => ({ s, i })).filter(({ s }) => s.type === type);
-  return /* @__PURE__ */ (0, import_jsx_runtime92.jsxs)(
+  return /* @__PURE__ */ (0, import_jsx_runtime93.jsxs)(
     "div",
     {
       ref: containerRef,
@@ -26655,7 +26950,7 @@ var ComposedChartComponent = (props) => {
         ...style
       },
       children: [
-        /* @__PURE__ */ (0, import_jsx_runtime92.jsxs)(
+        /* @__PURE__ */ (0, import_jsx_runtime93.jsxs)(
           "svg",
           {
             width: "100%",
@@ -26666,11 +26961,11 @@ var ComposedChartComponent = (props) => {
             "aria-label": ariaLabel,
             onMouseLeave: () => setTooltip(null),
             children: [
-              showGrid && /* @__PURE__ */ (0, import_jsx_runtime92.jsxs)("g", { stroke: gridStroke, strokeDasharray: "3 3", strokeOpacity: 0.6, children: [
-                grid.horizontal && gridYs.map((gy) => /* @__PURE__ */ (0, import_jsx_runtime92.jsx)("line", { x1: m.left, y1: m.top + gy, x2: m.left + innerW, y2: m.top + gy }, gy)),
-                grid.vertical && centers.map((c, i) => /* @__PURE__ */ (0, import_jsx_runtime92.jsx)("line", { x1: c, y1: m.top, x2: c, y2: m.top + innerH }, `v${i}`))
+              showGrid && /* @__PURE__ */ (0, import_jsx_runtime93.jsxs)("g", { stroke: gridStroke, strokeDasharray: "3 3", strokeOpacity: 0.6, children: [
+                grid.horizontal && gridYs.map((gy) => /* @__PURE__ */ (0, import_jsx_runtime93.jsx)("line", { x1: m.left, y1: m.top + gy, x2: m.left + innerW, y2: m.top + gy }, gy)),
+                grid.vertical && centers.map((c, i) => /* @__PURE__ */ (0, import_jsx_runtime93.jsx)("line", { x1: c, y1: m.top, x2: c, y2: m.top + innerH }, `v${i}`))
               ] }),
-              showTooltip && /* @__PURE__ */ (0, import_jsx_runtime92.jsx)("g", { fill: "transparent", children: data.map((_, idx) => /* @__PURE__ */ (0, import_jsx_runtime92.jsx)("rect", { x: m.left + idx * slot, y: m.top, width: slot, height: innerH, onMouseMove: (e) => handleMove(e, idx) }, idx)) }),
+              showTooltip && /* @__PURE__ */ (0, import_jsx_runtime93.jsx)("g", { fill: "transparent", children: data.map((_, idx) => /* @__PURE__ */ (0, import_jsx_runtime93.jsx)("rect", { x: m.left + idx * slot, y: m.top, width: slot, height: innerH, onMouseMove: (e) => handleMove(e, idx) }, idx)) }),
               ordered("range").map(({ s, i }) => {
                 var _a2, _b2;
                 if (!s.upperDataKey)
@@ -26683,7 +26978,7 @@ var ComposedChartComponent = (props) => {
                   return null;
                 const upperD = linePath(upper, c);
                 const lowerRev = linePath([...lower].reverse(), c).replace(/^M/, "L");
-                return /* @__PURE__ */ (0, import_jsx_runtime92.jsx)(
+                return /* @__PURE__ */ (0, import_jsx_runtime93.jsx)(
                   "path",
                   {
                     "data-series-type": "range",
@@ -26704,12 +26999,12 @@ var ComposedChartComponent = (props) => {
                   return null;
                 const base = zeroY(s);
                 const d = `${linePath(p, c)} L ${p[p.length - 1].x} ${base} L ${p[0].x} ${base} Z`;
-                return /* @__PURE__ */ (0, import_jsx_runtime92.jsxs)("g", { "data-series-type": "area", pointerEvents: "none", children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime92.jsx)("path", { d, fill: colorOf(s, i), fillOpacity: ((_b2 = s.fillOpacity) != null ? _b2 : 0.3) * progress, stroke: "none" }),
-                  /* @__PURE__ */ (0, import_jsx_runtime92.jsx)(AnimatedLineStroke, { pathD: linePath(p, c), progress, color: colorOf(s, i), strokeWidth: (_c2 = s.strokeWidth) != null ? _c2 : strokeWidth })
+                return /* @__PURE__ */ (0, import_jsx_runtime93.jsxs)("g", { "data-series-type": "area", pointerEvents: "none", children: [
+                  /* @__PURE__ */ (0, import_jsx_runtime93.jsx)("path", { d, fill: colorOf(s, i), fillOpacity: ((_b2 = s.fillOpacity) != null ? _b2 : 0.3) * progress, stroke: "none" }),
+                  /* @__PURE__ */ (0, import_jsx_runtime93.jsx)(AnimatedLineStroke, { pathD: linePath(p, c), progress, color: colorOf(s, i), strokeWidth: (_c2 = s.strokeWidth) != null ? _c2 : strokeWidth })
                 ] }, `area-${s.dataKey}`);
               }),
-              bars.map((b) => /* @__PURE__ */ (0, import_jsx_runtime92.jsx)(
+              bars.map((b) => /* @__PURE__ */ (0, import_jsx_runtime93.jsx)(
                 "rect",
                 {
                   "data-series-type": "bar",
@@ -26732,10 +27027,10 @@ var ComposedChartComponent = (props) => {
                 const color = colorOf(s, i);
                 const sw = (_b2 = s.strokeWidth) != null ? _b2 : strokeWidth;
                 const r = (_c2 = s.dotSize) != null ? _c2 : dotSize;
-                return /* @__PURE__ */ (0, import_jsx_runtime92.jsxs)("g", { "data-series-type": "line", pointerEvents: "none", children: [
-                  s.strokeDasharray ? /* @__PURE__ */ (0, import_jsx_runtime92.jsx)("path", { d, fill: "none", stroke: color, strokeWidth: sw, strokeDasharray: s.strokeDasharray, opacity: progress }) : /* @__PURE__ */ (0, import_jsx_runtime92.jsx)(AnimatedLineStroke, { pathD: d, progress, color, strokeWidth: sw }),
+                return /* @__PURE__ */ (0, import_jsx_runtime93.jsxs)("g", { "data-series-type": "line", pointerEvents: "none", children: [
+                  s.strokeDasharray ? /* @__PURE__ */ (0, import_jsx_runtime93.jsx)("path", { d, fill: "none", stroke: color, strokeWidth: sw, strokeDasharray: s.strokeDasharray, opacity: progress }) : /* @__PURE__ */ (0, import_jsx_runtime93.jsx)(AnimatedLineStroke, { pathD: d, progress, color, strokeWidth: sw }),
                   ((_d2 = s.showDots) != null ? _d2 : showDots) && p.map(
-                    (pt, k) => pt.missing ? null : s.dotShape && s.dotShape !== "circle" ? /* @__PURE__ */ (0, import_jsx_runtime92.jsx)(
+                    (pt, k) => pt.missing ? null : s.dotShape && s.dotShape !== "circle" ? /* @__PURE__ */ (0, import_jsx_runtime93.jsx)(
                       ChartSymbol,
                       {
                         shape: s.dotShape,
@@ -26748,16 +27043,16 @@ var ComposedChartComponent = (props) => {
                         opacity: Math.min(1, progress * 2.5)
                       },
                       k
-                    ) : /* @__PURE__ */ (0, import_jsx_runtime92.jsx)("circle", { cx: pt.x, cy: pt.y, r, fill: color, stroke: themeColors.tooltipBg, strokeWidth: 1, opacity: Math.min(1, progress * 2.5) }, k)
+                    ) : /* @__PURE__ */ (0, import_jsx_runtime93.jsx)("circle", { cx: pt.x, cy: pt.y, r, fill: color, stroke: themeColors.tooltipBg, strokeWidth: 1, opacity: Math.min(1, progress * 2.5) }, k)
                   )
                 ] }, `line-${s.dataKey}`);
               }),
-              labelOf.some(Boolean) && /* @__PURE__ */ (0, import_jsx_runtime92.jsxs)("g", { className: "ds-chart-data-labels", opacity: Math.min(1, progress * 1.5), children: [
+              labelOf.some(Boolean) && /* @__PURE__ */ (0, import_jsx_runtime93.jsxs)("g", { className: "ds-chart-data-labels", opacity: Math.min(1, progress * 1.5), children: [
                 bars.map((b) => {
                   if (!b.label)
                     return null;
                   const row = data[b.idx];
-                  return /* @__PURE__ */ (0, import_jsx_runtime92.jsx)(
+                  return /* @__PURE__ */ (0, import_jsx_runtime93.jsx)(
                     DataLabelText,
                     {
                       text: b.label.text(b.value, row, b.idx),
@@ -26780,7 +27075,7 @@ var ComposedChartComponent = (props) => {
                       return null;
                     const row = data[pt.i];
                     const v = num(row, s.dataKey);
-                    return /* @__PURE__ */ (0, import_jsx_runtime92.jsx)(
+                    return /* @__PURE__ */ (0, import_jsx_runtime93.jsx)(
                       DataLabelText,
                       {
                         text: label.text(v, row, pt.i),
@@ -26794,8 +27089,8 @@ var ComposedChartComponent = (props) => {
                   });
                 })
               ] }),
-              showTooltip && showCrosshair && tooltip !== null && data.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime92.jsxs)("g", { className: "ds-chart-crosshair", pointerEvents: "none", children: [
-                /* @__PURE__ */ (0, import_jsx_runtime92.jsx)(
+              showTooltip && showCrosshair && tooltip !== null && data.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime93.jsxs)("g", { className: "ds-chart-crosshair", pointerEvents: "none", children: [
+                /* @__PURE__ */ (0, import_jsx_runtime93.jsx)(
                   "line",
                   {
                     x1: centers[tooltip.activeIndex],
@@ -26811,7 +27106,7 @@ var ComposedChartComponent = (props) => {
                 series.map(
                   (s, i) => {
                     var _a2;
-                    return (s.type === "line" || s.type === "area") && !missing(data[tooltip.activeIndex], s.dataKey) ? /* @__PURE__ */ (0, import_jsx_runtime92.jsx)(
+                    return (s.type === "line" || s.type === "area") && !missing(data[tooltip.activeIndex], s.dataKey) ? /* @__PURE__ */ (0, import_jsx_runtime93.jsx)(
                       "circle",
                       {
                         cx: centers[tooltip.activeIndex],
@@ -26826,8 +27121,8 @@ var ComposedChartComponent = (props) => {
                   }
                 )
               ] }),
-              axes.showYAxis && /* @__PURE__ */ (0, import_jsx_runtime92.jsx)(YAxisLabels, { ticks: leftAxis.ticks, scale: (v) => m.top + leftAxis.scale(v), x: m.left, side: "left", format: axes.leftTickFormat, color: themeColors.axisText }),
-              axes.showYAxis && axes.hasRight && /* @__PURE__ */ (0, import_jsx_runtime92.jsx)(
+              axes.showYAxis && /* @__PURE__ */ (0, import_jsx_runtime93.jsx)(YAxisLabels, { ticks: leftAxis.ticks, scale: (v) => m.top + leftAxis.scale(v), x: m.left, side: "left", format: axes.leftTickFormat, color: themeColors.axisText }),
+              axes.showYAxis && axes.hasRight && /* @__PURE__ */ (0, import_jsx_runtime93.jsx)(
                 YAxisLabels,
                 {
                   ticks: rightAxis.ticks,
@@ -26838,14 +27133,14 @@ var ComposedChartComponent = (props) => {
                   color: themeColors.axisText
                 }
               ),
-              showXAxis && /* @__PURE__ */ (0, import_jsx_runtime92.jsx)(XAxisLabels, { positions: centers, labels: xLabels, indices: tickIdx, y: m.top + innerH + 16, angle: xTickAngle, color: themeColors.axisText }),
-              /* @__PURE__ */ (0, import_jsx_runtime92.jsx)(AxisTitle, { text: xAxisLabel, side: "bottom", plot: plotBox, width: w, height: h2, color: themeColors.axisText }),
-              /* @__PURE__ */ (0, import_jsx_runtime92.jsx)(AxisTitle, { text: yAxisLabel, side: "left", plot: plotBox, width: w, height: h2, color: themeColors.axisText }),
-              /* @__PURE__ */ (0, import_jsx_runtime92.jsx)(AxisTitle, { text: rightTitle, side: "right", plot: plotBox, width: w, height: h2, color: themeColors.axisText })
+              showXAxis && /* @__PURE__ */ (0, import_jsx_runtime93.jsx)(XAxisLabels, { positions: centers, labels: xLabels, indices: tickIdx, y: m.top + innerH + 16, angle: xTickAngle, color: themeColors.axisText }),
+              /* @__PURE__ */ (0, import_jsx_runtime93.jsx)(AxisTitle, { text: xAxisLabel, side: "bottom", plot: plotBox, width: w, height: h2, color: themeColors.axisText }),
+              /* @__PURE__ */ (0, import_jsx_runtime93.jsx)(AxisTitle, { text: yAxisLabel, side: "left", plot: plotBox, width: w, height: h2, color: themeColors.axisText }),
+              /* @__PURE__ */ (0, import_jsx_runtime93.jsx)(AxisTitle, { text: rightTitle, side: "right", plot: plotBox, width: w, height: h2, color: themeColors.axisText })
             ]
           }
         ),
-        showTooltip && tooltip && /* @__PURE__ */ (0, import_jsx_runtime92.jsx)(
+        showTooltip && tooltip && /* @__PURE__ */ (0, import_jsx_runtime93.jsx)(
           ChartTooltip,
           {
             theme,
@@ -26860,7 +27155,7 @@ var ComposedChartComponent = (props) => {
             followPointer: tooltipFollowPointer
           }
         ),
-        showLegend && /* @__PURE__ */ (0, import_jsx_runtime92.jsx)(
+        showLegend && /* @__PURE__ */ (0, import_jsx_runtime93.jsx)(
           ChartLegend,
           {
             position: legendPosition,
@@ -26880,13 +27175,13 @@ var ComposedChartComponent = (props) => {
     }
   );
 };
-var ComposedChart = import_react91.default.memo(ComposedChartComponent);
+var ComposedChart = import_react92.default.memo(ComposedChartComponent);
 ComposedChart.displayName = "ComposedChart";
 var ComposedChart_default = ComposedChart;
 
 // src/components/charts/WaterfallChart.tsx
-var import_react92 = __toESM(require("react"));
-var import_jsx_runtime93 = require("react/jsx-runtime");
+var import_react93 = __toESM(require("react"));
+var import_jsx_runtime94 = require("react/jsx-runtime");
 function toNumber3(v) {
   if (typeof v === "number")
     return Number.isFinite(v) ? v : null;
@@ -26989,20 +27284,20 @@ var WaterfallChartComponent = (props) => {
   } = props;
   const horizontal = orientation === "horizontal";
   const axes = resolveAxes({ ...props, tooltipFormatter: void 0 }, []);
-  const steps = (0, import_react92.useMemo)(
+  const steps = (0, import_react93.useMemo)(
     () => computeWaterfallSteps(data, { xAxisKey, valueKey, totalKey, subtotalKey }),
     [data, xAxisKey, valueKey, totalKey, subtotalKey]
   );
   const animCfg = resolveChartAnimation(chartAnimation, "bar");
-  const animKey = (0, import_react92.useMemo)(
+  const animKey = (0, import_react93.useMemo)(
     () => `${steps.length}-${steps.map((s) => `${s.kind}:${s.value}`).join(",")}-${horizontal}`,
     [steps, horizontal]
   );
   const progress = useChartAnimationProgress(animCfg.enabled, animCfg.durationMs, animCfg.easing, animKey);
   const themeColors = CHART_THEME_COLORS[theme];
   const gridStroke = gridColor != null ? gridColor : themeColors.gridColor;
-  const containerRef = (0, import_react92.useRef)(null);
-  const [tooltip, setTooltip] = (0, import_react92.useState)(null);
+  const containerRef = (0, import_react93.useRef)(null);
+  const [tooltip, setTooltip] = (0, import_react93.useState)(null);
   const kindColor = {
     increase: increaseColor != null ? increaseColor : DEFAULT_KIND_COLORS.increase,
     decrease: decreaseColor != null ? decreaseColor : DEFAULT_KIND_COLORS.decrease,
@@ -27062,16 +27357,16 @@ var WaterfallChartComponent = (props) => {
     return { st, i, rect, fill: colorOf(st, i) };
   });
   const centers = steps.map((_, i) => (horizontal ? m.top : m.left) + (i + 0.5) * slot);
-  const categoryLabels = (0, import_react92.useMemo)(
+  const categoryLabels = (0, import_react93.useMemo)(
     () => steps.map((st, i) => xTickFormatter ? xTickFormatter(st.datum[xAxisKey], i) : st.label),
     [steps, xAxisKey, xTickFormatter]
   );
   const { valueFormatter, labelFormat } = axes;
-  const fmtStep = (0, import_react92.useCallback)(
+  const fmtStep = (0, import_react93.useCallback)(
     (st) => tooltipFormatter ? tooltipFormatter(st) : valueFormatter ? valueFormatter(st.value, valueKey) : defaultFormatNumber(st.value),
     [tooltipFormatter, valueFormatter, valueKey]
   );
-  const handleMove = (0, import_react92.useCallback)(
+  const handleMove = (0, import_react93.useCallback)(
     (e, i) => {
       var _a2;
       if (!showTooltip || !containerRef.current)
@@ -27112,7 +27407,7 @@ var WaterfallChartComponent = (props) => {
   const plotBox = { left: m.left, top: m.top, width: innerW, height: innerH };
   const kindsPresent = new Set(steps.map((s) => s.kind));
   const legendKinds = ["increase", "decrease", "total", ...kindsPresent.has("subtotal") ? ["subtotal"] : []];
-  return /* @__PURE__ */ (0, import_jsx_runtime93.jsxs)(
+  return /* @__PURE__ */ (0, import_jsx_runtime94.jsxs)(
     "div",
     {
       ref: containerRef,
@@ -27124,7 +27419,7 @@ var WaterfallChartComponent = (props) => {
         ...style
       },
       children: [
-        /* @__PURE__ */ (0, import_jsx_runtime93.jsxs)(
+        /* @__PURE__ */ (0, import_jsx_runtime94.jsxs)(
           "svg",
           {
             width: "100%",
@@ -27135,18 +27430,18 @@ var WaterfallChartComponent = (props) => {
             "aria-label": ariaLabel,
             onMouseLeave: () => setTooltip(null),
             children: [
-              showGrid && /* @__PURE__ */ (0, import_jsx_runtime93.jsxs)("g", { stroke: gridStroke, strokeDasharray: "3 3", strokeOpacity: 0.6, children: [
+              showGrid && /* @__PURE__ */ (0, import_jsx_runtime94.jsxs)("g", { stroke: gridStroke, strokeDasharray: "3 3", strokeOpacity: 0.6, children: [
                 showValueGrid && valueGrid.map(
-                  (g) => horizontal ? /* @__PURE__ */ (0, import_jsx_runtime93.jsx)("line", { x1: m.left + g, y1: m.top, x2: m.left + g, y2: m.top + innerH }, g) : /* @__PURE__ */ (0, import_jsx_runtime93.jsx)("line", { x1: m.left, y1: m.top + g, x2: m.left + innerW, y2: m.top + g }, g)
+                  (g) => horizontal ? /* @__PURE__ */ (0, import_jsx_runtime94.jsx)("line", { x1: m.left + g, y1: m.top, x2: m.left + g, y2: m.top + innerH }, g) : /* @__PURE__ */ (0, import_jsx_runtime94.jsx)("line", { x1: m.left, y1: m.top + g, x2: m.left + innerW, y2: m.top + g }, g)
                 ),
                 showCategoryGrid && centers.map(
-                  (c, i) => horizontal ? /* @__PURE__ */ (0, import_jsx_runtime93.jsx)("line", { x1: m.left, y1: c, x2: m.left + innerW, y2: c }, `c${i}`) : /* @__PURE__ */ (0, import_jsx_runtime93.jsx)("line", { x1: c, y1: m.top, x2: c, y2: m.top + innerH }, `c${i}`)
+                  (c, i) => horizontal ? /* @__PURE__ */ (0, import_jsx_runtime94.jsx)("line", { x1: m.left, y1: c, x2: m.left + innerW, y2: c }, `c${i}`) : /* @__PURE__ */ (0, import_jsx_runtime94.jsx)("line", { x1: c, y1: m.top, x2: c, y2: m.top + innerH }, `c${i}`)
                 )
               ] }),
-              showTooltip && /* @__PURE__ */ (0, import_jsx_runtime93.jsx)("g", { className: "ds-chart-waterfall-bands", fill: "transparent", children: steps.map(
-                (_, i) => horizontal ? /* @__PURE__ */ (0, import_jsx_runtime93.jsx)("rect", { x: m.left, y: m.top + i * slot, width: innerW, height: slot, onMouseMove: (e) => handleMove(e, i) }, i) : /* @__PURE__ */ (0, import_jsx_runtime93.jsx)("rect", { x: m.left + i * slot, y: m.top, width: slot, height: innerH, onMouseMove: (e) => handleMove(e, i) }, i)
+              showTooltip && /* @__PURE__ */ (0, import_jsx_runtime94.jsx)("g", { className: "ds-chart-waterfall-bands", fill: "transparent", children: steps.map(
+                (_, i) => horizontal ? /* @__PURE__ */ (0, import_jsx_runtime94.jsx)("rect", { x: m.left, y: m.top + i * slot, width: innerW, height: slot, onMouseMove: (e) => handleMove(e, i) }, i) : /* @__PURE__ */ (0, import_jsx_runtime94.jsx)("rect", { x: m.left + i * slot, y: m.top, width: slot, height: innerH, onMouseMove: (e) => handleMove(e, i) }, i)
               ) }),
-              bars.map(({ st, i, rect, fill }) => /* @__PURE__ */ (0, import_jsx_runtime93.jsx)(
+              bars.map(({ st, i, rect, fill }) => /* @__PURE__ */ (0, import_jsx_runtime94.jsx)(
                 "rect",
                 {
                   "data-testid": "ds-chart-waterfall-bar",
@@ -27163,7 +27458,7 @@ var WaterfallChartComponent = (props) => {
                 },
                 i
               )),
-              showConnectors && steps.length > 1 && /* @__PURE__ */ (0, import_jsx_runtime93.jsx)(
+              showConnectors && steps.length > 1 && /* @__PURE__ */ (0, import_jsx_runtime94.jsx)(
                 "g",
                 {
                   className: "ds-chart-waterfall-connectors",
@@ -27175,15 +27470,15 @@ var WaterfallChartComponent = (props) => {
                   children: bars.slice(0, -1).map(({ st, rect }, k) => {
                     const next = bars[k + 1].rect;
                     const level = axis.scale(st.running);
-                    return horizontal ? /* @__PURE__ */ (0, import_jsx_runtime93.jsx)("line", { "data-testid": "ds-chart-waterfall-connector", x1: m.left + level, y1: rect.y + rect.h, x2: m.left + level, y2: next.y }, k) : /* @__PURE__ */ (0, import_jsx_runtime93.jsx)("line", { "data-testid": "ds-chart-waterfall-connector", x1: rect.x + rect.w, y1: m.top + level, x2: next.x, y2: m.top + level }, k);
+                    return horizontal ? /* @__PURE__ */ (0, import_jsx_runtime94.jsx)("line", { "data-testid": "ds-chart-waterfall-connector", x1: m.left + level, y1: rect.y + rect.h, x2: m.left + level, y2: next.y }, k) : /* @__PURE__ */ (0, import_jsx_runtime94.jsx)("line", { "data-testid": "ds-chart-waterfall-connector", x1: rect.x + rect.w, y1: m.top + level, x2: next.x, y2: m.top + level }, k);
                   })
                 }
               ),
-              label && /* @__PURE__ */ (0, import_jsx_runtime93.jsx)("g", { className: "ds-chart-data-labels", opacity: Math.min(1, progress * 1.5), children: bars.map(({ st, i, rect }) => {
+              label && /* @__PURE__ */ (0, import_jsx_runtime94.jsx)("g", { className: "ds-chart-data-labels", opacity: Math.min(1, progress * 1.5), children: bars.map(({ st, i, rect }) => {
                 var _a2;
                 const datum = st.datum;
                 const text = dataLabelFormatter ? dataLabelFormatter(st) : label.text(st.value, datum, st.index);
-                return /* @__PURE__ */ (0, import_jsx_runtime93.jsx)(
+                return /* @__PURE__ */ (0, import_jsx_runtime94.jsx)(
                   DataLabelText,
                   {
                     text,
@@ -27195,11 +27490,11 @@ var WaterfallChartComponent = (props) => {
                   `l-${i}`
                 );
               }) }),
-              horizontal ? /* @__PURE__ */ (0, import_jsx_runtime93.jsxs)(import_jsx_runtime93.Fragment, { children: [
-                showXAxis && /* @__PURE__ */ (0, import_jsx_runtime93.jsx)("g", { className: "ds-chart-category-axis", fill: themeColors.axisText, fontSize: 11, textAnchor: "end", children: steps.map((_, i) => /* @__PURE__ */ (0, import_jsx_runtime93.jsx)("text", { x: m.left - 6, y: centers[i], dominantBaseline: "middle", children: categoryLabels[i] }, i)) }),
-                axes.showYAxis && /* @__PURE__ */ (0, import_jsx_runtime93.jsx)("g", { className: "ds-chart-value-axis", fill: themeColors.axisText, fontSize: 11, textAnchor: "middle", children: axis.ticks.map((t) => /* @__PURE__ */ (0, import_jsx_runtime93.jsx)("text", { x: m.left + axis.scale(t), y: m.top + innerH + 16, children: axes.leftTickFormat(t) }, t)) })
-              ] }) : /* @__PURE__ */ (0, import_jsx_runtime93.jsxs)(import_jsx_runtime93.Fragment, { children: [
-                axes.showYAxis && /* @__PURE__ */ (0, import_jsx_runtime93.jsx)(
+              horizontal ? /* @__PURE__ */ (0, import_jsx_runtime94.jsxs)(import_jsx_runtime94.Fragment, { children: [
+                showXAxis && /* @__PURE__ */ (0, import_jsx_runtime94.jsx)("g", { className: "ds-chart-category-axis", fill: themeColors.axisText, fontSize: 11, textAnchor: "end", children: steps.map((_, i) => /* @__PURE__ */ (0, import_jsx_runtime94.jsx)("text", { x: m.left - 6, y: centers[i], dominantBaseline: "middle", children: categoryLabels[i] }, i)) }),
+                axes.showYAxis && /* @__PURE__ */ (0, import_jsx_runtime94.jsx)("g", { className: "ds-chart-value-axis", fill: themeColors.axisText, fontSize: 11, textAnchor: "middle", children: axis.ticks.map((t) => /* @__PURE__ */ (0, import_jsx_runtime94.jsx)("text", { x: m.left + axis.scale(t), y: m.top + innerH + 16, children: axes.leftTickFormat(t) }, t)) })
+              ] }) : /* @__PURE__ */ (0, import_jsx_runtime94.jsxs)(import_jsx_runtime94.Fragment, { children: [
+                axes.showYAxis && /* @__PURE__ */ (0, import_jsx_runtime94.jsx)(
                   YAxisLabels,
                   {
                     ticks: axis.ticks,
@@ -27210,7 +27505,7 @@ var WaterfallChartComponent = (props) => {
                     color: themeColors.axisText
                   }
                 ),
-                showXAxis && /* @__PURE__ */ (0, import_jsx_runtime93.jsx)(
+                showXAxis && /* @__PURE__ */ (0, import_jsx_runtime94.jsx)(
                   XAxisLabels,
                   {
                     positions: centers,
@@ -27222,12 +27517,12 @@ var WaterfallChartComponent = (props) => {
                   }
                 )
               ] }),
-              /* @__PURE__ */ (0, import_jsx_runtime93.jsx)(AxisTitle, { text: bottomTitle, side: "bottom", plot: plotBox, width: w, height: h2, color: themeColors.axisText }),
-              /* @__PURE__ */ (0, import_jsx_runtime93.jsx)(AxisTitle, { text: leftTitle, side: "left", plot: plotBox, width: w, height: h2, color: themeColors.axisText })
+              /* @__PURE__ */ (0, import_jsx_runtime94.jsx)(AxisTitle, { text: bottomTitle, side: "bottom", plot: plotBox, width: w, height: h2, color: themeColors.axisText }),
+              /* @__PURE__ */ (0, import_jsx_runtime94.jsx)(AxisTitle, { text: leftTitle, side: "left", plot: plotBox, width: w, height: h2, color: themeColors.axisText })
             ]
           }
         ),
-        showTooltip && tooltip && /* @__PURE__ */ (0, import_jsx_runtime93.jsx)(
+        showTooltip && tooltip && /* @__PURE__ */ (0, import_jsx_runtime94.jsx)(
           ChartTooltip,
           {
             theme,
@@ -27242,7 +27537,7 @@ var WaterfallChartComponent = (props) => {
             followPointer: tooltipFollowPointer
           }
         ),
-        showLegend && /* @__PURE__ */ (0, import_jsx_runtime93.jsx)(
+        showLegend && /* @__PURE__ */ (0, import_jsx_runtime94.jsx)(
           ChartLegend,
           {
             position: legendPosition,
@@ -27254,13 +27549,13 @@ var WaterfallChartComponent = (props) => {
     }
   );
 };
-var WaterfallChart = import_react92.default.memo(WaterfallChartComponent);
+var WaterfallChart = import_react93.default.memo(WaterfallChartComponent);
 WaterfallChart.displayName = "WaterfallChart";
 var WaterfallChart_default = WaterfallChart;
 
 // src/components/charts/RadarChart.tsx
-var import_react93 = __toESM(require("react"));
-var import_jsx_runtime94 = require("react/jsx-runtime");
+var import_react94 = __toESM(require("react"));
+var import_jsx_runtime95 = require("react/jsx-runtime");
 var RadarChartComponent = ({
   data,
   angleKey = "name",
@@ -27301,15 +27596,15 @@ var RadarChartComponent = ({
 }) => {
   var _a, _b, _c, _d;
   const animCfg = resolveChartAnimation(chartAnimation, "pie");
-  const animKey = (0, import_react93.useMemo)(
+  const animKey = (0, import_react94.useMemo)(
     () => `${data.length}-${series.map((s) => s.dataKey).join(",")}-${angleKey}`,
     [data.length, series, angleKey]
   );
   const progress = useChartAnimationProgress(animCfg.enabled, animCfg.durationMs, animCfg.easing, animKey);
   const themeColors = CHART_THEME_COLORS[theme];
   const gridStroke = gridColor != null ? gridColor : themeColors.gridColor;
-  const containerRef = (0, import_react93.useRef)(null);
-  const [tooltip, setTooltip] = (0, import_react93.useState)(null);
+  const containerRef = (0, import_react94.useRef)(null);
+  const [tooltip, setTooltip] = (0, import_react94.useState)(null);
   const w = typeof width === "number" ? width : 400;
   const h2 = typeof height === "number" ? height : 300;
   const m = {
@@ -27369,14 +27664,14 @@ var RadarChartComponent = ({
       return `${i === 0 ? "M" : "L"} ${p.x} ${p.y}`;
     }).join(" ") + " Z";
   };
-  const angleLabels = (0, import_react93.useMemo)(
+  const angleLabels = (0, import_react94.useMemo)(
     () => data.map((d, i) => {
       var _a2;
       return angleTickFormatter ? angleTickFormatter(d[angleKey], i) : String((_a2 = d[angleKey]) != null ? _a2 : "");
     }),
     [data, angleKey, angleTickFormatter]
   );
-  const handleMove = (0, import_react93.useCallback)(
+  const handleMove = (0, import_react94.useCallback)(
     (e) => {
       if (!showTooltip || data.length === 0)
         return;
@@ -27407,7 +27702,7 @@ var RadarChartComponent = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [showTooltip, data, series, colors, w, h2, cx2, cy, startAngle, n, valueFormatter, labelFormatter, angleKey]
   );
-  return /* @__PURE__ */ (0, import_jsx_runtime94.jsxs)(
+  return /* @__PURE__ */ (0, import_jsx_runtime95.jsxs)(
     "div",
     {
       ref: containerRef,
@@ -27419,7 +27714,7 @@ var RadarChartComponent = ({
         ...style
       },
       children: [
-        /* @__PURE__ */ (0, import_jsx_runtime94.jsxs)(
+        /* @__PURE__ */ (0, import_jsx_runtime95.jsxs)(
           "svg",
           {
             width: "100%",
@@ -27431,16 +27726,16 @@ var RadarChartComponent = ({
             onMouseMove: handleMove,
             onMouseLeave: () => setTooltip(null),
             children: [
-              showGrid && /* @__PURE__ */ (0, import_jsx_runtime94.jsxs)("g", { className: "ds-chart-polar-grid", "data-grid-type": gridType, stroke: gridStroke, fill: "none", strokeOpacity: 0.8, children: [
-                rings.map((t) => /* @__PURE__ */ (0, import_jsx_runtime94.jsx)("path", { d: ringPath(rOf(t)) }, t)),
+              showGrid && /* @__PURE__ */ (0, import_jsx_runtime95.jsxs)("g", { className: "ds-chart-polar-grid", "data-grid-type": gridType, stroke: gridStroke, fill: "none", strokeOpacity: 0.8, children: [
+                rings.map((t) => /* @__PURE__ */ (0, import_jsx_runtime95.jsx)("path", { d: ringPath(rOf(t)) }, t)),
                 showSpokes && data.map((_, i) => {
                   const p = polarToCartesian(cx2, cy, R, angleOf(i));
-                  return /* @__PURE__ */ (0, import_jsx_runtime94.jsx)("line", { x1: cx2, y1: cy, x2: p.x, y2: p.y }, i);
+                  return /* @__PURE__ */ (0, import_jsx_runtime95.jsx)("line", { x1: cx2, y1: cy, x2: p.x, y2: p.y }, i);
                 })
               ] }),
               polys.map(({ s, si, d, color }) => {
                 var _a2, _b2, _c2, _d2;
-                return /* @__PURE__ */ (0, import_jsx_runtime94.jsx)(
+                return /* @__PURE__ */ (0, import_jsx_runtime95.jsx)(
                   "path",
                   {
                     "data-testid": "ds-chart-radar-series",
@@ -27460,9 +27755,9 @@ var RadarChartComponent = ({
               polys.map(
                 ({ s, pts, color }) => {
                   var _a2;
-                  return ((_a2 = s.showDots) != null ? _a2 : showDots) ? /* @__PURE__ */ (0, import_jsx_runtime94.jsx)("g", { className: "ds-chart-radar-dots", pointerEvents: "none", children: pts.map((p) => {
+                  return ((_a2 = s.showDots) != null ? _a2 : showDots) ? /* @__PURE__ */ (0, import_jsx_runtime95.jsx)("g", { className: "ds-chart-radar-dots", pointerEvents: "none", children: pts.map((p) => {
                     var _a3, _b2, _c2;
-                    return /* @__PURE__ */ (0, import_jsx_runtime94.jsx)(
+                    return /* @__PURE__ */ (0, import_jsx_runtime95.jsx)(
                       ChartSymbol,
                       {
                         shape: (_a3 = s.dotShape) != null ? _a3 : "circle",
@@ -27478,12 +27773,12 @@ var RadarChartComponent = ({
                   }) }, `dots-${s.dataKey}`) : null;
                 }
               ),
-              polys.some((p) => p.label) && /* @__PURE__ */ (0, import_jsx_runtime94.jsx)("g", { className: "ds-chart-data-labels", opacity: progress, children: polys.map(
+              polys.some((p) => p.label) && /* @__PURE__ */ (0, import_jsx_runtime95.jsx)("g", { className: "ds-chart-data-labels", opacity: progress, children: polys.map(
                 ({ s, pts, label }) => label ? pts.map((p) => {
                   var _a2;
                   const row = data[p.i];
                   const v = num(row, s.dataKey);
-                  return /* @__PURE__ */ (0, import_jsx_runtime94.jsx)(
+                  return /* @__PURE__ */ (0, import_jsx_runtime95.jsx)(
                     DataLabelText,
                     {
                       text: label.text(v, row, p.i),
@@ -27496,22 +27791,22 @@ var RadarChartComponent = ({
                   );
                 }) : null
               ) }),
-              showAngleAxis && /* @__PURE__ */ (0, import_jsx_runtime94.jsx)("g", { className: "ds-chart-angle-axis", fill: themeColors.axisText, fontSize: 11, children: data.map((_, i) => {
+              showAngleAxis && /* @__PURE__ */ (0, import_jsx_runtime95.jsx)("g", { className: "ds-chart-angle-axis", fill: themeColors.axisText, fontSize: 11, children: data.map((_, i) => {
                 const a = angleOf(i);
                 const p = polarToCartesian(cx2, cy, R + 10, a);
                 const norm = (a % 360 + 360) % 360;
                 const anchor = norm > 5 && norm < 175 ? "start" : norm > 185 && norm < 355 ? "end" : "middle";
                 const baseline = norm < 5 || norm > 355 ? "auto" : norm > 175 && norm < 185 ? "hanging" : "middle";
-                return /* @__PURE__ */ (0, import_jsx_runtime94.jsx)("text", { x: p.x, y: p.y, textAnchor: anchor, dominantBaseline: baseline, children: angleLabels[i] }, i);
+                return /* @__PURE__ */ (0, import_jsx_runtime95.jsx)("text", { x: p.x, y: p.y, textAnchor: anchor, dominantBaseline: baseline, children: angleLabels[i] }, i);
               }) }),
-              showRadiusAxis && /* @__PURE__ */ (0, import_jsx_runtime94.jsx)("g", { className: "ds-chart-radius-axis", fill: themeColors.axisText, fontSize: 10, textAnchor: "start", children: radial.ticks.map((t) => {
+              showRadiusAxis && /* @__PURE__ */ (0, import_jsx_runtime95.jsx)("g", { className: "ds-chart-radius-axis", fill: themeColors.axisText, fontSize: 10, textAnchor: "start", children: radial.ticks.map((t) => {
                 const p = polarToCartesian(cx2, cy, rOf(t), startAngle);
-                return /* @__PURE__ */ (0, import_jsx_runtime94.jsx)("text", { x: p.x + 4, y: p.y, dominantBaseline: "middle", children: tickFmt(t) }, t);
+                return /* @__PURE__ */ (0, import_jsx_runtime95.jsx)("text", { x: p.x + 4, y: p.y, dominantBaseline: "middle", children: tickFmt(t) }, t);
               }) })
             ]
           }
         ),
-        showTooltip && tooltip && /* @__PURE__ */ (0, import_jsx_runtime94.jsx)(
+        showTooltip && tooltip && /* @__PURE__ */ (0, import_jsx_runtime95.jsx)(
           ChartTooltip,
           {
             theme,
@@ -27526,7 +27821,7 @@ var RadarChartComponent = ({
             followPointer: tooltipFollowPointer
           }
         ),
-        showLegend && /* @__PURE__ */ (0, import_jsx_runtime94.jsx)(
+        showLegend && /* @__PURE__ */ (0, import_jsx_runtime95.jsx)(
           ChartLegend,
           {
             position: legendPosition,
@@ -27546,13 +27841,13 @@ var RadarChartComponent = ({
     }
   );
 };
-var RadarChart = import_react93.default.memo(RadarChartComponent);
+var RadarChart = import_react94.default.memo(RadarChartComponent);
 RadarChart.displayName = "RadarChart";
 var RadarChart_default = RadarChart;
 
 // src/components/charts/ScatterChart.tsx
-var import_react94 = __toESM(require("react"));
-var import_jsx_runtime95 = require("react/jsx-runtime");
+var import_react95 = __toESM(require("react"));
+var import_jsx_runtime96 = require("react/jsx-runtime");
 var ScatterChartComponent = ({
   series,
   colors = CHART_COLORS,
@@ -27599,16 +27894,16 @@ var ScatterChartComponent = ({
 }) => {
   var _a, _b, _c, _d;
   const animCfg = resolveChartAnimation(chartAnimation, "pie");
-  const animKey = (0, import_react94.useMemo)(() => series.map((s) => {
+  const animKey = (0, import_react95.useMemo)(() => series.map((s) => {
     var _a2;
     return `${(_a2 = s.key) != null ? _a2 : s.name}:${s.data.length}`;
   }).join(","), [series]);
   const progress = useChartAnimationProgress(animCfg.enabled, animCfg.durationMs, animCfg.easing, animKey);
   const themeColors = CHART_THEME_COLORS[theme];
   const gridStroke = gridColor != null ? gridColor : themeColors.gridColor;
-  const containerRef = (0, import_react94.useRef)(null);
-  const [active2, setActive] = (0, import_react94.useState)(null);
-  const [tooltip, setTooltip] = (0, import_react94.useState)(null);
+  const containerRef = (0, import_react95.useRef)(null);
+  const [active2, setActive] = (0, import_react95.useState)(null);
+  const [tooltip, setTooltip] = (0, import_react95.useState)(null);
   const w = typeof width === "number" ? width : 400;
   const h2 = typeof height === "number" ? height : 300;
   const m = {
@@ -27670,7 +27965,7 @@ var ScatterChartComponent = ({
     })
   );
   const drawOrder = bubble ? [...markers].sort((a, b) => b.r - a.r) : markers;
-  const showTip = (0, import_react94.useCallback)(
+  const showTip = (0, import_react95.useCallback)(
     (e, mk) => {
       var _a2, _b2, _c2, _d2;
       setActive(mk.id);
@@ -27703,7 +27998,7 @@ var ScatterChartComponent = ({
   const labelCfgs = series.map(
     (s) => resolveDataLabel(s.dataLabels, showDataLabels, "y", { position: "top", format: (v) => yFmt(v) })
   );
-  return /* @__PURE__ */ (0, import_jsx_runtime95.jsxs)(
+  return /* @__PURE__ */ (0, import_jsx_runtime96.jsxs)(
     "div",
     {
       ref: containerRef,
@@ -27715,7 +28010,7 @@ var ScatterChartComponent = ({
         ...style
       },
       children: [
-        /* @__PURE__ */ (0, import_jsx_runtime95.jsxs)(
+        /* @__PURE__ */ (0, import_jsx_runtime96.jsxs)(
           "svg",
           {
             width: "100%",
@@ -27729,13 +28024,13 @@ var ScatterChartComponent = ({
               setActive(null);
             },
             children: [
-              showGrid && /* @__PURE__ */ (0, import_jsx_runtime95.jsxs)("g", { stroke: gridStroke, strokeDasharray: "3 3", strokeOpacity: 0.6, children: [
-                grid.horizontal && yAxis.ticks.map((t) => /* @__PURE__ */ (0, import_jsx_runtime95.jsx)("line", { x1: m.left, y1: m.top + yAxis.scale(t), x2: m.left + innerW, y2: m.top + yAxis.scale(t) }, `h${t}`)),
-                grid.vertical && xAxis.ticks.map((t) => /* @__PURE__ */ (0, import_jsx_runtime95.jsx)("line", { x1: m.left + xAxis.scale(t), y1: m.top, x2: m.left + xAxis.scale(t), y2: m.top + innerH }, `v${t}`))
+              showGrid && /* @__PURE__ */ (0, import_jsx_runtime96.jsxs)("g", { stroke: gridStroke, strokeDasharray: "3 3", strokeOpacity: 0.6, children: [
+                grid.horizontal && yAxis.ticks.map((t) => /* @__PURE__ */ (0, import_jsx_runtime96.jsx)("line", { x1: m.left, y1: m.top + yAxis.scale(t), x2: m.left + innerW, y2: m.top + yAxis.scale(t) }, `h${t}`)),
+                grid.vertical && xAxis.ticks.map((t) => /* @__PURE__ */ (0, import_jsx_runtime96.jsx)("line", { x1: m.left + xAxis.scale(t), y1: m.top, x2: m.left + xAxis.scale(t), y2: m.top + innerH }, `v${t}`))
               ] }),
-              /* @__PURE__ */ (0, import_jsx_runtime95.jsx)("g", { className: "ds-chart-scatter-markers", children: drawOrder.map((mk) => {
+              /* @__PURE__ */ (0, import_jsx_runtime96.jsx)("g", { className: "ds-chart-scatter-markers", children: drawOrder.map((mk) => {
                 var _a2, _b2, _c2, _d2, _e, _f;
-                return /* @__PURE__ */ (0, import_jsx_runtime95.jsx)(
+                return /* @__PURE__ */ (0, import_jsx_runtime96.jsx)(
                   ChartSymbol,
                   {
                     "data-testid": "ds-chart-scatter-point",
@@ -27751,19 +28046,19 @@ var ScatterChartComponent = ({
                     style: { cursor: "pointer" },
                     onMouseEnter: (e) => showTip(e, mk),
                     onMouseMove: (e) => showTip(e, mk),
-                    children: !showTooltip && /* @__PURE__ */ (0, import_jsx_runtime95.jsx)("title", { children: `${(_f = (_e = mk.p.name) != null ? _e : mk.s.name) != null ? _f : ""} (${xFmt(mk.p.x)}, ${yFmt(mk.p.y)})` })
+                    children: !showTooltip && /* @__PURE__ */ (0, import_jsx_runtime96.jsx)("title", { children: `${(_f = (_e = mk.p.name) != null ? _e : mk.s.name) != null ? _f : ""} (${xFmt(mk.p.x)}, ${yFmt(mk.p.y)})` })
                   },
                   mk.id
                 );
               }) }),
-              labelCfgs.some(Boolean) && /* @__PURE__ */ (0, import_jsx_runtime95.jsx)("g", { className: "ds-chart-data-labels", opacity: progress, children: markers.map((mk) => {
+              labelCfgs.some(Boolean) && /* @__PURE__ */ (0, import_jsx_runtime96.jsx)("g", { className: "ds-chart-data-labels", opacity: progress, children: markers.map((mk) => {
                 var _a2;
                 const cfg = labelCfgs[mk.si];
                 if (!cfg)
                   return null;
                 const datum = mk.p;
                 const text = typeof showDataLabels === "object" && showDataLabels.formatter ? cfg.text(mk.p.y, datum, mk.i) : typeof mk.s.dataLabels === "object" && mk.s.dataLabels.formatter ? cfg.text(mk.p.y, datum, mk.i) : (_a2 = mk.p.name) != null ? _a2 : cfg.text(mk.p.y, datum, mk.i);
-                return /* @__PURE__ */ (0, import_jsx_runtime95.jsx)(
+                return /* @__PURE__ */ (0, import_jsx_runtime96.jsx)(
                   DataLabelText,
                   {
                     text,
@@ -27775,14 +28070,14 @@ var ScatterChartComponent = ({
                   `l-${mk.id}`
                 );
               }) }),
-              showYAxis && /* @__PURE__ */ (0, import_jsx_runtime95.jsx)(YAxisLabels, { ticks: yAxis.ticks, scale: (v) => m.top + yAxis.scale(v), x: m.left, side: "left", format: yFmt, color: themeColors.axisText }),
-              showXAxis && /* @__PURE__ */ (0, import_jsx_runtime95.jsx)("g", { className: "ds-chart-x-axis", fill: themeColors.axisText, fontSize: 11, textAnchor: "middle", children: xAxis.ticks.map((t) => /* @__PURE__ */ (0, import_jsx_runtime95.jsx)("text", { x: m.left + xAxis.scale(t), y: m.top + innerH + 16, children: xFmt(t) }, t)) }),
-              /* @__PURE__ */ (0, import_jsx_runtime95.jsx)(AxisTitle, { text: xAxisLabel, side: "bottom", plot: plotBox, width: w, height: h2, color: themeColors.axisText }),
-              /* @__PURE__ */ (0, import_jsx_runtime95.jsx)(AxisTitle, { text: yAxisLabel, side: "left", plot: plotBox, width: w, height: h2, color: themeColors.axisText })
+              showYAxis && /* @__PURE__ */ (0, import_jsx_runtime96.jsx)(YAxisLabels, { ticks: yAxis.ticks, scale: (v) => m.top + yAxis.scale(v), x: m.left, side: "left", format: yFmt, color: themeColors.axisText }),
+              showXAxis && /* @__PURE__ */ (0, import_jsx_runtime96.jsx)("g", { className: "ds-chart-x-axis", fill: themeColors.axisText, fontSize: 11, textAnchor: "middle", children: xAxis.ticks.map((t) => /* @__PURE__ */ (0, import_jsx_runtime96.jsx)("text", { x: m.left + xAxis.scale(t), y: m.top + innerH + 16, children: xFmt(t) }, t)) }),
+              /* @__PURE__ */ (0, import_jsx_runtime96.jsx)(AxisTitle, { text: xAxisLabel, side: "bottom", plot: plotBox, width: w, height: h2, color: themeColors.axisText }),
+              /* @__PURE__ */ (0, import_jsx_runtime96.jsx)(AxisTitle, { text: yAxisLabel, side: "left", plot: plotBox, width: w, height: h2, color: themeColors.axisText })
             ]
           }
         ),
-        showTooltip && tooltip && /* @__PURE__ */ (0, import_jsx_runtime95.jsx)(
+        showTooltip && tooltip && /* @__PURE__ */ (0, import_jsx_runtime96.jsx)(
           ChartTooltip,
           {
             theme,
@@ -27797,7 +28092,7 @@ var ScatterChartComponent = ({
             followPointer: tooltipFollowPointer
           }
         ),
-        showLegend && /* @__PURE__ */ (0, import_jsx_runtime95.jsx)(
+        showLegend && /* @__PURE__ */ (0, import_jsx_runtime96.jsx)(
           ChartLegend,
           {
             position: legendPosition,
@@ -27818,13 +28113,13 @@ var ScatterChartComponent = ({
     }
   );
 };
-var ScatterChart = import_react94.default.memo(ScatterChartComponent);
+var ScatterChart = import_react95.default.memo(ScatterChartComponent);
 ScatterChart.displayName = "ScatterChart";
 var ScatterChart_default = ScatterChart;
 
 // src/components/charts/PolarChart.tsx
-var import_react95 = __toESM(require("react"));
-var import_jsx_runtime96 = require("react/jsx-runtime");
+var import_react96 = __toESM(require("react"));
+var import_jsx_runtime97 = require("react/jsx-runtime");
 var PolarBars = ({
   data,
   angleKey = "name",
@@ -27865,16 +28160,16 @@ var PolarBars = ({
 }) => {
   var _a, _b, _c, _d;
   const animCfg = resolveChartAnimation(chartAnimation, "pie");
-  const animKey = (0, import_react95.useMemo)(
+  const animKey = (0, import_react96.useMemo)(
     () => `${data.length}-${series.map((s) => s.dataKey).join(",")}-${stacked}`,
     [data.length, series, stacked]
   );
   const progress = useChartAnimationProgress(animCfg.enabled, animCfg.durationMs, animCfg.easing, animKey);
   const themeColors = CHART_THEME_COLORS[theme];
   const gridStroke = gridColor != null ? gridColor : themeColors.gridColor;
-  const containerRef = (0, import_react95.useRef)(null);
-  const [hovered, setHovered] = (0, import_react95.useState)(null);
-  const [tooltip, setTooltip] = (0, import_react95.useState)(null);
+  const containerRef = (0, import_react96.useRef)(null);
+  const [hovered, setHovered] = (0, import_react96.useState)(null);
+  const [tooltip, setTooltip] = (0, import_react96.useState)(null);
   const w = typeof width === "number" ? width : 400;
   const h2 = typeof height === "number" ? height : 300;
   const m = { top: (_a = margin == null ? void 0 : margin.top) != null ? _a : 20, right: (_b = margin == null ? void 0 : margin.right) != null ? _b : 30, bottom: (_c = margin == null ? void 0 : margin.bottom) != null ? _c : 20, left: (_d = margin == null ? void 0 : margin.left) != null ? _d : 30 };
@@ -27957,14 +28252,14 @@ var PolarBars = ({
       });
     });
   });
-  const angleLabels = (0, import_react95.useMemo)(
+  const angleLabels = (0, import_react96.useMemo)(
     () => data.map((d, i) => {
       var _a2;
       return angleTickFormatter ? angleTickFormatter(d[angleKey], i) : String((_a2 = d[angleKey]) != null ? _a2 : "");
     }),
     [data, angleKey, angleTickFormatter]
   );
-  const handleMove = (0, import_react95.useCallback)(
+  const handleMove = (0, import_react96.useCallback)(
     (e, idx) => {
       setHovered(idx);
       if (!showTooltip || !containerRef.current)
@@ -27989,14 +28284,14 @@ var PolarBars = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [showTooltip, data, series, colors, getBarColor, colorKey, valueFormatter, labelFormatter, angleKey]
   );
-  return /* @__PURE__ */ (0, import_jsx_runtime96.jsxs)(
+  return /* @__PURE__ */ (0, import_jsx_runtime97.jsxs)(
     "div",
     {
       ref: containerRef,
       className,
       style: { width: typeof width === "string" ? width : w, height: typeof height === "string" ? height : h2, position: "relative", ...style },
       children: [
-        /* @__PURE__ */ (0, import_jsx_runtime96.jsxs)(
+        /* @__PURE__ */ (0, import_jsx_runtime97.jsxs)(
           "svg",
           {
             width: "100%",
@@ -28010,18 +28305,18 @@ var PolarBars = ({
               setHovered(null);
             },
             children: [
-              showGrid && /* @__PURE__ */ (0, import_jsx_runtime96.jsxs)("g", { className: "ds-chart-polar-grid", "data-grid-type": "circle", stroke: gridStroke, fill: "none", strokeOpacity: 0.8, children: [
+              showGrid && /* @__PURE__ */ (0, import_jsx_runtime97.jsxs)("g", { className: "ds-chart-polar-grid", "data-grid-type": "circle", stroke: gridStroke, fill: "none", strokeOpacity: 0.8, children: [
                 radial.ticks.filter((t) => rOf(t) > 0.5).map((t) => {
                   const r = rOf(t);
-                  return /* @__PURE__ */ (0, import_jsx_runtime96.jsx)("path", { d: `M ${cx2 - r} ${cy} a ${r} ${r} 0 1 0 ${2 * r} 0 a ${r} ${r} 0 1 0 ${-2 * r} 0 Z` }, t);
+                  return /* @__PURE__ */ (0, import_jsx_runtime97.jsx)("path", { d: `M ${cx2 - r} ${cy} a ${r} ${r} 0 1 0 ${2 * r} 0 a ${r} ${r} 0 1 0 ${-2 * r} 0 Z` }, t);
                 }),
                 data.map((_, i) => {
                   const p = polarToCartesian(cx2, cy, R, startAngle + i * step);
-                  return /* @__PURE__ */ (0, import_jsx_runtime96.jsx)("line", { x1: cx2, y1: cy, x2: p.x, y2: p.y }, i);
+                  return /* @__PURE__ */ (0, import_jsx_runtime97.jsx)("line", { x1: cx2, y1: cy, x2: p.x, y2: p.y }, i);
                 })
               ] }),
-              showTooltip && /* @__PURE__ */ (0, import_jsx_runtime96.jsx)("g", { fill: "transparent", children: data.map((_, i) => /* @__PURE__ */ (0, import_jsx_runtime96.jsx)("path", { d: arcPath(cx2, cy, R, startAngle + i * step, startAngle + (i + 1) * step), onMouseMove: (e) => handleMove(e, i) }, i)) }),
-              sectors.map((sc) => /* @__PURE__ */ (0, import_jsx_runtime96.jsx)(
+              showTooltip && /* @__PURE__ */ (0, import_jsx_runtime97.jsx)("g", { fill: "transparent", children: data.map((_, i) => /* @__PURE__ */ (0, import_jsx_runtime97.jsx)("path", { d: arcPath(cx2, cy, R, startAngle + i * step, startAngle + (i + 1) * step), onMouseMove: (e) => handleMove(e, i) }, i)) }),
+              sectors.map((sc) => /* @__PURE__ */ (0, import_jsx_runtime97.jsx)(
                 "path",
                 {
                   "data-testid": "ds-chart-polar-bar",
@@ -28034,14 +28329,14 @@ var PolarBars = ({
                 },
                 sc.key
               )),
-              labels.some(Boolean) && /* @__PURE__ */ (0, import_jsx_runtime96.jsx)("g", { className: "ds-chart-data-labels", opacity: progress, children: sectors.map((sc) => {
+              labels.some(Boolean) && /* @__PURE__ */ (0, import_jsx_runtime97.jsx)("g", { className: "ds-chart-data-labels", opacity: progress, children: sectors.map((sc) => {
                 const label = labels[sc.si];
                 if (!label)
                   return null;
                 const row = data[sc.idx];
                 const outside = label.position !== "center" && label.position !== "inside" && label.position !== "insideEnd" && label.position !== "insideBase";
                 const p = polarToCartesian(cx2, cy, outside ? sc.rOut + label.offset + 6 : sc.rMid, sc.mid);
-                return /* @__PURE__ */ (0, import_jsx_runtime96.jsx)(
+                return /* @__PURE__ */ (0, import_jsx_runtime97.jsx)(
                   DataLabelText,
                   {
                     text: label.text(sc.value, row, sc.idx),
@@ -28053,22 +28348,22 @@ var PolarBars = ({
                   `l-${sc.key}`
                 );
               }) }),
-              showAngleAxis && /* @__PURE__ */ (0, import_jsx_runtime96.jsx)("g", { className: "ds-chart-angle-axis", fill: themeColors.axisText, fontSize: 11, children: data.map((_, i) => {
+              showAngleAxis && /* @__PURE__ */ (0, import_jsx_runtime97.jsx)("g", { className: "ds-chart-angle-axis", fill: themeColors.axisText, fontSize: 11, children: data.map((_, i) => {
                 const a = startAngle + (i + 0.5) * step;
                 const p = polarToCartesian(cx2, cy, R + 10, a);
                 const norm = (a % 360 + 360) % 360;
                 const anchor = norm > 5 && norm < 175 ? "start" : norm > 185 && norm < 355 ? "end" : "middle";
                 const baseline = norm < 5 || norm > 355 ? "auto" : norm > 175 && norm < 185 ? "hanging" : "middle";
-                return /* @__PURE__ */ (0, import_jsx_runtime96.jsx)("text", { x: p.x, y: p.y, textAnchor: anchor, dominantBaseline: baseline, children: angleLabels[i] }, i);
+                return /* @__PURE__ */ (0, import_jsx_runtime97.jsx)("text", { x: p.x, y: p.y, textAnchor: anchor, dominantBaseline: baseline, children: angleLabels[i] }, i);
               }) }),
-              showRadiusAxis && /* @__PURE__ */ (0, import_jsx_runtime96.jsx)("g", { className: "ds-chart-radius-axis", fill: themeColors.axisText, fontSize: 10, textAnchor: "start", pointerEvents: "none", children: radial.ticks.map((t) => {
+              showRadiusAxis && /* @__PURE__ */ (0, import_jsx_runtime97.jsx)("g", { className: "ds-chart-radius-axis", fill: themeColors.axisText, fontSize: 10, textAnchor: "start", pointerEvents: "none", children: radial.ticks.map((t) => {
                 const p = polarToCartesian(cx2, cy, rOf(t), startAngle);
-                return /* @__PURE__ */ (0, import_jsx_runtime96.jsx)("text", { x: p.x + 4, y: p.y, dominantBaseline: "middle", children: tickFmt(t) }, t);
+                return /* @__PURE__ */ (0, import_jsx_runtime97.jsx)("text", { x: p.x + 4, y: p.y, dominantBaseline: "middle", children: tickFmt(t) }, t);
               }) })
             ]
           }
         ),
-        showTooltip && tooltip && /* @__PURE__ */ (0, import_jsx_runtime96.jsx)(
+        showTooltip && tooltip && /* @__PURE__ */ (0, import_jsx_runtime97.jsx)(
           ChartTooltip,
           {
             theme,
@@ -28083,7 +28378,7 @@ var PolarBars = ({
             followPointer: tooltipFollowPointer
           }
         ),
-        showLegend && /* @__PURE__ */ (0, import_jsx_runtime96.jsx)(
+        showLegend && /* @__PURE__ */ (0, import_jsx_runtime97.jsx)(
           ChartLegend,
           {
             position: legendPosition,
@@ -28111,13 +28406,13 @@ var PolarChartComponent = (props) => {
   delete rest.getBarColor;
   delete rest.colorKey;
   if (variant === "polarBar")
-    return /* @__PURE__ */ (0, import_jsx_runtime96.jsx)(PolarBars, { ...props });
+    return /* @__PURE__ */ (0, import_jsx_runtime97.jsx)(PolarBars, { ...props });
   const filled = variant === "polarFill";
   const series = stroke ? props.series.map((s) => {
     var _a;
     return { ...s, stroke: (_a = s.stroke) != null ? _a : stroke };
   }) : props.series;
-  return /* @__PURE__ */ (0, import_jsx_runtime96.jsx)(
+  return /* @__PURE__ */ (0, import_jsx_runtime97.jsx)(
     RadarChart_default,
     {
       ...rest,
@@ -28129,7 +28424,7 @@ var PolarChartComponent = (props) => {
     }
   );
 };
-var PolarChart = import_react95.default.memo(PolarChartComponent);
+var PolarChart = import_react96.default.memo(PolarChartComponent);
 PolarChart.displayName = "PolarChart";
 var PolarChart_default = PolarChart;
 
@@ -28148,7 +28443,7 @@ var BUILT_IN_THEMES = [
 ];
 var SYSTEM_THEME = "system";
 var registry = new Map(BUILT_IN_THEMES.map((t) => [t.id, t]));
-var listeners = /* @__PURE__ */ new Set();
+var listeners2 = /* @__PURE__ */ new Set();
 var config = {
   defaultTheme: "classic",
   storageKey: "ucs-theme",
@@ -28229,7 +28524,7 @@ function apply() {
     root.style.colorScheme = state.theme.mode;
     syncMeta(root);
   }
-  listeners.forEach((l) => l(state));
+  listeners2.forEach((l) => l(state));
 }
 function watchSystem() {
   detachMedia == null ? void 0 : detachMedia();
@@ -28285,9 +28580,9 @@ function getThemeState() {
   return state;
 }
 function subscribeTheme(listener) {
-  listeners.add(listener);
+  listeners2.add(listener);
   return () => {
-    listeners.delete(listener);
+    listeners2.delete(listener);
   };
 }
 function registerTheme(def) {
@@ -28436,11 +28731,11 @@ function enableThemedTitles(options = {}) {
 }
 
 // src/theme/ThemeProvider.tsx
-var import_react96 = require("react");
-var import_jsx_runtime97 = require("react/jsx-runtime");
+var import_react97 = require("react");
+var import_jsx_runtime98 = require("react/jsx-runtime");
 function useTheme() {
-  const state2 = (0, import_react96.useSyncExternalStore)(subscribeTheme, getThemeState, getThemeState);
-  return (0, import_react96.useMemo)(
+  const state2 = (0, import_react97.useSyncExternalStore)(subscribeTheme, getThemeState, getThemeState);
+  return (0, import_react97.useMemo)(
     () => ({
       ...state2,
       setTheme: (next) => void setTheme(next),
@@ -28451,8 +28746,8 @@ function useTheme() {
   );
 }
 function ThemeProvider({ children, ...config2 }) {
-  (0, import_react96.useState)(() => initTheme(config2));
-  return /* @__PURE__ */ (0, import_jsx_runtime97.jsx)(import_jsx_runtime97.Fragment, { children });
+  (0, import_react97.useState)(() => initTheme(config2));
+  return /* @__PURE__ */ (0, import_jsx_runtime98.jsx)(import_jsx_runtime98.Fragment, { children });
 }
 function ThemePicker({
   themes,
@@ -28464,14 +28759,14 @@ function ThemePicker({
   ...selectProps
 }) {
   const state2 = useTheme();
-  const options = (0, import_react96.useMemo)(() => {
+  const options = (0, import_react97.useMemo)(() => {
     const list = themes ? themes.map((id) => state2.themes.find((t) => t.id === id)).filter((t) => !!t) : state2.themes;
     const opts = list.map((t) => ({ label: t.label, value: t.id }));
     if (includeSystem && state2.systemAllowed)
       opts.unshift({ label: systemLabel, value: SYSTEM_THEME });
     return opts;
   }, [themes, includeSystem, systemLabel, state2.themes, state2.systemAllowed]);
-  return /* @__PURE__ */ (0, import_jsx_runtime97.jsx)(
+  return /* @__PURE__ */ (0, import_jsx_runtime98.jsx)(
     Select_default,
     {
       ...selectProps,
@@ -28486,15 +28781,15 @@ function ThemePicker({
     }
   );
 }
-var SunGlyph = /* @__PURE__ */ (0, import_jsx_runtime97.jsxs)(import_jsx_runtime97.Fragment, { children: [
-  /* @__PURE__ */ (0, import_jsx_runtime97.jsx)("circle", { cx: "12", cy: "12", r: "4" }),
-  /* @__PURE__ */ (0, import_jsx_runtime97.jsx)("path", { d: "M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" })
+var SunGlyph = /* @__PURE__ */ (0, import_jsx_runtime98.jsxs)(import_jsx_runtime98.Fragment, { children: [
+  /* @__PURE__ */ (0, import_jsx_runtime98.jsx)("circle", { cx: "12", cy: "12", r: "4" }),
+  /* @__PURE__ */ (0, import_jsx_runtime98.jsx)("path", { d: "M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" })
 ] });
-var MoonGlyph = /* @__PURE__ */ (0, import_jsx_runtime97.jsx)("path", { d: "M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" });
+var MoonGlyph = /* @__PURE__ */ (0, import_jsx_runtime98.jsx)("path", { d: "M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" });
 function ThemeModeIcon({ size = 20, show = "action", ...svgProps2 }) {
   const { mode } = useTheme();
   const sun = show === "action" ? mode === "dark" : mode === "light";
-  return /* @__PURE__ */ (0, import_jsx_runtime97.jsx)(
+  return /* @__PURE__ */ (0, import_jsx_runtime98.jsx)(
     "svg",
     {
       width: size,
@@ -28523,7 +28818,7 @@ function ThemeToggle({
   if (!toggleTarget)
     return null;
   const label = getLabel(toggleTarget.mode);
-  return /* @__PURE__ */ (0, import_jsx_runtime97.jsx)(
+  return /* @__PURE__ */ (0, import_jsx_runtime98.jsx)(
     Button_default,
     {
       variant: "ghost",
@@ -28531,7 +28826,7 @@ function ThemeToggle({
       className,
       ariaLabel: label,
       title: label,
-      icon: /* @__PURE__ */ (0, import_jsx_runtime97.jsx)(ThemeModeIcon, {}),
+      icon: /* @__PURE__ */ (0, import_jsx_runtime98.jsx)(ThemeModeIcon, {}),
       onClick: () => {
         const next = toggleThemeMode();
         onToggle == null ? void 0 : onToggle(next);
@@ -28579,6 +28874,7 @@ function ThemeToggle({
   Combobox,
   CommandPalette,
   ComposedChart,
+  ConfirmDialogHost,
   ContextMenu,
   ContextMenuCheckboxItem,
   ContextMenuContent,
@@ -28589,6 +28885,7 @@ function ThemeToggle({
   ContextMenuRadioItem,
   ContextMenuSeparator,
   ContextMenuTrigger,
+  DANGEROUS_EXTENSIONS,
   DEFAULT_COLOR_PICKER_PALETTE,
   DEFAULT_RANGE_PRESETS,
   DashboardShell,
@@ -28714,8 +29011,10 @@ function ThemeToggle({
   WIZARD_DEFAULTS,
   WaterfallChart,
   Wizard,
+  alertDialog,
   computeContextMenuPosition,
   computeWaterfallSteps,
+  confirmDialog,
   createDefaultRangePresets,
   detectFileKindFromBuffer,
   detectIsMac,
@@ -28730,6 +29029,7 @@ function ThemeToggle({
   getThemes,
   getToggleTarget,
   initTheme,
+  isLikelyText,
   mergeSidebarTokensStyle,
   mergeTopbarTokensStyle,
   normalizeHex,

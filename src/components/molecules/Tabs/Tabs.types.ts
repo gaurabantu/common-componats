@@ -135,6 +135,19 @@ export interface TabsTriggerProps extends Omit<ButtonHTMLAttributes<HTMLButtonEl
   triggerLayout?: TabsTriggerLayout;
   /** Override parent `Tabs` `triggerAlign` for this tab only */
   triggerAlign?: TabsTriggerAlign;
+  /**
+   * Makes the tab closable (document / editor tabs). Shows a close (×) icon after the label and
+   * calls this when it is clicked, when the focused tab gets <kbd>Delete</kbd>, or on a
+   * middle-click. The caller removes the tab (and picks the next selected value) — the component
+   * never removes it on its own. Not offered on a disabled tab.
+   */
+  onClose?: () => void;
+  /**
+   * Tooltip for the close icon. The icon is pointer-only (a button cannot sit inside the tab
+   * button); keyboard and screen-reader users close with Delete, announced via `aria-keyshortcuts`.
+   * @default "Close tab"
+   */
+  closeLabel?: string;
 }
 
 export interface TabsContentProps extends HTMLAttributes<HTMLDivElement> {

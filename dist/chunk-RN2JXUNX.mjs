@@ -41,18 +41,90 @@ function parseAcceptString(accept) {
   }
   return { extensions, mimes };
 }
+var DANGEROUS_EXTENSIONS = [
+  ".php",
+  ".php3",
+  ".php4",
+  ".php5",
+  ".php7",
+  ".phtml",
+  ".phar",
+  ".pht",
+  ".phps",
+  ".jsp",
+  ".jspx",
+  ".jsw",
+  ".jsv",
+  ".asp",
+  ".aspx",
+  ".ascx",
+  ".ashx",
+  ".asmx",
+  ".asa",
+  ".cer",
+  ".cshtml",
+  ".vbhtml",
+  ".cgi",
+  ".pl",
+  ".py",
+  ".pyc",
+  ".rb",
+  ".sh",
+  ".bash",
+  ".zsh",
+  ".ksh",
+  ".csh",
+  ".exe",
+  ".dll",
+  ".com",
+  ".scr",
+  ".msi",
+  ".msp",
+  ".bat",
+  ".cmd",
+  ".ps1",
+  ".psm1",
+  ".vbs",
+  ".vbe",
+  ".js",
+  ".jse",
+  ".mjs",
+  ".wsf",
+  ".wsh",
+  ".hta",
+  ".jar",
+  ".war",
+  ".lnk",
+  ".reg",
+  ".cpl",
+  ".so",
+  ".dylib",
+  ".elf",
+  ".bin",
+  ".html",
+  ".htm",
+  ".xhtml",
+  ".shtml",
+  ".svgz"
+];
 function validateFilename(name) {
   if (!name || !name.trim())
     return "Invalid file name.";
   const base = name.replace(/^.*[/\\]/, "");
   if (base !== name)
     return "File name cannot contain path segments.";
-  if (/[\0\x00-\x08\x0b\x0c\x0e-\x1f]/.test(name))
+  if (/[\0\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/.test(name))
     return "File name contains invalid characters.";
   if (name.includes(".."))
     return "Invalid file name.";
   if (name.length > 240)
     return "File name is too long.";
+  if (/[. ]$/.test(name))
+    return "File name cannot end with a dot or a space.";
+  const segments = name.toLowerCase().split(".").slice(1, -1);
+  if (segments.some((seg) => DANGEROUS_EXTENSIONS.includes(`.${seg.trim()}`))) {
+    return `\u201C${name}\u201D has a hidden program or script extension.`;
+  }
   return null;
 }
 function getExtension(filename) {
@@ -80,12 +152,56 @@ function detectFileKindFromBuffer(buffer) {
   }
   if (u[0] === 80 && u[1] === 75 && (u[2] === 3 || u[2] === 5 || u[2] === 7))
     return "zip";
+  if (u.length >= 8 && u[0] === 208 && u[1] === 207 && u[2] === 17 && u[3] === 224 && u[4] === 161 && u[5] === 177 && u[6] === 26 && u[7] === 225) {
+    return "ole";
+  }
+  const tag = String.fromCharCode(u[0], u[1], u[2], u[3]);
+  if (u[0] === 0 && u[1] === 1 && u[2] === 0 && u[3] === 0 || ["true", "OTTO", "wOFF", "wOF2"].includes(tag)) {
+    return "font";
+  }
+  if (isExecutableHead(u))
+    return "executable";
   const head = new TextDecoder("utf-8", { fatal: false }).decode(u.slice(0, Math.min(256, u.length)));
   const trimmed = head.trimStart().toLowerCase();
   const lower = head.toLowerCase();
   if (trimmed.startsWith("<svg") || trimmed.startsWith("<?xml") && lower.includes("<svg"))
     return "svg";
   return "unknown";
+}
+function isExecutableHead(u) {
+  if (u.length < 2)
+    return false;
+  if (u[0] === 77 && u[1] === 90)
+    return true;
+  if (u.length >= 4) {
+    const b = u[0] << 24 | u[1] << 16 | u[2] << 8 | u[3];
+    const magics = [2135247942, 4277009102, 4277009103, 3472551422, 3489328638, 3405691582];
+    if (magics.includes(b >>> 0) || magics.includes(b))
+      return true;
+  }
+  let start = u[0] === 239 && u[1] === 187 && u[2] === 191 ? 3 : 0;
+  while (start < u.length && (u[start] === 32 || u[start] === 9 || u[start] === 10 || u[start] === 13))
+    start++;
+  const text = new TextDecoder("utf-8", { fatal: false }).decode(u.slice(start, start + 16)).toLowerCase();
+  return SCRIPT_OPENERS.some((p) => text.startsWith(p));
+}
+var SCRIPT_OPENERS = ["#!", "<?php", "<?=", "<%@", "<%=", "<% ", "<jsp:"];
+var SERVER_SCRIPT_IN_TEXT = /<\?php|<%@\s*page|<jsp:|<%=|<script[^>]+runat\s*=\s*["']?server/i;
+function isLikelyText(buffer) {
+  const u = new Uint8Array(buffer);
+  if (u.length === 0)
+    return false;
+  if (u[0] === 255 && u[1] === 254 || u[0] === 254 && u[1] === 255)
+    return true;
+  let control = 0;
+  for (let i = 0; i < u.length; i++) {
+    const c = u[i];
+    if (c === 0)
+      return false;
+    if (c < 32 && c !== 9 && c !== 10 && c !== 13 && c !== 12 && c !== 27)
+      control++;
+  }
+  return control / u.length < 0.01;
 }
 var KIND_TO_MIMES = {
   pdf: ["application/pdf"],
@@ -97,8 +213,23 @@ var KIND_TO_MIMES = {
   zip: [
     "application/zip",
     "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+    "application/vnd.ms-excel.sheet.macroenabled.12"
   ],
+  ole: ["application/vnd.ms-excel", "application/msword", "application/vnd.ms-powerpoint", "application/x-cfb"],
+  font: ["font/ttf", "font/otf", "font/woff", "font/woff2", "application/font-woff", "application/x-font-ttf"],
+  text: [
+    "text/plain",
+    "text/csv",
+    "text/tab-separated-values",
+    "application/json",
+    "application/xml",
+    "text/xml",
+    // Windows reports .csv as Excel.
+    "application/vnd.ms-excel"
+  ],
+  executable: [],
   unknown: []
 };
 var EXT_TO_KIND = {
@@ -111,7 +242,26 @@ var EXT_TO_KIND = {
   ".svg": "svg",
   ".zip": "zip",
   ".docx": "zip",
-  ".xlsx": "zip"
+  ".xlsx": "zip",
+  ".xlsm": "zip",
+  ".pptx": "zip",
+  ".xls": "ole",
+  ".doc": "ole",
+  ".ppt": "ole",
+  ".msg": "ole",
+  ".ttf": "font",
+  ".otf": "font",
+  ".woff": "font",
+  ".woff2": "font",
+  ".csv": "text",
+  ".txt": "text",
+  ".tsv": "text",
+  ".dat": "text",
+  ".prn": "text",
+  ".log": "text",
+  ".out": "text",
+  ".json": "text",
+  ".xml": "text"
 };
 function mimeMatchesDeclared(mime, declared) {
   const d = declared.toLowerCase().trim();
@@ -141,7 +291,7 @@ function mimeInAllowlist(mime, allowed) {
 function kindMatchesMimeAllowlist(kind, allowedMimeTypes) {
   if (allowedMimeTypes.length === 0)
     return true;
-  if (kind === "unknown")
+  if (kind === "unknown" || kind === "executable")
     return false;
   const expectedMimes = KIND_TO_MIMES[kind];
   return expectedMimes.some((m) => mimeInAllowlist(m, allowedMimeTypes));
@@ -173,6 +323,10 @@ async function validateFileSecurity(file, options) {
   const verifyMagic = options.verifyMagicBytes !== false && (hasRestriction || options.verifyMagicBytes === true);
   const scanContent = options.scanPdfForSqlInjection === true;
   const ext = getExtension(file.name);
+  const blockExecutables = options.blockExecutableContent !== false;
+  if (blockExecutables && !hasRestriction && DANGEROUS_EXTENSIONS.includes(ext)) {
+    return `\u201C${file.name}\u201D is a program or script and cannot be uploaded.`;
+  }
   if (hasRestriction) {
     if (allowedExtensions.length > 0 && !extensionAllowed(ext, allowedExtensions)) {
       return `\u201C${file.name}\u201D has a type that is not allowed.`;
@@ -181,14 +335,24 @@ async function validateFileSecurity(file, options) {
       return `\u201C${file.name}\u201D does not match an allowed file type.`;
     }
   }
-  if (!(verifyMagic && hasRestriction || scanContent)) {
+  if (!(verifyMagic && hasRestriction || scanContent || blockExecutables)) {
     return null;
   }
   const maxScan = Math.min((_c = options.maxScanBytes) != null ? _c : DEFAULT_SCAN_BYTES, DEFAULT_SCAN_BYTES * 4);
   const head = await file.slice(0, maxScan).arrayBuffer();
-  if (head.byteLength === 0)
-    return "File is empty.";
-  const kind = detectFileKindFromBuffer(head);
+  if (head.byteLength === 0) {
+    return verifyMagic && hasRestriction || scanContent ? "File is empty." : null;
+  }
+  let kind = detectFileKindFromBuffer(head);
+  if (kind === "unknown" && isLikelyText(head))
+    kind = "text";
+  if (blockExecutables) {
+    if (kind === "executable")
+      return `\u201C${file.name}\u201D is a program or script and cannot be uploaded.`;
+    if (kind === "text" && SERVER_SCRIPT_IN_TEXT.test(new TextDecoder("utf-8", { fatal: false }).decode(head))) {
+      return `\u201C${file.name}\u201D contains server-side script code and cannot be uploaded.`;
+    }
+  }
   if (verifyMagic && hasRestriction) {
     if (kind === "unknown") {
       return `\u201C${file.name}\u201D could not be verified as a supported file format.`;
@@ -247,6 +411,7 @@ function useFilePicker(options = {}) {
     verifyMagicBytes,
     scanPdfForSqlInjection = false,
     maxScanBytes,
+    blockExecutableContent,
     capture,
     onFiles,
     onError,
@@ -263,9 +428,10 @@ function useFilePicker(options = {}) {
       allowedMimeTypes,
       verifyMagicBytes: verifyMagicBytes !== void 0 ? verifyMagicBytes : hasAllowlist,
       scanPdfForSqlInjection,
-      maxScanBytes
+      maxScanBytes,
+      blockExecutableContent
     }),
-    [accept, allowedExtensions, allowedMimeTypes, verifyMagicBytes, hasAllowlist, scanPdfForSqlInjection, maxScanBytes]
+    [accept, allowedExtensions, allowedMimeTypes, verifyMagicBytes, hasAllowlist, scanPdfForSqlInjection, maxScanBytes, blockExecutableContent]
   );
   const validateSync = useCallback(
     (files) => {
@@ -382,6 +548,7 @@ var FileUpload = React.memo(function FileUpload2({
   verifyMagicBytes,
   scanPdfForSqlInjection = false,
   maxScanBytes,
+  blockExecutableContent,
   capture,
   onFilesChange,
   onError,
@@ -417,6 +584,7 @@ var FileUpload = React.memo(function FileUpload2({
     verifyMagicBytes,
     scanPdfForSqlInjection,
     maxScanBytes,
+    blockExecutableContent,
     capture,
     onFiles: onFilesChange,
     onError,
@@ -549,12 +717,14 @@ var Dropzone = FileUpload;
 
 export {
   parseAcceptString,
+  DANGEROUS_EXTENSIONS,
   validateFilename,
   detectFileKindFromBuffer,
+  isLikelyText,
   validateFileSecurity,
   validateFilesSecurity,
   useFilePicker,
   FileUpload_default,
   Dropzone
 };
-//# sourceMappingURL=chunk-H47XSGHY.mjs.map
+//# sourceMappingURL=chunk-RN2JXUNX.mjs.map

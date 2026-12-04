@@ -29,6 +29,11 @@ export interface UseFilePickerOptions {
   scanPdfForSqlInjection?: boolean;
   /** Max bytes read for magic-byte / content scans (default 256 KiB). */
   maxScanBytes?: number;
+  /**
+   * Refuse programs and server-side scripts (by content and by extension, incl. hidden double
+   * extensions) even without an allow-list. @default true
+   */
+  blockExecutableContent?: boolean;
   /** Passed to the native input. */
   capture?: boolean | "user" | "environment";
   /** Called with the validated files. */
@@ -106,6 +111,7 @@ export function useFilePicker(options: UseFilePickerOptions = {}): UseFilePicker
     verifyMagicBytes,
     scanPdfForSqlInjection = false,
     maxScanBytes,
+    blockExecutableContent,
     capture,
     onFiles,
     onError,
@@ -130,8 +136,9 @@ export function useFilePicker(options: UseFilePickerOptions = {}): UseFilePicker
       verifyMagicBytes: verifyMagicBytes !== undefined ? verifyMagicBytes : hasAllowlist,
       scanPdfForSqlInjection,
       maxScanBytes,
+      blockExecutableContent,
     }),
-    [accept, allowedExtensions, allowedMimeTypes, verifyMagicBytes, hasAllowlist, scanPdfForSqlInjection, maxScanBytes],
+    [accept, allowedExtensions, allowedMimeTypes, verifyMagicBytes, hasAllowlist, scanPdfForSqlInjection, maxScanBytes, blockExecutableContent],
   );
 
   const validateSync = useCallback(

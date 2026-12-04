@@ -529,3 +529,40 @@
 .ds-tabs__panel[hidden] {
   display: none !important;
 }
+
+/* Closable tab: close (×) icon after the label. Pointer target only — keyboard closes with Delete. */
+.ds-tabs__trigger-close {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 1.25em;
+  height: 1.25em;
+  margin-inline-start: var(--space-0, 4px);
+  border-radius: var(--radius-xs, 4px);
+  color: var(--color-text-secondary);
+  opacity: 0.7;
+  cursor: pointer;
+  transition: background-color var(--duration-instant, 100ms) ease, opacity var(--duration-instant, 100ms) ease;
+}
+
+.ds-tabs__trigger-close svg {
+  width: 0.875em;
+  height: 0.875em;
+}
+
+.ds-tabs__trigger:hover .ds-tabs__trigger-close,
+.ds-tabs__trigger[data-state="active"] .ds-tabs__trigger-close {
+  opacity: 1;
+}
+
+.ds-tabs__trigger-close:hover {
+  color: var(--color-text-primary);
+  background: color-mix(in srgb, var(--color-text-primary) 10%, transparent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ds-tabs__trigger-close {
+    transition: none;
+  }
+}

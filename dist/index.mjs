@@ -115,15 +115,17 @@ import {
   Form_default
 } from "./chunk-WOSVSHUU.mjs";
 import {
+  DANGEROUS_EXTENSIONS,
   Dropzone,
   FileUpload_default,
   detectFileKindFromBuffer,
+  isLikelyText,
   parseAcceptString,
   useFilePicker,
   validateFileSecurity,
   validateFilename,
   validateFilesSecurity
-} from "./chunk-H47XSGHY.mjs";
+} from "./chunk-RN2JXUNX.mjs";
 import {
   BottomSheet,
   Drawer_default,
@@ -200,7 +202,7 @@ import {
   TabsContent,
   TabsList,
   TabsTrigger
-} from "./chunk-KHTUJ7RA.mjs";
+} from "./chunk-IRYMRMJW.mjs";
 import "./chunk-PJMOYZUL.mjs";
 import {
   PolarChart_default
@@ -394,6 +396,88 @@ import {
 import {
   ToggleButton_default
 } from "./chunk-Y2Y53G35.mjs";
+
+// src/components/molecules/AlertDialog/confirm.tsx
+import { useEffect, useState } from "react";
+import { jsx } from "react/jsx-runtime";
+var queue = [];
+var listeners = /* @__PURE__ */ new Set();
+var hosts = [];
+var nextId = 1;
+function notify() {
+  listeners.forEach((l) => l());
+}
+function normalise(opts) {
+  return typeof opts === "string" ? { title: opts } : opts;
+}
+function enqueue(kind, opts) {
+  if (hosts.length === 0) {
+    if (typeof console !== "undefined") {
+      console.warn("[ui-common-components] confirmDialog/alertDialog called with no <ConfirmDialogHost /> mounted.");
+    }
+    return Promise.resolve(false);
+  }
+  return new Promise((resolve) => {
+    queue.push({ id: nextId++, kind, options: normalise(opts), resolve });
+    notify();
+  });
+}
+function confirmDialog(opts) {
+  return enqueue("confirm", opts);
+}
+function alertDialog(opts) {
+  return enqueue("alert", opts).then(() => void 0);
+}
+function ConfirmDialogHost({ zIndex }) {
+  var _a, _b, _c;
+  const [, force] = useState(0);
+  const [token] = useState(() => Symbol("ConfirmDialogHost"));
+  useEffect(() => {
+    hosts.push(token);
+    const listener = () => force((n) => n + 1);
+    listeners.add(listener);
+    notify();
+    return () => {
+      hosts.splice(hosts.indexOf(token), 1);
+      listeners.delete(listener);
+      if (hosts.length === 0)
+        queue.splice(0).forEach((r) => r.resolve(false));
+      notify();
+    };
+  }, [token]);
+  const current = hosts[0] === token ? queue[0] : void 0;
+  if (!current)
+    return null;
+  const { kind, options } = current;
+  let answered = false;
+  const settle = (value) => {
+    if (answered)
+      return;
+    answered = true;
+    if (queue[0] === current)
+      queue.shift();
+    current.resolve(value);
+    notify();
+  };
+  return /* @__PURE__ */ jsx(
+    AlertDialog,
+    {
+      isOpen: true,
+      title: options.title,
+      description: options.description,
+      variant: (_a = options.variant) != null ? _a : kind === "confirm" ? "warning" : "info",
+      destructive: options.destructive,
+      showCancel: kind === "confirm",
+      confirmText: (_b = options.confirmText) != null ? _b : kind === "confirm" ? "Confirm" : "OK",
+      cancelText: (_c = options.cancelText) != null ? _c : "Cancel",
+      zIndex,
+      onConfirm: () => settle(true),
+      onCancel: () => settle(false),
+      onClose: () => settle(false)
+    },
+    current.id
+  );
+}
 export {
   Accordion,
   AccordionContent,
@@ -433,6 +517,7 @@ export {
   Combobox,
   CommandPalette_default as CommandPalette,
   ComposedChart_default as ComposedChart,
+  ConfirmDialogHost,
   ContextMenu,
   ContextMenuCheckboxItem,
   ContextMenuContent,
@@ -443,6 +528,7 @@ export {
   ContextMenuRadioItem,
   ContextMenuSeparator,
   ContextMenuTrigger,
+  DANGEROUS_EXTENSIONS,
   DEFAULT_COLOR_PICKER_PALETTE,
   DEFAULT_RANGE_PRESETS,
   DashboardShell_default as DashboardShell,
@@ -568,8 +654,10 @@ export {
   WIZARD_DEFAULTS,
   WaterfallChart_default as WaterfallChart,
   Wizard_default as Wizard,
+  alertDialog,
   computeContextMenuPosition,
   computeWaterfallSteps,
+  confirmDialog,
   createDefaultRangePresets,
   detectFileKindFromBuffer,
   detectIsMac,
@@ -584,6 +672,7 @@ export {
   getThemes,
   getToggleTarget,
   initTheme,
+  isLikelyText,
   mergeSidebarTokensStyle,
   mergeTopbarTokensStyle,
   normalizeHex,

@@ -65,6 +65,12 @@ export interface FileUploadProps extends Omit<HTMLAttributes<HTMLDivElement>, "o
   scanPdfForSqlInjection?: boolean;
   /** Max bytes read for magic-byte and content scans (default 256 KiB) */
   maxScanBytes?: number;
+  /**
+   * Refuse programs and server-side scripts — by content (EXE/ELF/Mach-O, `#!`, PHP/JSP/ASP) and by
+   * extension, including a hidden double extension (`invoice.php.xlsx`) — even without an allow-list.
+   * @default true
+   */
+  blockExecutableContent?: boolean;
   /** Passed to the native file input */
   capture?: boolean | "user" | "environment";
   onFilesChange?: (files: File[]) => void;

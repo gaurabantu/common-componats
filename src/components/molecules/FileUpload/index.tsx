@@ -53,6 +53,7 @@ const FileUpload = React.memo(function FileUpload({
   verifyMagicBytes,
   scanPdfForSqlInjection = false,
   maxScanBytes,
+  blockExecutableContent,
   capture,
   onFilesChange,
   onError,
@@ -89,6 +90,7 @@ const FileUpload = React.memo(function FileUpload({
     verifyMagicBytes,
     scanPdfForSqlInjection,
     maxScanBytes,
+    blockExecutableContent,
     capture,
     onFiles: onFilesChange,
     onError,
@@ -243,5 +245,7 @@ export {
   validateFileSecurity,
   validateFilesSecurity,
   parseAcceptString,
+  isLikelyText,
+  DANGEROUS_EXTENSIONS,
 } from "./fileUploadSecurity";
 export type { DetectedKind, FileUploadSecurityOptions } from "./fileUploadSecurity";

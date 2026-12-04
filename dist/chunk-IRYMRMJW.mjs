@@ -20,6 +20,9 @@ function toCssLength(v) {
     return void 0;
   return typeof v === "number" ? `${v}px` : v;
 }
+function idPart(value) {
+  return value.replace(/\s+/g, "_");
+}
 var TabsContext = createContext(null);
 function useTabsContext(component) {
   const ctx = useContext(TabsContext);
@@ -298,16 +301,20 @@ var TabsTrigger = React.memo(function TabsTrigger2({
   type = "button",
   triggerLayout: triggerLayoutProp,
   triggerAlign: triggerAlignProp,
+  onClose,
+  closeLabel = "Close tab",
   onClick,
   onKeyDown,
+  onAuxClick,
   ...rest
 }) {
   const ctx = useTabsContext("TabsTrigger");
   const selected = ctx.value === value;
-  const tabId = `${ctx.baseId}-tab-${value}`;
-  const panelId = `${ctx.baseId}-panel-${value}`;
+  const tabId = `${ctx.baseId}-tab-${idPart(value)}`;
+  const panelId = `${ctx.baseId}-panel-${idPart(value)}`;
   const triggerLayout = triggerLayoutProp != null ? triggerLayoutProp : ctx.triggerLayout;
   const triggerAlign = triggerAlignProp != null ? triggerAlignProp : ctx.triggerAlign;
+  const closable = onClose != null && !disabled;
   return /* @__PURE__ */ jsxs(
     "button",
     {
@@ -324,11 +331,18 @@ var TabsTrigger = React.memo(function TabsTrigger2({
       "data-state": selected ? "active" : "inactive",
       "data-tab-value": value,
       "data-disabled": disabled ? "true" : void 0,
+      "data-closable": closable ? "true" : void 0,
+      "aria-keyshortcuts": closable ? "Delete" : void 0,
       disabled,
       onKeyDown: (e) => {
         onKeyDown == null ? void 0 : onKeyDown(e);
         if (e.defaultPrevented || disabled)
           return;
+        if (closable && e.key === "Delete") {
+          e.preventDefault();
+          onClose == null ? void 0 : onClose();
+          return;
+        }
         if (ctx.activationMode === "manual" && (e.key === "Enter" || e.key === " " || e.code === "Space")) {
           e.preventDefault();
           ctx.setValue(value);
@@ -339,9 +353,35 @@ var TabsTrigger = React.memo(function TabsTrigger2({
         if (!disabled)
           ctx.setValue(value);
       },
+      onAuxClick: (e) => {
+        onAuxClick == null ? void 0 : onAuxClick(e);
+        if (closable && e.button === 1 && !e.defaultPrevented) {
+          e.preventDefault();
+          onClose == null ? void 0 : onClose();
+        }
+      },
       children: [
         icon != null ? /* @__PURE__ */ jsx("span", { className: "ds-tabs__trigger-icon", "aria-hidden": true, children: icon }) : null,
-        /* @__PURE__ */ jsx("span", { className: "ds-tabs__trigger-text", children })
+        /* @__PURE__ */ jsx("span", { className: "ds-tabs__trigger-text", children }),
+        closable ? (
+          // Pointer-only: a nested <button> inside role="tab" is invalid, so keyboard users close
+          // with Delete (aria-keyshortcuts above). stopPropagation keeps the click from selecting.
+          /* @__PURE__ */ jsx(
+            "span",
+            {
+              className: "ds-tabs__trigger-close",
+              "aria-hidden": true,
+              title: closeLabel,
+              "data-testid": "tabs-trigger-close",
+              onMouseDown: (e) => e.stopPropagation(),
+              onClick: (e) => {
+                e.stopPropagation();
+                onClose == null ? void 0 : onClose();
+              },
+              children: /* @__PURE__ */ jsx("svg", { viewBox: "0 0 16 16", width: "1em", height: "1em", fill: "none", stroke: "currentColor", strokeWidth: "1.75", strokeLinecap: "round", children: /* @__PURE__ */ jsx("path", { d: "M4 4l8 8M12 4l-8 8" }) })
+            }
+          )
+        ) : null
       ]
     }
   );
@@ -363,8 +403,8 @@ var TabsContent = React.memo(function TabsContent2({
     {
       ...rest,
       role: "tabpanel",
-      id: `${ctx.baseId}-panel-${value}`,
-      "aria-labelledby": `${ctx.baseId}-tab-${value}`,
+      id: `${ctx.baseId}-panel-${idPart(value)}`,
+      "aria-labelledby": `${ctx.baseId}-tab-${idPart(value)}`,
       className: cls("ds-tabs__panel", className),
       "data-state": selected ? "active" : "inactive",
       "data-value": value,
@@ -383,4 +423,4 @@ export {
   TabsContent,
   Tabs_default
 };
-//# sourceMappingURL=chunk-KHTUJ7RA.mjs.map
+//# sourceMappingURL=chunk-IRYMRMJW.mjs.map

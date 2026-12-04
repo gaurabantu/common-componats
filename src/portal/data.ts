@@ -7,7 +7,7 @@ export const PRODUCT = {
   name: "Infinia Design System",
   packageName: "ui-common-components",
   hooksPackage: "ui-common-hooks",
-  version: "1.0.0",
+  version: "1.0.1",
   hooksVersion: "0.3.0",
   tokensVersion: "2.0.0",
   owner: "UI Platform team",
@@ -118,7 +118,7 @@ export const INVENTORY: InventoryGroup[] = [
       { name: "Card", description: "Bordered / elevated surface, compound header, interactive tiles.", status: "stable", story: `${M}Card`, props: "CardProps" },
       { name: "List", description: "Settings-style rows: icon, title, badge, description, action.", status: "new", story: `${M}List`, props: "ListItemProps" },
       { name: "Grid", description: "Responsive column / auto-fit grid.", status: "stable", story: `${M}Grid`, props: "GridProps" },
-      { name: "Tabs", description: "Line, minimal and segmented tabs with icons (ARIA APG).", status: "stable", story: `${M}Tabs`, props: "TabsProps" },
+      { name: "Tabs", description: "Line, minimal and segmented tabs with icons; closable tabs (ARIA APG).", status: "stable", story: `${M}Tabs`, props: "TabsProps" },
       { name: "Accordion", description: "Disclosure sections, single or multiple.", status: "stable", story: `${M}Accordion`, props: "AccordionProps" },
       { name: "Stepper", description: "Multi-step progress with icons and markers.", status: "stable", story: `${M}Stepper`, props: "StepperProps" },
       { name: "Wizard", description: "Stepper + per-step validation + review step; focus moves to each step heading.", status: "new", story: `${M}Wizard`, props: "WizardProps" },
@@ -135,7 +135,7 @@ export const INVENTORY: InventoryGroup[] = [
     items: [
       { name: "Modal", description: "Dialog with description, initial focus, inside/outside scroll, mobile fullscreen, confirm loading.", status: "stable", story: `${M}Modal`, props: "ModalProps" },
       { name: "Drawer / Sheet", description: "Side panel on any edge — focus-trapped, sticky footer, non-modal option.", status: "new", story: `${M}Drawer`, props: "DrawerProps" },
-      { name: "AlertDialog", description: "Confirm / destructive decision dialog.", status: "stable", story: `${M}AlertDialog`, props: "AlertDialogProps" },
+      { name: "AlertDialog", description: "Confirm / destructive decision dialog; `await confirmDialog()` Promise API.", status: "stable", story: `${M}AlertDialog`, props: "AlertDialogProps" },
       { name: "Popover", description: "Anchored floating panel.", status: "stable", story: `${M}Popover`, props: "PopoverProps" },
       { name: "Calendar", description: "Month grid with keyboard navigation.", status: "stable", story: `${M}Calendar`, props: "CalendarProps" },
       { name: "LoadingOverlay", description: "Container or full-screen veil; blocking (aria-busy) or non-blocking.", status: "stable", story: `${M}LoadingOverlay`, props: "LoadingOverlayProps" },
@@ -216,9 +216,24 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: "1.0.1",
+    date: "04 Dec 2026",
+    status: "current",
+    summary: "Upload hardening (CWE-434): FileUpload and useFilePicker refuse programs and scripts, and can content-check CSV, TXT, DAT, JSON and legacy .xls. Closable tabs and a Promise confirm API.",
+    changes: [
+      { type: "added", text: "FileUpload / useFilePicker — `blockExecutableContent` (default on): refuses Windows/Linux/macOS executables, `#!` scripts and PHP/JSP/ASP pages by content, and program/script extensions even without an allow-list. Pass `false` for the old behaviour." },
+      { type: "added", text: "Content checks for text business files (.csv, .txt, .tsv, .dat, .json, .xml …), legacy Office (.xls, .doc — OLE) and fonts, so `verifyMagicBytes` can stay on for them. Server-side code inside a text file is refused." },
+      { type: "changed", text: "validateFilename — refuses a trailing dot or space and a hidden double extension (`invoice.php.xlsx`). Normal dotted names (`TB.Jan.2026.xlsx`) are still accepted." },
+      { type: "added", text: "Exports `isLikelyText` and `DANGEROUS_EXTENSIONS`." },
+      { type: "added", text: "TabsTrigger — `onClose` / `closeLabel` for closable (document / editor) tabs: × icon, Delete on the focused tab (`aria-keyshortcuts`) and middle-click. The caller removes the tab." },
+      { type: "added", text: "`confirmDialog()` / `alertDialog()` + `<ConfirmDialogHost />` — Promise API over AlertDialog: `if (!(await confirmDialog(\"Delete?\"))) return;`. Requests queue; no host → resolves `false`." },
+      { type: "fixed", text: "Tabs — a value containing spaces no longer produces an invalid tab/panel id (`aria-controls` broke, axe critical)." },
+    ],
+  },
+  {
     version: "1.0.0",
     date: "03 Dec 2026",
-    status: "current",
+    status: "previous",
     summary: "First stable release: AI-ready OpenUI charts, every story checked with axe, and 8 of 8 compliance reviews passed.",
     changes: [
       { type: "added", text: "OpenUI — `AreaChart`, `RadarChart`, `WaterfallChart` and `ScatterChart` wrappers (15 components, 7 charts) and the AI/OpenUI stories (agent answer, streaming, chart gallery, system prompt, actions)." },
