@@ -1,6 +1,7 @@
 import React from "react";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import axe from "axe-core";
 import AppSidebar from "./index";
 import type { AppSidebarSection } from "./AppSidebar.types";
 
@@ -479,5 +480,313 @@ describe("AppSidebar — collapsed rail parent expands the rail (Sprint 9)", () 
     await new Promise((r) => requestAnimationFrame(() => r(null)));
     expect(projects()).toHaveFocus();
     expect(projects()).toHaveAttribute("aria-expanded", "true");
+  });
+});
+
+describe("AppSidebar — nested chevron size (0×0 regression)", () => {
+  it.each([
+    ["comfortable", "16"],
+    ["compact", "14"],
+  ] as const)("%s: nested-parent chevron svg has explicit %spx dimensions", (density, px) => {
+    const { container } = render(<AppSidebar sections={sections} density={density} />);
+    const svg = container.querySelector(".app-sidebar__chevron svg");
+    expect(svg).not.toBeNull();
+    expect(svg).toHaveAttribute("width", px);
+    expect(svg).toHaveAttribute("height", px);
+  });
+
+  it("profile arrow uses the same sized chevron", () => {
+    const { container } = render(<AppSidebar sections={sections} user={{ name: "Jo", onClick: () => {} }} />);
+    expect(container.querySelector(".app-sidebar__profile-arrow svg")).toHaveAttribute("width", "16");
+  });
+});
+
+const foldSections: AppSidebarSection[] = [
+  {
+    id: "projects",
+    tier: "secondary",
+    grouping: "label",
+    label: "Projects",
+    collapsible: true,
+    items: [{ id: "ask", label: "Ask Atlas" }],
+  },
+  {
+    id: "pinned",
+    tier: "secondary",
+    grouping: "label",
+    label: "Pinned",
+    collapsible: true,
+    defaultCollapsed: true,
+    items: [{ id: "pin-1", label: "Q3 plan" }],
+  },
+  {
+    id: "static",
+    tier: "tertiary",
+    grouping: "label",
+    label: "Static",
+    items: [{ id: "s-1", label: "Static item" }],
+  },
+];
+
+describe("AppSidebar — collapsible section labels", () => {
+  const toggle = (name: RegExp | string) => screen.getByRole("button", { name });
+  // Node's built-in (file-less) localStorage can shadow jsdom's — use an in-memory stub (as above).
+  let restoreStorage: (() => void) | null = null;
+  beforeEach(() => {
+    const store = new Map<string, string>();
+    const original = Object.getOwnPropertyDescriptor(window, "localStorage");
+    Object.defineProperty(window, "localStorage", {
+      configurable: true,
+      value: {
+        getItem: (k: string) => store.get(k) ?? null,
+        setItem: (k: string, v: string) => void store.set(k, v),
+        removeItem: (k: string) => void store.delete(k),
+        clear: () => store.clear(),
+      },
+    });
+    restoreStorage = () => {
+      if (original) Object.defineProperty(window, "localStorage", original);
+    };
+  });
+  afterEach(() => restoreStorage?.());
+
+  it("static labels (no collapsible) render exactly as before: a div, not a button", () => {
+    const { container } = render(<AppSidebar sections={foldSections} />);
+    const label = within(container.querySelector('[data-grouping="label"]:last-child') as HTMLElement).getByText("Static");
+    expect(label.tagName).toBe("DIV");
+    expect(screen.queryByRole("button", { name: "Static" })).toBeNull();
+  });
+
+  it("label is a disclosure button whose name equals the visible label, wired to its list", () => {
+    render(<AppSidebar sections={foldSections} />);
+    const btn = toggle("Projects");
+    expect(btn).toHaveAttribute("aria-expanded", "true");
+    const list = document.getElementById(btn.getAttribute("aria-controls") ?? "");
+    expect(list?.tagName).toBe("UL");
+    expect(list).not.toHaveAttribute("hidden");
+    expect(screen.getByRole("button", { name: "Ask Atlas" })).toBeInTheDocument();
+  });
+
+  it("defaultCollapsed folds the section: items leave the a11y tree, aria-controls still resolves", () => {
+    render(<AppSidebar sections={foldSections} />);
+    const btn = toggle("Pinned");
+    expect(btn).toHaveAttribute("aria-expanded", "false");
+    const list = document.getElementById(btn.getAttribute("aria-controls") ?? "");
+    expect(list).toHaveAttribute("hidden");
+    expect(screen.queryByRole("button", { name: "Q3 plan" })).toBeNull();
+  });
+
+  it.each([
+    ["click", null],
+    ["Enter", "{Enter}"],
+    ["Space", " "],
+  ])("uncontrolled: %s toggles and reports ids", async (_k, key) => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(<AppSidebar sections={foldSections} onCollapsedSectionsChange={onChange} />);
+    const btn = toggle("Projects");
+    if (key) {
+      act(() => btn.focus());
+      await user.keyboard(key);
+    } else {
+      await user.click(btn);
+    }
+    expect(btn).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryByRole("button", { name: "Ask Atlas" })).toBeNull();
+    expect(onChange).toHaveBeenLastCalledWith(expect.arrayContaining(["projects", "pinned"]));
+    expect(btn).toHaveFocus();
+    await user.click(btn);
+    expect(btn).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByRole("button", { name: "Ask Atlas" })).toBeInTheDocument();
+  });
+
+  it("defaultCollapsedSectionIds unions with section defaults", () => {
+    render(<AppSidebar sections={foldSections} defaultCollapsedSectionIds={["projects"]} />);
+    expect(toggle("Projects")).toHaveAttribute("aria-expanded", "false");
+    expect(toggle("Pinned")).toHaveAttribute("aria-expanded", "false");
+  });
+
+  it("controlled: collapsedSectionIds drives state; clicks only request a change", async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    const { rerender } = render(
+      <AppSidebar sections={foldSections} collapsedSectionIds={[]} onCollapsedSectionsChange={onChange} />
+    );
+    expect(toggle("Pinned")).toHaveAttribute("aria-expanded", "true");
+    await user.click(toggle("Projects"));
+    expect(onChange).toHaveBeenCalledWith(["projects"]);
+    expect(toggle("Projects")).toHaveAttribute("aria-expanded", "true");
+    rerender(
+      <AppSidebar sections={foldSections} collapsedSectionIds={["projects"]} onCollapsedSectionsChange={onChange} />
+    );
+    expect(toggle("Projects")).toHaveAttribute("aria-expanded", "false");
+  });
+
+  it("persists folded sections with persistenceKey and restores them over section defaults", async () => {
+    const user = userEvent.setup();
+    const { unmount } = render(<AppSidebar sections={foldSections} persistenceKey="sb-test" />);
+    await user.click(toggle("Projects"));
+    await user.click(toggle("Pinned"));
+    const stored = JSON.parse(window.localStorage.getItem("sb-test") ?? "null");
+    expect(stored).toMatchObject({ collapsed: false, collapsedSections: ["projects"] });
+    unmount();
+    render(<AppSidebar sections={foldSections} persistenceKey="sb-test" />);
+    expect(toggle("Projects")).toHaveAttribute("aria-expanded", "false");
+    expect(toggle("Pinned")).toHaveAttribute("aria-expanded", "true");
+  });
+
+  it("reads old payloads without collapsedSections (section defaults apply)", () => {
+    window.localStorage.setItem("sb-test", JSON.stringify({ collapsed: false, expanded: [] }));
+    render(<AppSidebar sections={foldSections} persistenceKey="sb-test" />);
+    expect(toggle("Pinned")).toHaveAttribute("aria-expanded", "false");
+    expect(toggle("Projects")).toHaveAttribute("aria-expanded", "true");
+  });
+
+  it("sidebars without collapsible sections keep the old payload shape", () => {
+    render(<AppSidebar sections={sections} persistenceKey="sb-test" />);
+    const stored = JSON.parse(window.localStorage.getItem("sb-test") ?? "null");
+    expect(stored).not.toHaveProperty("collapsedSections");
+  });
+
+  it("folded section containing the active item stays folded and says so in its name", () => {
+    const { container } = render(<AppSidebar sections={foldSections} activeItemId="pin-1" />);
+    const btn = toggle("Pinned (contains current page)");
+    expect(btn).toHaveAttribute("aria-expanded", "false");
+    expect(btn).not.toHaveAttribute("aria-current");
+    expect(container.querySelector(".app-sidebar__section-current-dot")).toBeInTheDocument();
+  });
+
+  it("unfolding drops the hint: name is the visible label again", async () => {
+    const user = userEvent.setup();
+    render(<AppSidebar sections={foldSections} activeItemId="pin-1" />);
+    await user.click(toggle("Pinned (contains current page)"));
+    expect(toggle("Pinned")).toHaveAttribute("aria-expanded", "true");
+    expect(toggle("Pinned")).not.toHaveAttribute("aria-label");
+  });
+
+  it("collapsed rail: folded sections still show their item icons (rail ignores folding)", () => {
+    render(<AppSidebar sections={foldSections} defaultCollapsed />);
+    expect(screen.getByRole("button", { name: "Q3 plan" })).toBeInTheDocument();
+  });
+
+  it("collapsible is ignored without grouping=label", () => {
+    render(
+      <AppSidebar
+        sections={[{ id: "x", tier: "primary", grouping: "spacing", label: "X", collapsible: true, items: [{ id: "a", label: "A" }] }]}
+      />
+    );
+    expect(screen.queryByRole("button", { name: "X" })).toBeNull();
+    expect(screen.getByRole("button", { name: "A" })).toBeInTheDocument();
+  });
+
+  it("axe: no ARIA / name violations (open and folded)", async () => {
+    const user = userEvent.setup();
+    const { container } = render(<AppSidebar sections={foldSections} activeItemId="pin-1" />);
+    const rules = {
+      runOnly: {
+        type: "rule" as const,
+        values: ["aria-allowed-attr", "aria-valid-attr-value", "aria-valid-attr", "button-name", "aria-prohibited-attr", "nested-interactive", "duplicate-id-aria", "list", "listitem", "label-content-name-mismatch"],
+      },
+    };
+    let res = await axe.run(container, rules);
+    expect(res.violations.map((v) => v.id)).toEqual([]);
+    await user.click(toggle("Projects"));
+    res = await axe.run(container, rules);
+    expect(res.violations.map((v) => v.id)).toEqual([]);
+  });
+});
+
+describe("AppSidebar — header logo slot", () => {
+  const wordmark = <svg data-testid="wordmark" viewBox="0 0 120 24"><text x="0" y="18">ATLAS</text></svg>;
+  const mark = <svg data-testid="mark" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /></svg>;
+
+  it("icon + title render unchanged (tile + title paragraph)", () => {
+    const { container } = render(
+      <AppSidebar sections={sections} header={{ icon: <span data-testid="ic" />, title: "Control", subtitle: "Ws" }} />
+    );
+    const tile = container.querySelector(".app-sidebar__header-icon");
+    expect(tile).toContainElement(screen.getByTestId("ic"));
+    expect(container.querySelector(".app-sidebar__logo")).toBeNull();
+    expect(container.querySelector(".app-sidebar__header")).not.toHaveClass("app-sidebar__header--logo");
+    expect(container.querySelector(".app-sidebar__title")).toHaveTextContent("Control");
+    // toggle stays first in the header row by default
+    expect(container.querySelector(".app-sidebar__header")?.firstElementChild).toHaveClass("app-sidebar__collapse");
+  });
+
+  it("logo renders unboxed (no 40px tile) and is named by logoLabel when there is no title", () => {
+    const { container } = render(<AppSidebar sections={sections} header={{ logo: wordmark, logoLabel: "Atlas" }} />);
+    const logo = container.querySelector(".app-sidebar__logo");
+    expect(logo).toContainElement(screen.getByTestId("wordmark"));
+    expect(logo?.closest(".app-sidebar__header-icon")).toBeNull();
+    expect(screen.getByRole("img", { name: "Atlas" })).toBe(logo);
+    expect(container.querySelector(".app-sidebar__title")).toBeNull();
+  });
+
+  it("logo with its own aria-label is used as is", () => {
+    render(
+      <AppSidebar
+        sections={sections}
+        header={{ logo: <svg role="img" aria-label="Atlas home" viewBox="0 0 10 10" /> }}
+      />
+    );
+    expect(screen.getByRole("img", { name: "Atlas home" })).toBeInTheDocument();
+  });
+
+  it("logo + title: logo is decorative, title names the header", () => {
+    const { container } = render(<AppSidebar sections={sections} header={{ logo: wordmark, title: "Atlas" }} />);
+    expect(container.querySelector(".app-sidebar__logo")).toHaveAttribute("aria-hidden", "true");
+    expect(container.querySelector(".app-sidebar__title")).toHaveTextContent("Atlas");
+  });
+
+  it("warns in dev when a logo has no accessible name", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    render(<AppSidebar sections={sections} header={{ logo: wordmark }} />);
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining("logoLabel"));
+    warn.mockRestore();
+  });
+
+  it("rail shows logoCollapsed with the same name", () => {
+    render(
+      <AppSidebar sections={sections} defaultCollapsed header={{ logo: wordmark, logoCollapsed: mark, logoLabel: "Atlas" }} />
+    );
+    expect(screen.queryByTestId("wordmark")).toBeNull();
+    expect(screen.getByRole("img", { name: "Atlas" })).toContainElement(screen.getByTestId("mark"));
+  });
+
+  it("rail falls back to icon, then nothing", () => {
+    const { container, unmount } = render(
+      <AppSidebar sections={sections} defaultCollapsed header={{ logo: wordmark, icon: <span data-testid="ic" />, logoLabel: "Atlas" }} />
+    );
+    expect(container.querySelector(".app-sidebar__header-icon")).toContainElement(screen.getByTestId("ic"));
+    expect(screen.queryByTestId("wordmark")).toBeNull();
+    unmount();
+    const r2 = render(<AppSidebar sections={sections} defaultCollapsed header={{ logo: wordmark, logoLabel: "Atlas" }} />);
+    expect(r2.container.querySelector(".app-sidebar__logo, .app-sidebar__header-icon")).toBeNull();
+  });
+});
+
+describe("AppSidebar — collapseTogglePosition", () => {
+  it("end: toggle sits after header content and trailing, and stays in the rail", () => {
+    const { container } = render(
+      <AppSidebar
+        sections={sections}
+        collapseTogglePosition="end"
+        header={{ logo: <svg viewBox="0 0 10 10" />, logoLabel: "Atlas", trailing: <span data-testid="tr" /> }}
+      />
+    );
+    const header = container.querySelector(".app-sidebar__header")!;
+    expect(header).toHaveClass("app-sidebar__header--toggle-end");
+    expect(header.lastElementChild).toHaveClass("app-sidebar__collapse");
+    fireEvent.click(screen.getByRole("button", { name: "Toggle sidebar" }));
+    expect(container.querySelector("aside")).toHaveClass("app-sidebar--collapsed");
+    const again = screen.getByRole("button", { name: "Toggle sidebar" });
+    expect(again).toHaveAttribute("aria-expanded", "false");
+    fireEvent.click(again);
+    expect(container.querySelector("aside")).not.toHaveClass("app-sidebar--collapsed");
+  });
+
+  it("end without header still renders the toggle", () => {
+    const { container } = render(<AppSidebar sections={sections} collapseTogglePosition="end" />);
+    expect(container.querySelector(".app-sidebar__header--toggle-end .app-sidebar__collapse")).toBeInTheDocument();
   });
 });

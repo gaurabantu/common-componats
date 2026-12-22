@@ -1,5 +1,6 @@
 import React from "react";
 import { fireEvent, render, screen } from "@testing-library/react";
+import axe from "axe-core";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "./index";
 
 function Example(props: Partial<React.ComponentProps<typeof Tabs>>) {
@@ -174,5 +175,25 @@ describe("Tabs — values with spaces", () => {
     expect(tab.id).not.toMatch(/\s/);
     expect(tab.getAttribute("aria-controls")).toBe(panel.id);
     expect(panel.getAttribute("aria-labelledby")).toBe(tab.id);
+  });
+
+  describe("triggerInset", () => {
+    it("emits no inset attribute by default (today's padding)", () => {
+      const { container } = render(<Example />);
+      expect(container.querySelector(".ds-tabs")).not.toHaveAttribute("data-trigger-inset");
+    });
+
+    it("marks the root flush and keeps tab semantics, keyboard and axe clean", async () => {
+      const { container } = render(<Example triggerInset="flush" />);
+      expect(container.querySelector(".ds-tabs")).toHaveAttribute("data-trigger-inset", "flush");
+      const alpha = screen.getByRole("tab", { name: "Alpha" });
+      expect(alpha).toHaveAttribute("aria-selected", "true");
+      alpha.focus();
+      fireEvent.keyDown(alpha, { key: "ArrowRight" });
+      expect(screen.getByRole("tab", { name: "Beta" })).toHaveFocus();
+      expect(screen.getByRole("tab", { name: "Beta" })).toHaveAttribute("aria-selected", "true");
+      const res = await axe.run(container);
+      expect(res.violations).toEqual([]);
+    });
   });
 });

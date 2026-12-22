@@ -6,6 +6,7 @@
  * - outlinePrimary / outlineSecondary = outline only (border + text, no fill)
  * - success / danger / warning = fill (semantic colors)
  * - link = no background, no border (text link only)
+ * - soft = neutral muted fill, no visible border (`--button-soft-*`)
  */
 
 export type ButtonVariant =
@@ -18,7 +19,8 @@ export type ButtonVariant =
   | "danger"
   | "warning"
   | "link"
-  | "ghost";
+  | "ghost"
+  | "soft";
 
 /** §20: xxs=inline 1.5rem · xs=section 1.75rem · sm=tertiary 2rem · md=secondary 2.25rem · lg=primary 2.5rem */
 export type ButtonSize = "xxs" | "xs" | "sm" | "md" | "lg";
@@ -37,6 +39,7 @@ export const variantClasses: Record<ButtonVariant, string> = {
   warning: "btn-warning",
   link: "btn-link",
   ghost: "btn-ghost",
+  soft: "btn-soft",
 };
 
 /** Size → CSS class (with text) */

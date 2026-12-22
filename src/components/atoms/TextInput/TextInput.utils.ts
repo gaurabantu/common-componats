@@ -16,5 +16,6 @@ export function roundedToCssCorner(
   if (r === "3") return "var(--radius-base, 4px)";
   if (r === "4") return "var(--radius-md, 6px)";
   if (r === "5") return "var(--radius-lg, 8px)";
+  if (r === "6" || r === "xl") return "var(--radius-xl, 12px)";
   return "9999px";
 }

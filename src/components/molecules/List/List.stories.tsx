@@ -34,8 +34,9 @@ const meta: Meta<typeof List> = {
   },
   argTypes: {
     size: { control: "inline-radio", options: ["sm", "md", "lg"] },
+    hoverable: { control: "boolean", description: "Row hover fill + radius, independent of `bordered`." },
   },
-  args: { divided: true, bordered: false, size: "md" },
+  args: { divided: true, bordered: false, hoverable: false, size: "md" },
 };
 
 export default meta;
@@ -123,6 +124,18 @@ export const Dense: Story = {
       {["Alpha", "Beta", "Gamma"].map((t) => (
         <ListItem key={t} title={t} meta="Updated today" />
       ))}
+    </List>
+  ),
+};
+
+/** `hoverable` + `divided={false}` — borderless, undivided rows with a hover/selected fill (Atlas "Customize"). */
+export const Hoverable: Story = {
+  args: { hoverable: true, divided: false },
+  render: (args) => (
+    <List {...args} aria-label="Customize sections">
+      <ListItem leading={<IconBox bordered={false}>{Diamond}</IconBox>} title="General" description="Name, logo and locale" selected />
+      <ListItem leading={<IconBox bordered={false}>{Diamond}</IconBox>} title="Appearance" description="Theme and density" />
+      <ListItem leading={<IconBox bordered={false}>{FileIcon}</IconBox>} title="Documents" description="Templates and exports" />
     </List>
   ),
 };

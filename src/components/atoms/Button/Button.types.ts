@@ -12,6 +12,9 @@ export interface ClassOverrides {
   [key: string]: string | undefined;
 }
 
+/** Corner scale shared by Button, ButtonGroup, SplitButton, Input and InputSearch. `"6"` = `"xl"` (12px). */
+export type ButtonRounded = "0" | "1" | "2" | "3" | "4" | "5" | "6" | "xl" | "pill" | "circle";
+
 type ButtonBaseProps = {
   variant?:
     | "default"
@@ -23,7 +26,14 @@ type ButtonBaseProps = {
     | "danger"
     | "warning"
     | "link"
-    | "ghost";
+    | "ghost"
+    /**
+     * Neutral tonal button: muted fill (`--button-soft-bg`, the theme's `--color-fill-muted`), no
+     * visible border, primary text. Quieter than `secondary`, more present than `ghost` — e.g.
+     * toolbar "Add" / "Filter" actions. Joins ButtonGroup / SplitButton as a solid segment (gets the
+     * `--button-group-divider` seam).
+     */
+    | "soft";
 
   variantClass?: string; // full variant class override
   /** §20: default `lg` (2.5rem) — primary screen CTAs; `md` = 2.25rem outlined secondaries */
@@ -85,12 +95,12 @@ type ButtonBaseProps = {
    */
   expandOnHover?: boolean;
 
-  /** 
-   * 🔹 Rounded prop for UX4G-style border radius classes
-   * e.g. "0" | "1" | "2" | "3" | "4" | "5" | "pill" | "circle"
-   * Defaults to "3" (large radius)
+  /**
+   * Corner radius (`btn-rounded-*` → radius tokens): `"0"` none · `"1"` 2px · `"2"` 3px · `"3"` 4px ·
+   * `"4"` 6px · `"5"` 8px · `"6"` / `"xl"` 12px (`--radius-xl`; the two are aliases) · `"pill"` ·
+   * `"circle"`. Omitted = `--radius-md` (6px).
    */
-  rounded?: "0" | "1" | "2" | "3" | "4" | "5" | "pill" | "circle";
+  rounded?: ButtonRounded;
 };
 
 type ButtonAsButton = ButtonBaseProps &

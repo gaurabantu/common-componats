@@ -6,14 +6,14 @@
     "infinia-dark"
   ],
   "counts": {
-    "global": 182,
-    "infinia-light": 144,
-    "infinia-dark": 144,
+    "global": 189,
+    "infinia-light": 147,
+    "infinia-dark": 147,
     "perMode": {
-      "infinia-light": 326,
-      "infinia-dark": 326
+      "infinia-light": 336,
+      "infinia-dark": 336
     },
-    "skipped": 76
+    "skipped": 78
   },
   "skipped": [
     {
@@ -75,6 +75,18 @@
       "theme": "infinia-dark",
       "value": "linear-gradient(135deg, #ffe86b 0%, #ffd400 65%, #d6af00 100%)",
       "reason": "unrecognised value \"linear-gradient(135deg, #ffe86b 0%, #ffd400 65%, #d6af00 100%)\""
+    },
+    {
+      "token": "--button-group-divider",
+      "theme": "infinia-light",
+      "value": "color-mix(in srgb, currentColor 35%, transparent)",
+      "reason": "computed (var/calc/color-mix) — not storable as a Figma variable"
+    },
+    {
+      "token": "--button-group-divider",
+      "theme": "infinia-dark",
+      "value": "color-mix(in srgb, currentColor 35%, transparent)",
+      "reason": "computed (var/calc/color-mix) — not storable as a Figma variable"
     },
     {
       "token": "--button-secondary-border",

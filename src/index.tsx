@@ -34,6 +34,7 @@ export {
   ButtonGroupText,
   useButtonGroupContext,
 } from "./components/molecules/ButtonGroup";
+export { SplitButton } from "./components/molecules/SplitButton";
 export { Stepper, StepperStep } from "./components/molecules/Stepper";
 export {
   default as FileUpload,
@@ -167,7 +168,7 @@ export { FormField, useFormField } from "./components/molecules/FormField";
 export { PageHeader } from "./components/molecules/PageHeader";
 export { default as FilterBar } from "./components/molecules/FilterBar";
 export { default as DataTable, toCsv, escapeCsvCell } from "./components/molecules/DataTable";
-export { default as SegmentedControl, SEGMENTED_CONTROL_DEFAULTS, SEGMENTED_CONTROL_SIZES } from "./components/molecules/SegmentedControl";
+export { default as SegmentedControl, SEGMENTED_CONTROL_DEFAULTS, SEGMENTED_CONTROL_SIZES, SEGMENTED_CONTROL_WEIGHTS, SEGMENTED_CONTROL_RADII } from "./components/molecules/SegmentedControl";
 export { default as Wizard, WIZARD_DEFAULTS } from "./components/molecules/Wizard";
 export { default as Kbd, formatShortcut, toAriaKeyShortcuts, detectIsMac } from "./components/atoms/Kbd";
 export { default as CommandPalette } from "./components/molecules/CommandPalette";
@@ -191,7 +192,7 @@ export {
 } from "./components/charts";
 
 // Optionally export prop types
-export type { ButtonProps } from "./components/atoms/Button/Button.types";
+export type { ButtonProps, ButtonRounded } from "./components/atoms/Button/Button.types";
 export type { ButtonElement } from "./components/atoms/Button";
 export type { FormProps, FormLayout, FormColumns, FormColumnBreakpoint, FormResponsiveColumns, FormErrorSummaryItem, FormSlot, FormClassNames, FormStyles, FormSubmitValues, FormTitleElement } from "./components/molecules/Form";
 export type { BreadcrumbProps, BreadcrumbItemProps, BreadcrumbSeparator, BreadcrumbSeparatorProp, BreadcrumbSize, BreadcrumbItemData, BreadcrumbLinkRenderProps, BreadcrumbRenderLink } from "./components/molecules/Breadcrumb/Breadcrumb.types";
@@ -234,6 +235,7 @@ export type {
   TabsContentAnimation,
   TabsTriggerLayout,
   TabsTriggerAlign,
+  TabsTriggerInset,
 } from "./components/molecules/Tabs/Tabs.types";
 export type {
   StepperAppearance,
@@ -262,7 +264,16 @@ export type {
   ButtonGroupOrientation,
   ButtonGroupSize,
   ButtonGroupVariant,
+  ButtonGroupRounded,
 } from "./components/molecules/ButtonGroup/ButtonGroup.types";
+export type {
+  SplitButtonProps,
+  SplitButtonItem,
+  SplitButtonVariant,
+  SplitButtonSize,
+  SplitButtonRounded,
+  SplitButtonMenuPlacement,
+} from "./components/molecules/SplitButton/SplitButton.types";
 export type { GridProps, GridItemProps } from "./components/molecules/Grid";
 export type {
   CardProps,
@@ -303,6 +314,8 @@ export type {
   TextInputSearchProps as InputSearchProps,
   SearchButtonDisplay,
   SearchActionButtonProps,
+  SearchFieldVariant,
+  SearchFieldRounded,
 } from "./components/atoms/TextInputSearch";
 export type {
   CalendarProps,
@@ -347,6 +360,7 @@ export type {
   AppSidebarTokens,
   AppSidebarClassNames,
   AppSidebarFooterLayout,
+  AppSidebarCollapseTogglePosition,
 } from "./components/molecules/AppSidebar/AppSidebar.types";
 export type {
   AppTopbarProps,
@@ -470,10 +484,10 @@ export type { PaginationProps, PaginationSize, PaginationRange, PaginationItem, 
 export type { CheckboxSize } from "./components/atoms/Checkbox/Checkbox.types";
 export type { TooltipProps, TooltipSide, TooltipAlign, TooltipVariant } from "./components/molecules/Tooltip";
 export type { FormFieldProps, FormFieldLayout, FormFieldCounter, FormFieldContextValue } from "./components/molecules/FormField";
-export type { PageHeaderProps, PageHeaderAction, PageHeaderTitleAs } from "./components/molecules/PageHeader";
+export type { PageHeaderProps, PageHeaderAction, PageHeaderTitleAs, PageHeaderTitleSize, PageHeaderTitleWeight } from "./components/molecules/PageHeader";
 export type { FilterBarProps, FilterBarFilter, FilterBarFilterType, FilterBarFilterValue, FilterBarOption, FilterBarValue, FilterBarLabels } from "./components/molecules/FilterBar";
 export type { DataTableProps, DataTableColumn, DataTableRow, DataTableServerPagination, DataTableSort, DataTableSortDirection, DataTableBulkAction, DataTableBulkActionHelpers, DataTableError, DataTableExportOptions, DataTableFilterBarProps, DataTableLabels } from "./components/molecules/DataTable";
-export type { SegmentedControlProps, SegmentedControlOption, SegmentedControlSize } from "./components/molecules/SegmentedControl";
+export type { SegmentedControlProps, SegmentedControlOption, SegmentedControlSize, SegmentedControlWeight, SegmentedControlRadius } from "./components/molecules/SegmentedControl";
 export type { WizardProps, WizardStep, WizardValidationResult, WizardHeadingLevel } from "./components/molecules/Wizard";
 export type { KbdProps, KbdSize, KbdPlatform, KbdKeyLabel } from "./components/atoms/Kbd";
 export type { CommandPaletteProps, CommandGroup, CommandItem, CommandSearchContext } from "./components/molecules/CommandPalette";

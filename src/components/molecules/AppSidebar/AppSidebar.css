@@ -29,6 +29,10 @@
   --sidebar-radius-item: var(--app-sidebar-radius-item, 6px);
   --sidebar-transition: var(--duration-fast, 200ms) var(--easing-default);
   --sidebar-icon: 24px;
+  /* Nested-parent / profile chevron. The JS also sets width/height on the <svg> (0×0 regression). */
+  --sidebar-chevron-size: 16px;
+  /* Header `logo` slot: natural aspect ratio, height capped here. */
+  --sidebar-logo-max-height: var(--app-sidebar-logo-max-height, var(--space-4, 32px));
 
   box-sizing: border-box;
   display: flex;
@@ -175,6 +179,45 @@
   gap: var(--sidebar-item-gap);
 }
 
+/* Header with a `logo`: centre the logo against the 44px toggle. */
+.app-sidebar__header--logo,
+.app-sidebar__header--logo .app-sidebar__header-body,
+.app-sidebar__header--logo .app-sidebar__header-main {
+  align-items: center;
+}
+
+.app-sidebar__logo {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 100%;
+  display: inline-flex;
+  align-items: center;
+  height: var(--sidebar-logo-max-height);
+  color: var(--sidebar-text);
+}
+
+/* SVGs get a definite height so width follows the viewBox ratio; images keep their own ratio. */
+.app-sidebar__logo > svg {
+  display: block;
+  height: 100%;
+  width: auto;
+  max-width: 100%;
+}
+
+.app-sidebar__logo > img {
+  display: block;
+  max-height: 100%;
+  width: auto;
+  height: auto;
+  max-width: 100%;
+}
+
+.app-sidebar__header-icon-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
 .app-sidebar__header-icon {
   flex-shrink: 0;
   width: 40px;
@@ -241,6 +284,71 @@
   color: var(--sidebar-text-muted);
 }
 
+/* Collapsible section label — same type as the static label, as a 24px+ disclosure button (WCAG 2.5.8). */
+.app-sidebar__section-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: var(--space-0, 4px);
+  width: 100%;
+  min-height: var(--space-3, 24px);
+  margin: 0 0 var(--space-0, 4px);
+  padding: var(--space-0, 4px) var(--sidebar-pad-x);
+  box-sizing: border-box;
+  border: none;
+  border-radius: var(--sidebar-radius-item);
+  background: transparent;
+  font-family: var(--font-sans, "Inter", system-ui, sans-serif);
+  line-height: 1.2;
+  text-align: left;
+  cursor: pointer;
+  transition: color var(--duration-instant, 100ms) var(--easing-default);
+}
+
+.app-sidebar__section-toggle:hover {
+  color: var(--sidebar-text);
+}
+
+.app-sidebar__section-toggle:focus {
+  outline: none;
+}
+
+.app-sidebar__section-toggle:focus-visible {
+  outline: 2px solid var(--sidebar-focus);
+  outline-offset: 2px;
+}
+
+.app-sidebar__section-label-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.app-sidebar__section-chevron {
+  flex-shrink: 0;
+  display: inline-flex;
+  transition: transform var(--sidebar-transition);
+}
+
+.app-sidebar__section-chevron svg {
+  width: 14px;
+  height: 14px;
+}
+
+.app-sidebar__section-toggle--folded .app-sidebar__section-chevron {
+  transform: rotate(-90deg);
+}
+
+/* Folded section holding the active item: small dot after the chevron (name gets "(contains current page)"). */
+.app-sidebar__section-current-dot {
+  flex-shrink: 0;
+  width: 6px;
+  height: 6px;
+  border-radius: var(--radius-circle, 50%);
+  background: var(--sidebar-nav-icon-active);
+}
+
 .app-sidebar__section-divider {
   height: 1px;
   margin: 0 var(--sidebar-item-gap) var(--sidebar-item-gap);
@@ -255,6 +363,11 @@
   display: flex;
   flex-direction: column;
   gap: var(--sidebar-item-gap);
+}
+
+/* `hidden` must win over `display: flex` (folded collapsible section). */
+.app-sidebar__list[hidden] {
+  display: none;
 }
 
 .app-sidebar__list--nested {
@@ -362,6 +475,19 @@
 
 .app-sidebar__chevron--open {
   transform: rotate(90deg);
+}
+
+.app-sidebar__chevron svg,
+.app-sidebar__profile-arrow svg {
+  width: var(--sidebar-chevron-size);
+  height: var(--sidebar-chevron-size);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-sidebar__chevron,
+  .app-sidebar__section-chevron {
+    transition: none;
+  }
 }
 
 .app-sidebar__trailing-icon,
@@ -584,6 +710,22 @@
   display: none;
 }
 
+/* Rail: `logoCollapsed` must fit the 64px rail. */
+.app-sidebar--collapsed .app-sidebar__logo {
+  max-width: 100%;
+  justify-content: center;
+}
+
+/* Toggle at the end with no header content: keep it on the right of the row. */
+.app-sidebar__header--toggle-end {
+  justify-content: flex-end;
+}
+
+/* Rail stacks the header vertically: logo mark, then the toggle (still visible, unlike header.trailing). */
+.app-sidebar--collapsed .app-sidebar__header--toggle-end {
+  justify-content: flex-start;
+}
+
 .app-sidebar--collapsed .app-sidebar__header-main {
   flex-direction: column;
   align-items: center;
@@ -709,6 +851,7 @@
  * colours stay the theme's sidebar tokens. */
 .app-sidebar--compact {
   --sidebar-icon: 18px;
+  --sidebar-chevron-size: 14px;
   --sidebar-item-gap: var(--app-sidebar-compact-row-gap, 2px);
   --sidebar-section-gap: 20px;
 }

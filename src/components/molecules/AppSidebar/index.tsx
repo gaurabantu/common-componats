@@ -5,13 +5,21 @@ import { createPortal } from "react-dom";
 import Icon from "../../atoms/Icon";
 import type { IconSource } from "../../atoms/Icon";
 import Avtar from "../../atoms/Avatar";
-import type { AppSidebarProps, AppSidebarNavItem, AppSidebarSection } from "./AppSidebar.types";
+import type {
+  AppSidebarHeader,
+  AppSidebarProps,
+  AppSidebarNavItem,
+  AppSidebarSection,
+} from "./AppSidebar.types";
 import { mergeSidebarTokensStyle } from "./AppSidebar.chrome";
 import { cls, renderTrailingIcon } from "./AppSidebar.utils";
 import {
   normalizeSections,
   findParentIdsForActiveItem,
   getInitialExpandedSet,
+  getInitialCollapsedSectionSet,
+  isCollapsibleSection,
+  sectionContainsItem,
 } from "./AppSidebar.tree";
 import AppSidebarTooltipHost from "./AppSidebarTooltipHost";
 import { readAppSidebarPersist, writeAppSidebarPersist } from "./AppSidebar.persist";
@@ -35,11 +43,91 @@ const chevronRailRight = (
   </svg>
 );
 
-const chevronNested = (
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden>
-    <path d="M9 6l6 6-6 6" />
+/** Nested-parent / profile chevron size (px): comfortable 16, compact 14. */
+const CHEVRON_SIZE = { comfortable: 16, compact: 14 } as const;
+/** Section-label chevron size (px) — sits next to the 11px uppercase label. */
+const SECTION_CHEVRON = 14;
+
+/**
+ * Right-pointing chevron. Explicit `width`/`height`: a bare viewBox-only `<svg>` inside the
+ * inline-flex chevron span used to collapse to 0×0 (nested parents showed no chevron).
+ */
+function chevronNested(size: number) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      aria-hidden
+      focusable="false"
+    >
+      <path d="M9 6l6 6-6 6" />
+    </svg>
+  );
+}
+
+/** Down chevron for section labels; rotated to point right when the section is folded. */
+const chevronSection = (
+  <svg
+    width={SECTION_CHEVRON}
+    height={SECTION_CHEVRON}
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    aria-hidden
+    focusable="false"
+  >
+    <path d="M6 9l6 6 6-6" />
   </svg>
 );
+
+function isDevEnv(): boolean {
+  const env = (globalThis as { process?: { env?: { NODE_ENV?: string } } }).process?.env;
+  return env?.NODE_ENV !== "production";
+}
+
+/** `aria-label` set directly on a logo element (e.g. `<svg role="img" aria-label="Atlas">`). */
+function readAriaLabel(node: React.ReactNode): string | undefined {
+  if (!React.isValidElement(node)) return undefined;
+  const v = (node.props as { "aria-label"?: unknown })["aria-label"];
+  return typeof v === "string" && v.trim() ? v : undefined;
+}
+
+/**
+ * Header brand mark. Naming rules (see `AppSidebarHeader.logoLabel`):
+ * - with a `title` → decorative (`aria-hidden`), the title names the header;
+ * - else `logoLabel` → wrapper `role="img"` + `aria-label`;
+ * - else the logo's own `aria-label` (rendered as is).
+ */
+function renderHeaderMark(
+  header: AppSidebarHeader,
+  node: React.ReactNode,
+  className: string
+): React.ReactNode {
+  if (node == null || node === false) return null;
+  if (header.title) {
+    return (
+      <span className={className} aria-hidden>
+        {node}
+      </span>
+    );
+  }
+  const label = header.logoLabel ?? readAriaLabel(header.logo);
+  if (header.logoLabel || (label && node !== header.logo)) {
+    return (
+      <span className={className} role="img" aria-label={label}>
+        {node}
+      </span>
+    );
+  }
+  return <span className={className}>{node}</span>;
+}
 
 function renderItemIcon(icon: IconSource | React.ReactNode | undefined): React.ReactNode {
   if (icon == null) return null;
@@ -72,6 +160,7 @@ export default function AppSidebar({
   onCollapsedChange,
   showCollapseToggle = true,
   collapseToggleLabel = "Toggle sidebar",
+  collapseTogglePosition = "start",
   widthExpanded = 320,
   density = "comfortable",
   widthCollapsed = 64,
@@ -99,6 +188,9 @@ export default function AppSidebar({
   expandedIds: expandedIdsProp,
   defaultExpandedIds,
   onExpandedChange,
+  collapsedSectionIds: collapsedSectionIdsProp,
+  defaultCollapsedSectionIds,
+  onCollapsedSectionsChange,
   className,
   style,
   ...rest
@@ -215,6 +307,44 @@ export default function AppSidebar({
     return internalExpanded;
   }, [expandedIdsProp, internalExpanded]);
 
+  const hasCollapsibleSections = useMemo(() => sections.some(isCollapsibleSection), [sections]);
+
+  /** Folded section ids (uncontrolled). A stored payload replaces the defaults; old payloads lack the field. */
+  const [internalCollapsedSections, setInternalCollapsedSections] = useState<Set<string>>(() => {
+    const stored = readAppSidebarPersist(persistenceKey)?.collapsedSections;
+    if (Array.isArray(stored)) return new Set(stored);
+    const s = getInitialCollapsedSectionSet(sections);
+    defaultCollapsedSectionIds?.forEach((id) => s.add(id));
+    return s;
+  });
+
+  const collapsedSectionSet = useMemo(() => {
+    if (collapsedSectionIdsProp != null) return new Set(collapsedSectionIdsProp);
+    return internalCollapsedSections;
+  }, [collapsedSectionIdsProp, internalCollapsedSections]);
+
+  const toggleSection = useCallback(
+    (id: string) => {
+      const n = new Set(collapsedSectionSet);
+      if (n.has(id)) n.delete(id);
+      else n.add(id);
+      if (collapsedSectionIdsProp == null) setInternalCollapsedSections(n);
+      onCollapsedSectionsChange?.([...n]);
+    },
+    [collapsedSectionSet, collapsedSectionIdsProp, onCollapsedSectionsChange]
+  );
+
+  const logoNeedsName = Boolean(
+    header && !header.title && header.logo != null && !header.logoLabel && !readAriaLabel(header.logo)
+  );
+  useEffect(() => {
+    if (!logoNeedsName || !isDevEnv()) return;
+    // eslint-disable-next-line no-console
+    console.warn(
+      "AppSidebar: header.logo without header.title needs an accessible name — pass header.logoLabel or an aria-label on the logo element."
+    );
+  }, [logoNeedsName]);
+
   useEffect(() => {
     if (!activeItemId) return;
     const parents = findParentIdsForActiveItem(sections, activeItemId);
@@ -251,13 +381,20 @@ export default function AppSidebar({
     if (typeof window === "undefined") return;
     const coll = collapsedProp !== undefined ? collapsedProp : uncontrolledCollapsed;
     const ex = expandedIdsProp ?? [...internalExpanded];
-    writeAppSidebarPersist(persistenceKey, coll, ex);
+    // Folded sections are stored only when the sidebar has collapsible sections (old payload shape otherwise).
+    const folded = hasCollapsibleSections
+      ? collapsedSectionIdsProp ?? [...internalCollapsedSections]
+      : undefined;
+    writeAppSidebarPersist(persistenceKey, coll, ex, folded);
   }, [
     persistenceKey,
     collapsedProp,
     uncontrolledCollapsed,
     expandedIdsProp,
     internalExpanded,
+    hasCollapsibleSections,
+    collapsedSectionIdsProp,
+    internalCollapsedSections,
   ]);
 
   const setCollapsed = useCallback(
@@ -394,6 +531,7 @@ export default function AppSidebar({
   );
 
   const width = sidebarWidthPx;
+  const chevronSize = density === "compact" ? CHEVRON_SIZE.compact : CHEVRON_SIZE.comfortable;
 
   const renderLeaf = (
     item: AppSidebarNavItem,
@@ -480,7 +618,7 @@ export default function AppSidebar({
           className={cls("app-sidebar__chevron", isOpen && "app-sidebar__chevron--open")}
           aria-hidden
         >
-          {chevronNested}
+          {chevronNested(chevronSize)}
         </span>
         {trailing ? (
           <span
@@ -566,23 +704,70 @@ export default function AppSidebar({
     );
   };
 
-  const renderSection = (section: AppSidebarSection, idx: number) => (
-    <div key={section.id} className="app-sidebar__section" data-tier={section.tier} data-grouping={section.grouping}>
-      {idx > 0 && section.grouping === "divider" ? (
-        <div role="separator" className="app-sidebar__section-divider" />
-      ) : null}
-      {section.grouping === "label" && section.label ? (
+  const renderSection = (section: AppSidebarSection, idx: number) => {
+    const collapsible = isCollapsibleSection(section);
+    const listId = `sb-${baseId}-section-${section.id}`;
+    const isFolded = collapsible && collapsedSectionSet.has(section.id);
+    // Collapsed rail: labels are hidden, so never let a folded section hide rail icons.
+    const itemsHidden = isFolded && !collapsed;
+    const holdsCurrent = isFolded && sectionContainsItem(section, activeItemId);
+
+    let label: React.ReactNode = null;
+    if (section.grouping === "label" && section.label) {
+      label = collapsible ? (
+        <button
+          type="button"
+          className={cls(
+            "app-sidebar__section-label",
+            "app-sidebar__section-toggle",
+            isFolded && "app-sidebar__section-toggle--folded"
+          )}
+          aria-expanded={!isFolded}
+          aria-controls={listId}
+          // Folded section holding the active item: the name starts with the visible label
+          // (WCAG 2.5.3) and adds the hint; `aria-current` is not allowed on this button.
+          aria-label={holdsCurrent ? `${section.label} (contains current page)` : undefined}
+          data-section-id={section.id}
+          onClick={() => toggleSection(section.id)}
+        >
+          <span className="app-sidebar__section-label-text">{section.label}</span>
+          <span className="app-sidebar__section-chevron" aria-hidden>
+            {chevronSection}
+          </span>
+          {holdsCurrent ? <span className="app-sidebar__section-current-dot" aria-hidden /> : null}
+        </button>
+      ) : (
         <div className="app-sidebar__section-label">{section.label}</div>
-      ) : null}
-      <ul className="app-sidebar__list" role="list">
-        {section.items.map((item) => (
-          <li key={item.id} className="app-sidebar__item">
-            {!item.children?.length ? renderLeaf(item, 0, {}) : renderBranch(item, 0)}
-          </li>
-        ))}
-      </ul>
-    </div>
-  );
+      );
+    }
+
+    return (
+      <div
+        key={section.id}
+        className="app-sidebar__section"
+        data-tier={section.tier}
+        data-grouping={section.grouping}
+        data-collapsed={collapsible ? String(isFolded) : undefined}
+      >
+        {idx > 0 && section.grouping === "divider" ? (
+          <div role="separator" className="app-sidebar__section-divider" />
+        ) : null}
+        {label}
+        <ul
+          className="app-sidebar__list"
+          role="list"
+          id={collapsible ? listId : undefined}
+          hidden={itemsHidden || undefined}
+        >
+          {section.items.map((item) => (
+            <li key={item.id} className="app-sidebar__item">
+              {!item.children?.length ? renderLeaf(item, 0, {}) : renderBranch(item, 0)}
+            </li>
+          ))}
+        </ul>
+      </div>
+    );
+  };
 
   const roleLine = user?.role ?? user?.description;
   const profileTip =
@@ -604,7 +789,7 @@ export default function AppSidebar({
           {roleLine ? <p className="app-sidebar__profile-role">{roleLine}</p> : null}
         </div>
         <span className="app-sidebar__profile-arrow" aria-hidden>
-          {chevronNested}
+          {chevronNested(chevronSize)}
         </span>
       </>
     );
@@ -645,6 +830,37 @@ export default function AppSidebar({
     ...style,
   });
 
+  const collapseToggle = (
+    <button
+      type="button"
+      className="app-sidebar__collapse"
+      aria-label={collapseToggleLabel}
+      aria-expanded={!collapsed}
+      aria-controls={isNarrow ? panelId : undefined}
+      onClick={() => setCollapsed(!collapsed)}
+    >
+      <Icon src={collapsed ? chevronRailRight : chevronRailLeft} decorative width={22} height={22} />
+    </button>
+  );
+
+  /**
+   * Header mark. No `logo`: the `icon` tile, exactly as before. With `logo`: the unboxed logo when
+   * expanded; in the rail `logoCollapsed`, else the `icon` tile, else nothing.
+   */
+  let headerMark: React.ReactNode = null;
+  if (header) {
+    if (header.logo == null) {
+      headerMark = header.icon ? <div className="app-sidebar__header-icon">{header.icon}</div> : null;
+    } else if (!collapsed) {
+      headerMark = renderHeaderMark(header, header.logo, "app-sidebar__logo");
+    } else if (header.logoCollapsed != null) {
+      headerMark = renderHeaderMark(header, header.logoCollapsed, "app-sidebar__logo app-sidebar__logo--collapsed");
+    } else if (header.icon) {
+      const tile = renderHeaderMark(header, header.icon, "app-sidebar__header-icon-mark");
+      headerMark = <div className="app-sidebar__header-icon">{tile}</div>;
+    }
+  }
+
   const backdrop =
     showDrawerOverlay && typeof document !== "undefined"
       ? createPortal(
@@ -677,26 +893,25 @@ export default function AppSidebar({
         style={rootStyle}
       >
       {header ? (
-        <div className={cls("app-sidebar__header", classNames?.header)}>
-          {showCollapseToggle ? (
-            <button
-              type="button"
-              className="app-sidebar__collapse"
-              aria-label={collapseToggleLabel}
-              aria-expanded={!collapsed}
-              aria-controls={isNarrow ? panelId : undefined}
-              onClick={() => setCollapsed(!collapsed)}
-            >
-              <Icon src={collapsed ? chevronRailRight : chevronRailLeft} decorative width={22} height={22} />
-            </button>
-          ) : null}
+        <div
+          className={cls(
+            "app-sidebar__header",
+            header.logo != null && "app-sidebar__header--logo",
+            collapseTogglePosition === "end" && "app-sidebar__header--toggle-end",
+            classNames?.header
+          )}
+        >
+          {showCollapseToggle && collapseTogglePosition !== "end" ? collapseToggle : null}
           <div className="app-sidebar__header-body">
             <div className="app-sidebar__header-main">
-              {header.icon ? <div className="app-sidebar__header-icon">{header.icon}</div> : null}
-              <div className="app-sidebar__header-text">
-                <p className="app-sidebar__title">{header.title}</p>
-                {header.subtitle ? <p className="app-sidebar__subtitle">{header.subtitle}</p> : null}
-              </div>
+              {headerMark}
+              {/* No logo: always render the title block, exactly as before the logo slot existed. */}
+              {header.logo == null || header.title || header.subtitle ? (
+                <div className="app-sidebar__header-text">
+                  {header.logo == null || header.title ? <p className="app-sidebar__title">{header.title}</p> : null}
+                  {header.subtitle ? <p className="app-sidebar__subtitle">{header.subtitle}</p> : null}
+                </div>
+              ) : null}
             </div>
             {header.trailing ? (
               <div className={cls("app-sidebar__header-trailing", classNames?.headerTrailing)}>
@@ -704,19 +919,17 @@ export default function AppSidebar({
               </div>
             ) : null}
           </div>
+          {showCollapseToggle && collapseTogglePosition === "end" ? collapseToggle : null}
         </div>
       ) : showCollapseToggle ? (
-        <div className={cls("app-sidebar__header", classNames?.header)}>
-          <button
-            type="button"
-            className="app-sidebar__collapse"
-            aria-label={collapseToggleLabel}
-            aria-expanded={!collapsed}
-            aria-controls={isNarrow ? panelId : undefined}
-            onClick={() => setCollapsed(!collapsed)}
-          >
-            <Icon src={collapsed ? chevronRailRight : chevronRailLeft} decorative width={22} height={22} />
-          </button>
+        <div
+          className={cls(
+            "app-sidebar__header",
+            collapseTogglePosition === "end" && "app-sidebar__header--toggle-end",
+            classNames?.header
+          )}
+        >
+          {collapseToggle}
         </div>
       ) : null}
 

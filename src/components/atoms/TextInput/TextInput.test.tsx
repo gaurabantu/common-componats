@@ -2,6 +2,7 @@ import React from "react";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import TextInput from "./index";
+import { roundedToCssCorner } from "./TextInput.utils";
 
 describe("TextInput", () => {
   it("renders with placeholder", () => {
@@ -102,5 +103,19 @@ describe("TextInput", () => {
   it("passes data-* attributes to the native input", () => {
     render(<TextInput ariaLabel="T" data-testid="the-input" />);
     expect(screen.getByTestId("the-input").tagName).toBe("INPUT");
+  });
+
+  it.each(["6", "xl"] as const)('rounded="%s" gives the field shell the 12px --radius-xl corner', (r) => {
+    expect(roundedToCssCorner(r)).toBe("var(--radius-xl, 12px)");
+    const { container } = render(<TextInput ariaLabel="Name" rounded={r} value="" onChange={() => {}} />);
+    const shell = container.querySelector<HTMLElement>("[style*='--radius-xl']");
+    expect(shell).not.toBeNull();
+  });
+
+  it("existing rounded steps are unchanged", () => {
+    expect(roundedToCssCorner(undefined)).toBe("var(--radius-base, 4px)");
+    expect(roundedToCssCorner("5")).toBe("var(--radius-lg, 8px)");
+    expect(roundedToCssCorner("pill")).toBe("9999px");
+    expect(roundedToCssCorner("0")).toBe(0);
   });
 });

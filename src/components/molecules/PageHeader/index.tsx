@@ -69,6 +69,8 @@ export const PageHeader = React.forwardRef<HTMLDivElement, PageHeaderProps>(func
   {
     title,
     titleAs = PAGE_HEADER_DEFAULTS.titleAs,
+    titleSize = PAGE_HEADER_DEFAULTS.titleSize,
+    titleWeight,
     description,
     breadcrumb,
     status,
@@ -198,6 +200,8 @@ export const PageHeader = React.forwardRef<HTMLDivElement, PageHeaderProps>(func
       className={cls("ds-page-header", className)}
       data-has-tabs={tabs ? "true" : undefined}
       data-compact={compact ? "true" : undefined}
+      data-title-size={titleSize === PAGE_HEADER_DEFAULTS.titleSize ? undefined : titleSize}
+      data-title-weight={titleWeight}
       {...rest}
     >
       {breadcrumb ? <div className="ds-page-header__breadcrumb">{breadcrumb}</div> : null}
@@ -234,4 +238,10 @@ export const PageHeader = React.forwardRef<HTMLDivElement, PageHeaderProps>(func
 PageHeader.displayName = "PageHeader";
 
 export default PageHeader;
-export type { PageHeaderProps, PageHeaderAction, PageHeaderTitleAs } from "./PageHeader.types";
+export type {
+  PageHeaderProps,
+  PageHeaderAction,
+  PageHeaderTitleAs,
+  PageHeaderTitleSize,
+  PageHeaderTitleWeight,
+} from "./PageHeader.types";

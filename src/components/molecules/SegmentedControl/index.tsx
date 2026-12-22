@@ -38,6 +38,8 @@ const SegmentedControl = React.forwardRef<HTMLDivElement, SegmentedControlProps>
     onValueChange,
     size = SEGMENTED_CONTROL_DEFAULTS.size,
     fullWidth = SEGMENTED_CONTROL_DEFAULTS.fullWidth,
+    weight = SEGMENTED_CONTROL_DEFAULTS.weight,
+    radius = SEGMENTED_CONTROL_DEFAULTS.radius,
     ariaLabel,
     disabled = false,
     className,
@@ -160,7 +162,7 @@ const SegmentedControl = React.forwardRef<HTMLDivElement, SegmentedControlProps>
 
   useIsoLayoutEffect(() => {
     measure();
-  }, [measure, options, size, fullWidth]);
+  }, [measure, options, size, fullWidth, weight]);
 
   useEffect(() => {
     if (typeof ResizeObserver === "undefined" || !rootRef.current) return undefined;
@@ -188,6 +190,8 @@ const SegmentedControl = React.forwardRef<HTMLDivElement, SegmentedControlProps>
       className={["ds-segmented", className].filter(Boolean).join(" ")}
       data-size={size}
       data-full-width={fullWidth ? "true" : undefined}
+      data-weight={weight === SEGMENTED_CONTROL_DEFAULTS.weight ? undefined : weight}
+      data-radius={radius === SEGMENTED_CONTROL_DEFAULTS.radius ? undefined : radius}
       data-indicator-ready={box ? "true" : undefined}
       onFocus={(e) => {
         focusWithin.current = true;
@@ -261,5 +265,16 @@ SegmentedControl.displayName = "SegmentedControl";
 
 export { SegmentedControl };
 export default SegmentedControl;
-export type { SegmentedControlProps, SegmentedControlOption, SegmentedControlSize } from "./SegmentedControl.types";
-export { SEGMENTED_CONTROL_DEFAULTS, SEGMENTED_CONTROL_SIZES } from "./SegmentedControl.config";
+export type {
+  SegmentedControlProps,
+  SegmentedControlOption,
+  SegmentedControlSize,
+  SegmentedControlWeight,
+  SegmentedControlRadius,
+} from "./SegmentedControl.types";
+export {
+  SEGMENTED_CONTROL_DEFAULTS,
+  SEGMENTED_CONTROL_SIZES,
+  SEGMENTED_CONTROL_WEIGHTS,
+  SEGMENTED_CONTROL_RADII,
+} from "./SegmentedControl.config";

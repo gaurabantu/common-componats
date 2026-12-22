@@ -11,6 +11,11 @@ const meta: Meta<typeof Tabs> = {
     variant: { control: "radio", options: ["line", "minimal", "segmented"] },
     size: { control: "radio", options: ["sm", "md"] },
     listLayout: { control: "radio", options: ["wrap", "nowrap", "equal"] },
+    triggerInset: {
+      control: "radio",
+      options: ["default", "flush"],
+      description: "`line` only: `flush` = no trigger inline padding, token gap, underline = label width",
+    },
     activationMode: { control: "radio", options: ["automatic", "manual"] },
     contentAnimation: { control: "radio", options: ["none", "fade", "fade-slide"] },
     triggerLayout: {
@@ -56,6 +61,7 @@ export const Playground: Story = {
     variant: "line",
     size: "md",
     listLayout: "wrap",
+    triggerInset: "default",
   },
 };
 
@@ -86,6 +92,26 @@ export const Default: Story = {
     size: "md",
     listLayout: "wrap",
   },
+};
+
+/** `triggerInset="flush"` — first label aligns with the heading above; 24px gap; underline = label width. */
+export const FlushTriggers: Story = {
+  render: (args) => (
+    <div className="sb-stack">
+      <h2 style={{ margin: 0 }}>Customize</h2>
+      <Tabs {...args} defaultValue="a">
+        <TabsList ariaLabel="Customize sections">
+          <TabsTrigger value="a">Layout</TabsTrigger>
+          <TabsTrigger value="b">Theme</TabsTrigger>
+          <TabsTrigger value="c">Navigation</TabsTrigger>
+        </TabsList>
+        <TabsContent value="a">Layout settings.</TabsContent>
+        <TabsContent value="b">Theme settings.</TabsContent>
+        <TabsContent value="c">Navigation settings.</TabsContent>
+      </Tabs>
+    </div>
+  ),
+  args: { variant: "line", size: "md", listLayout: "wrap", triggerInset: "flush" },
 };
 
 export const EqualWidth: Story = {

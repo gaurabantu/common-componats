@@ -21,6 +21,7 @@ export const List = React.forwardRef<HTMLUListElement, ListProps>(function List(
     children,
     divided = LIST_DEFAULTS.divided,
     bordered = LIST_DEFAULTS.bordered,
+    hoverable = LIST_DEFAULTS.hoverable,
     size = LIST_DEFAULTS.size,
     ordered = false,
     className,
@@ -35,6 +36,7 @@ export const List = React.forwardRef<HTMLUListElement, ListProps>(function List(
       className={cls("ds-list", className)}
       data-divided={divided ? "true" : "false"}
       data-bordered={bordered ? "true" : "false"}
+      data-hoverable={hoverable ? "true" : undefined}
       data-size={size}
       {...rest}
     >

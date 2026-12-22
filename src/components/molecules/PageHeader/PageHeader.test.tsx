@@ -234,4 +234,24 @@ describe("PageHeader — actions", () => {
       mm.restore();
     }
   });
+
+  it("keeps today's title look by default (no size/weight attributes)", () => {
+    const { container } = render(<PageHeader title="Invoices" />);
+    const root = container.querySelector(".ds-page-header");
+    expect(root).not.toHaveAttribute("data-title-size");
+    expect(root).not.toHaveAttribute("data-title-weight");
+    expect(screen.getByRole("heading", { level: 1, name: "Invoices" })).toBeInTheDocument();
+  });
+
+  it("reflects titleSize and titleWeight as data attributes without changing the heading level", () => {
+    const { container, rerender } = render(<PageHeader title="Customize" titleSize="lg" titleWeight="medium" />);
+    const root = container.querySelector(".ds-page-header");
+    expect(root).toHaveAttribute("data-title-size", "lg");
+    expect(root).toHaveAttribute("data-title-weight", "medium");
+    expect(screen.getByRole("heading", { level: 1, name: "Customize" })).toBeInTheDocument();
+    rerender(<PageHeader title="Customize" titleAs="h2" titleSize="sm" titleWeight="bold" />);
+    expect(root).toHaveAttribute("data-title-size", "sm");
+    expect(root).toHaveAttribute("data-title-weight", "bold");
+    expect(screen.getByRole("heading", { level: 2, name: "Customize" })).toBeInTheDocument();
+  });
 });

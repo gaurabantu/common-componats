@@ -88,7 +88,13 @@ export interface TextInputProps extends NativeInputProps {
   pattern?: RegExp | string;
   /** When `true`, enables spell-check and mobile autocorrect hints (`spellCheck`, WebKit `autoCorrect`). Default `false`. */
   autoCorrection?: boolean;
-  rounded?: "0" | "1" | "2" | "3" | "4" | "5" | "pill" | "circle";
+  /**
+   * Field shell corner radius: `"0"` none · `"1"` 2px · `"2"` 3px · `"3"` 4px · `"4"` 6px · `"5"` 8px ·
+   * `"6"` / `"xl"` 12px (`--radius-xl`; aliases) · `"pill"` / `"circle"` fully rounded. Same scale as
+   * `Button.rounded`.
+   * @default "3"
+   */
+  rounded?: "0" | "1" | "2" | "3" | "4" | "5" | "6" | "xl" | "pill" | "circle";
   showVerifiedStatus?: boolean;
   isVerified?: boolean;
   mask?: boolean;

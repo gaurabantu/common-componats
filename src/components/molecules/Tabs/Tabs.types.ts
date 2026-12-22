@@ -32,6 +32,18 @@ export type TabsTriggerLayout = "inline" | "stacked";
 export type TabsTriggerAlign = "start" | "center" | "end";
 
 /**
+ * Horizontal inset of each trigger in the `line` variant (horizontal orientation).
+ * - `default` — triggers padded `--space-1` × `--space-2` (8px 16px); tabs touch each other.
+ * - `flush` — no inline padding: the first tab's text aligns with the content edge, tabs are
+ *   separated by a `--space-3` gap (24px; `--space-2` at `size="sm"`), and the active underline
+ *   is exactly the label width. Hover changes text colour only (no fill hugging the text).
+ * Ignored for `minimal` / `segmented` and for `orientation="vertical"`. With `listLayout="equal"`
+ * the underline spans the equal-width cell.
+ * @default "default"
+ */
+export type TabsTriggerInset = "default" | "flush";
+
+/**
  * Keyboard activation (aligned with Radix Tabs).
  * - `automatic` — moving focus with arrows activates that tab (default).
  * - `manual` — arrows only move focus; activate with Enter or Space on the focused tab (or click).
@@ -74,6 +86,12 @@ export interface TabsProps extends Omit<HTMLAttributes<HTMLDivElement>, "onChang
   size?: TabsSize;
   /** Tab strip layout: wrapped rows, single scrolling row, or equal-width columns */
   listLayout?: TabsListLayout;
+  /**
+   * `line` variant only: `flush` removes trigger inline padding so the first label sits on the
+   * content edge, with a token gap between tabs and an underline matching the label width.
+   * @default "default"
+   */
+  triggerInset?: TabsTriggerInset;
   /**
    * Keyboard behavior: automatic (focus = select) vs manual (Enter/Space to select).
    * @default "automatic"

@@ -14,9 +14,10 @@ const variantOptions = [
   "warning",
   "link",
   "ghost",
+  "soft",
 ] as const;
 
-const roundedOptions = ["0", "1", "2", "3", "4", "5", "pill", "circle"] as const;
+const roundedOptions = ["0", "1", "2", "3", "4", "5", "6", "xl", "pill", "circle"] as const;
 
 const meta: Meta<typeof Button> = {
   title: "Design System/Atoms/Button",
@@ -30,7 +31,7 @@ const meta: Meta<typeof Button> = {
     variant: {
       control: "select",
       options: [...variantOptions],
-      description: '"default" = primary. Others: fill, outline, link, ghost.',
+      description: '"default" = primary. Others: fill, outline, link, ghost, soft (neutral muted fill, no border).',
     },
     size: {
       control: "select",
@@ -56,7 +57,7 @@ const meta: Meta<typeof Button> = {
     rounded: {
       control: "select",
       options: [...roundedOptions],
-      description: "Border radius: 0–5, pill, circle",
+      description: 'Border radius: "0"–"5", "6" / "xl" (12px, --radius-xl), pill, circle. Omitted = 6px.',
     },
     backgroundColor: {
       control: "text",
@@ -389,6 +390,10 @@ export const Variants: Story = {
             <span className="sb-swatch-label">Ghost</span>
             <Button variant="ghost" size="md">Ghost</Button>
           </div>
+          <div className="sb-swatch">
+            <span className="sb-swatch-label">Soft (muted fill)</span>
+            <Button variant="soft" size="md">Soft</Button>
+          </div>
         </div>
       </div>
     </div>
@@ -438,6 +443,71 @@ export const Ghost: Story = {
 export const Link: Story = {
   args: { children: "Link Button", variant: "link", size: "md" },
   render: (args) => <Button {...args} />,
+};
+
+/** `variant="soft"`: neutral muted fill (`--button-soft-*`), no visible border, primary text. */
+export const Soft: Story = {
+  args: { children: "Soft Button", variant: "soft", size: "md" },
+  render: (args) => <Button {...args} />,
+};
+
+/**
+ * Soft beside the other quiet variants. Hover / press each one and Tab through them for the focus
+ * ring; switch the theme toolbar (light, dark, mist, infinia) to check the fill.
+ */
+export const SoftVsGhostAndOutline: Story = {
+  render: () => (
+    <div className="sb-page">
+      <h3 className="sb-section-title">Soft vs ghost vs outline</h3>
+      <p className="sb-section-subtitle">
+        <code>soft</code> sits between <code>ghost</code> (no fill) and <code>outlineSecondary</code> (border).
+      </p>
+      <div className="sb-card">
+        <div className="sb-card-header">
+          <p className="sb-card-title">Toolbar actions (sm)</p>
+          <p className="sb-card-hint">Rest / hover / active / disabled</p>
+        </div>
+        <div className="sb-stack">
+          <div className="sb-inline">
+            <Button variant="ghost" size="sm">Ghost</Button>
+            <Button variant="soft" size="sm">Soft</Button>
+            <Button variant="outlineSecondary" size="sm">Outline</Button>
+          </div>
+          <div className="sb-inline">
+            <Button variant="ghost" size="sm" disabled>Ghost</Button>
+            <Button variant="soft" size="sm" disabled>Soft</Button>
+            <Button variant="outlineSecondary" size="sm" disabled>Outline</Button>
+          </div>
+          <div className="sb-inline">
+            <Button variant="soft" size="sm" rounded="xl">Soft · xl</Button>
+            <Button variant="soft" size="sm" icon={CloseIcon} ariaLabel="Clear filters" rounded="xl" />
+            <Button variant="soft" size="sm" loading>Saving</Button>
+          </div>
+        </div>
+      </div>
+    </div>
+  ),
+};
+
+/** Corner scale. `"6"` and `"xl"` are aliases for 12px (`--radius-xl`). */
+export const RoundedScale: Story = {
+  render: () => (
+    <div className="sb-page">
+      <h3 className="sb-section-title">Rounded</h3>
+      <p className="sb-section-subtitle">
+        <code>rounded</code> maps to radius tokens; omitted = <code>--radius-md</code> (6px).
+      </p>
+      <div className="sb-card">
+        <div className="sb-inline">
+          {roundedOptions.map((r) => (
+            <Button key={r} variant="soft" size="md" rounded={r}>
+              {`rounded="${r}"`}
+            </Button>
+          ))}
+        </div>
+      </div>
+    </div>
+  ),
 };
 
 export const Sizes: Story = {
@@ -494,6 +564,10 @@ export const Disabled: Story = {
           <div className="sb-swatch">
             <span className="sb-swatch-label">Link</span>
             <Button variant="link" size="md" disabled>Link</Button>
+          </div>
+          <div className="sb-swatch">
+            <span className="sb-swatch-label">Soft</span>
+            <Button variant="soft" size="md" disabled>Soft</Button>
           </div>
         </div>
       </div>

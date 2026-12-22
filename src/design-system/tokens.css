@@ -86,6 +86,8 @@
   --radius-md: 6px;
   --radius-lg: 8px;
   --radius-card: 10px;
+  /** 12px step — Button / Input / InputSearch `rounded="xl"` (alias `"6"`). Cards keep `--radius-card`. */
+  --radius-xl: 12px;
   /** Controls inside molecules (feedback detail blocks, compact chips) — alias of `--radius-md` */
   --radius-control: var(--radius-md);
 
@@ -95,6 +97,12 @@
   --text-h1-size: 1.375rem;
   --text-h1-weight: 800;
   --text-h1-line-height: 1.5;
+  /* Display step above h1 (28px) — PageHeader `titleSize="lg"` reads --text-display-size. Line height /
+     weight are the pair for consumers that set a display heading directly (PageHeader keeps its own
+     `titleWeight` and the h1 line height, so defining these changes no component rendering). */
+  --text-display-size: 1.75rem;
+  --text-display-line-height: 1.3;
+  --text-display-weight: 500;
   --text-h2-size: 1.125rem;
   --text-h2-weight: 800;
   --text-h2-line-height: 1.5;
@@ -541,6 +549,10 @@ select {
   --button-primary-disabled-text: #b3b3b3;
   --button-primary-focus-ring: var(--color-border-focus);
 
+  /* ButtonGroup / SplitButton — 1px divider between joined SOLID segments (decorative).
+     Resolved on the segment, so `currentColor` is that variant's on-colour text in every theme. */
+  --button-group-divider: color-mix(in srgb, currentColor 35%, transparent);
+
   /* Filled secondary (neutral) — Noir-80 family §4 */
   --button-secondary-bg: #323232;
   --button-secondary-text: #ffffff;
@@ -551,6 +563,18 @@ select {
 
   --button-link-color: var(--color-brand-link);
   --button-link-hover-color: #001348;
+
+  /* Soft (neutral tonal) — Button variant="soft": muted fill, no visible border, primary text.
+     Defined once here on every theme root ([data-theme], .dark, .theme-*), so each theme resolves it
+     from its own --color-fill-muted / --color-text-primary; hover / pressed darken (light) or lighten
+     (dark) the fill by mixing in the text colour. infinia-dark overrides the fill (see that block).
+     Text ≥ 4.5:1 on rest / hover / active in every theme (handoff 16c table). */
+  --button-soft-bg: var(--color-fill-muted);
+  --button-soft-text: var(--color-text-primary);
+  --button-soft-hover-bg: color-mix(in srgb, var(--button-soft-text) 8%, var(--button-soft-bg));
+  --button-soft-active-bg: color-mix(in srgb, var(--button-soft-text) 14%, var(--button-soft-bg));
+  --button-soft-disabled-bg: var(--button-soft-bg);
+  --button-soft-disabled-text: var(--color-text-disabled);
 
   /* Outline primary — §10 Secondary (outline): 1.5px #0D0D0D */
   --button-outline-primary-border: #0d0d0d;
@@ -1433,6 +1457,10 @@ select {
   --button-secondary-disabled-text: #737373;
   --button-secondary-disabled-border-color: #363636;
 
+  /* Soft button: --color-fill-muted (#202020) is barely distinct from the #191919 surface here, so
+     the soft fill steps up one mist tone; hover / active keep the base color-mix rule. */
+  --button-soft-bg: var(--color-mist-60);
+
   /* Outline buttons */
   --button-outline-primary-border: #ffffff;
   --button-outline-primary-text: #ffffff;
@@ -1651,6 +1679,14 @@ select {
   color: var(--button-secondary-text) !important;
   border-color: var(--button-secondary-border-color, var(--button-secondary-bg)) !important;
 }
+:is(button, a).btn-soft:not(:disabled, [aria-disabled="true"], :hover, :active),
+#storybook-root :is(button, a).btn-soft:not(:disabled, [aria-disabled="true"], :hover, :active),
+.docblock-preview :is(button, a).btn-soft:not(:disabled, [aria-disabled="true"], :hover, :active),
+:is(button, a).btn-base.btn-soft:not(:disabled, [aria-disabled="true"], :hover, :active) {
+  background-color: var(--button-soft-bg) !important;
+  color: var(--button-soft-text) !important;
+  border-color: var(--button-soft-bg) !important;
+}
 :is(button, a).btn-outline-primary:not(:disabled, [aria-disabled="true"], :hover, :active),
 #storybook-root :is(button, a).btn-outline-primary:not(:disabled, [aria-disabled="true"], :hover, :active),
 .docblock-preview :is(button, a).btn-outline-primary:not(:disabled, [aria-disabled="true"], :hover, :active) {
@@ -1818,6 +1854,29 @@ a.btn-base:not(.btn-link):hover {
   background-color: var(--button-secondary-disabled-bg) !important;
   color: var(--button-secondary-disabled-text) !important;
   border-color: var(--button-secondary-disabled-border-color, var(--button-secondary-disabled-bg)) !important;
+}
+
+/* Variant: soft — neutral tonal fill (--button-soft-*), border = fill so no visible edge. Forced
+   colours draw the (system-coloured) border, so the control keeps a boundary there. */
+:is(button, a).btn-soft {
+  background-color: var(--button-soft-bg);
+  color: var(--button-soft-text);
+  border-color: var(--button-soft-bg);
+}
+:is(button, a).btn-soft:hover:not(:disabled, [aria-disabled="true"]) {
+  background-color: var(--button-soft-hover-bg) !important;
+  border-color: var(--button-soft-hover-bg) !important;
+  color: var(--button-soft-text) !important;
+}
+:is(button, a).btn-soft:active:not(:disabled, [aria-disabled="true"]) {
+  background-color: var(--button-soft-active-bg) !important;
+  border-color: var(--button-soft-active-bg) !important;
+  color: var(--button-soft-text) !important;
+}
+:is(button, a).btn-soft:is(:disabled, [aria-disabled="true"]) {
+  background-color: var(--button-soft-disabled-bg) !important;
+  color: var(--button-soft-disabled-text) !important;
+  border-color: var(--button-soft-disabled-bg) !important;
 }
 
 /* Variant: outlinePrimary — outline is primary color, inner is NOT fill (transparent) */
@@ -2194,6 +2253,7 @@ a.btn-base:not(.btn-link):hover {
 :is(button, a).btn-rounded-md { border-radius: var(--radius-md); }
 :is(button, a).btn-rounded-4 { border-radius: var(--radius-md); }
 :is(button, a).btn-rounded-5 { border-radius: var(--radius-lg); }
+:is(button, a):is(.btn-rounded-6, .btn-rounded-xl) { border-radius: var(--radius-xl, 12px); }
 :is(button, a).btn-rounded-pill { border-radius: 9999px; }
 :is(button, a).btn-rounded-circle { border-radius: 50%; }
 

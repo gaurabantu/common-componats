@@ -1,0 +1,18 @@
+/* SplitButton — one pill made of a ButtonGroup (attached) with the primary action + a menu chevron.
+   Joins, radii and the solid-variant divider come from ButtonGroup.css; this file only keeps the
+   two halves on one line. */
+
+.ds-button-group.ds-split-button[data-orientation="horizontal"] {
+  /* ButtonGroup wraps by default; a split button must never drop its chevron onto a second row. */
+  flex-wrap: nowrap;
+  max-width: 100%;
+}
+
+/* The primary half may shrink in a narrow container (375px) so the chevron stays on the row. */
+.ds-split-button__action {
+  min-width: 0;
+}
+
+.ds-split-button__menu-trigger {
+  flex-shrink: 0;
+}

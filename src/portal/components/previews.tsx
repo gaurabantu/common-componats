@@ -25,6 +25,7 @@ import {
   BreadcrumbItem,
   Button,
   ButtonGroup,
+  SplitButton,
   Calendar,
   Card,
   CardContent,
@@ -155,6 +156,17 @@ export const PREVIEWS: Record<string, Preview> = {
         Month
       </Button>
     </ButtonGroup>
+  )),
+  SplitButton: live(() => (
+    <SplitButton
+      label="Add"
+      size="sm"
+      menuAriaLabel="More add options"
+      items={[
+        { id: "create", label: "Create skill" },
+        { id: "upload", label: "Upload skill" },
+      ]}
+    />
   )),
   Hyperlink: live(() => <Hyperlink href="#components">Read the release notes</Hyperlink>),
   DropdownMenu: schematic(() => (

@@ -52,6 +52,7 @@ export const INVENTORY: InventoryGroup[] = [
     items: [
       { name: "Button", description: "Primary, outline, ghost, link and semantic variants; 5 size tiers, icon, loading, expand-on-hover.", status: "stable", story: `${A}Button`, props: "ButtonProps" },
       { name: "ButtonGroup", description: "Segmented actions with separators and inline text.", status: "stable", story: `${M}ButtonGroup`, props: "ButtonGroupProps" },
+      { name: "SplitButton", description: "Primary action + chevron menu joined into one pill (shared fill, divider on solid variants).", status: "new", story: `${M}SplitButton`, props: "SplitButtonProps" },
       { name: "Hyperlink", description: "Accessible inline link with new-tab handling.", status: "stable", story: `${A}Hyperlink`, props: "HyperlinkProps" },
       { name: "DropdownMenu", description: "Menu of actions anchored to a trigger (Popover family).", status: "stable", story: `${M}Popover`, props: "DropdownMenuItemProps" },
       { name: "Menu", description: "APG menu button — checkbox/radio items, submenus, typeahead, shortcuts.", status: "new", story: `${M}Menu`, props: "MenuProps" },

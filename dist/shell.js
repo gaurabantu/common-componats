@@ -437,6 +437,21 @@ function getInitialExpandedSet(sections) {
     collectDefaultExpandedIds(sec.items, s);
   return s;
 }
+function isCollapsibleSection(section) {
+  return Boolean(section.collapsible && section.grouping === "label" && section.label);
+}
+function getInitialCollapsedSectionSet(sections) {
+  const s = /* @__PURE__ */ new Set();
+  for (const sec of sections)
+    if (isCollapsibleSection(sec) && sec.defaultCollapsed)
+      s.add(sec.id);
+  return s;
+}
+function sectionContainsItem(section, itemId) {
+  if (!itemId)
+    return false;
+  return findParentsInItems(section.items, itemId, []) !== null;
+}
 
 // src/components/molecules/AppSidebar/AppSidebarTooltipHost.tsx
 var import_react4 = __toESM(require("react"));
@@ -528,9 +543,12 @@ function readAppSidebarPersist(key) {
     return null;
   }
 }
-function writeAppSidebarPersist(key, collapsed, expanded) {
+function writeAppSidebarPersist(key, collapsed, expanded, collapsedSections) {
   try {
-    window.localStorage.setItem(key, JSON.stringify({ collapsed, expanded }));
+    const payload = { collapsed, expanded };
+    if (collapsedSections)
+      payload.collapsedSections = collapsedSections;
+    window.localStorage.setItem(key, JSON.stringify(payload));
   } catch (e) {
   }
 }
@@ -576,7 +594,64 @@ var TRAIL_ICON = 24;
 var FOOTER_ACTION_ICON = 18;
 var chevronRailLeft = /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("svg", { viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: "2", strokeLinecap: "round", "aria-hidden": true, children: /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("path", { d: "M15 6l-6 6 6 6" }) });
 var chevronRailRight = /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("svg", { viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: "2", strokeLinecap: "round", "aria-hidden": true, children: /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("path", { d: "M9 6l6 6-6 6" }) });
-var chevronNested = /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("svg", { viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: "2", strokeLinecap: "round", "aria-hidden": true, children: /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("path", { d: "M9 6l6 6-6 6" }) });
+var CHEVRON_SIZE = { comfortable: 16, compact: 14 };
+var SECTION_CHEVRON = 14;
+function chevronNested(size) {
+  return /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(
+    "svg",
+    {
+      width: size,
+      height: size,
+      viewBox: "0 0 24 24",
+      fill: "none",
+      stroke: "currentColor",
+      strokeWidth: "2",
+      strokeLinecap: "round",
+      "aria-hidden": true,
+      focusable: "false",
+      children: /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("path", { d: "M9 6l6 6-6 6" })
+    }
+  );
+}
+var chevronSection = /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(
+  "svg",
+  {
+    width: SECTION_CHEVRON,
+    height: SECTION_CHEVRON,
+    viewBox: "0 0 24 24",
+    fill: "none",
+    stroke: "currentColor",
+    strokeWidth: "2",
+    strokeLinecap: "round",
+    "aria-hidden": true,
+    focusable: "false",
+    children: /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("path", { d: "M6 9l6 6 6-6" })
+  }
+);
+function isDevEnv() {
+  var _a;
+  const env = (_a = globalThis.process) == null ? void 0 : _a.env;
+  return (env == null ? void 0 : env.NODE_ENV) !== "production";
+}
+function readAriaLabel(node) {
+  if (!import_react6.default.isValidElement(node))
+    return void 0;
+  const v = node.props["aria-label"];
+  return typeof v === "string" && v.trim() ? v : void 0;
+}
+function renderHeaderMark(header, node, className) {
+  var _a;
+  if (node == null || node === false)
+    return null;
+  if (header.title) {
+    return /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("span", { className, "aria-hidden": true, children: node });
+  }
+  const label = (_a = header.logoLabel) != null ? _a : readAriaLabel(header.logo);
+  if (header.logoLabel || label && node !== header.logo) {
+    return /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("span", { className, role: "img", "aria-label": label, children: node });
+  }
+  return /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("span", { className, children: node });
+}
 function renderItemIcon(icon) {
   if (icon == null)
     return null;
@@ -593,6 +668,7 @@ function AppSidebar({
   onCollapsedChange,
   showCollapseToggle = true,
   collapseToggleLabel = "Toggle sidebar",
+  collapseTogglePosition = "start",
   widthExpanded = 320,
   density = "comfortable",
   widthCollapsed = 64,
@@ -620,6 +696,9 @@ function AppSidebar({
   expandedIds: expandedIdsProp,
   defaultExpandedIds,
   onExpandedChange,
+  collapsedSectionIds: collapsedSectionIdsProp,
+  defaultCollapsedSectionIds,
+  onCollapsedSectionsChange,
   className,
   style,
   ...rest
@@ -720,6 +799,44 @@ function AppSidebar({
       return new Set(expandedIdsProp);
     return internalExpanded;
   }, [expandedIdsProp, internalExpanded]);
+  const hasCollapsibleSections = (0, import_react6.useMemo)(() => sections.some(isCollapsibleSection), [sections]);
+  const [internalCollapsedSections, setInternalCollapsedSections] = (0, import_react6.useState)(() => {
+    var _a2;
+    const stored = (_a2 = readAppSidebarPersist(persistenceKey)) == null ? void 0 : _a2.collapsedSections;
+    if (Array.isArray(stored))
+      return new Set(stored);
+    const s = getInitialCollapsedSectionSet(sections);
+    defaultCollapsedSectionIds == null ? void 0 : defaultCollapsedSectionIds.forEach((id) => s.add(id));
+    return s;
+  });
+  const collapsedSectionSet = (0, import_react6.useMemo)(() => {
+    if (collapsedSectionIdsProp != null)
+      return new Set(collapsedSectionIdsProp);
+    return internalCollapsedSections;
+  }, [collapsedSectionIdsProp, internalCollapsedSections]);
+  const toggleSection = (0, import_react6.useCallback)(
+    (id) => {
+      const n = new Set(collapsedSectionSet);
+      if (n.has(id))
+        n.delete(id);
+      else
+        n.add(id);
+      if (collapsedSectionIdsProp == null)
+        setInternalCollapsedSections(n);
+      onCollapsedSectionsChange == null ? void 0 : onCollapsedSectionsChange([...n]);
+    },
+    [collapsedSectionSet, collapsedSectionIdsProp, onCollapsedSectionsChange]
+  );
+  const logoNeedsName = Boolean(
+    header && !header.title && header.logo != null && !header.logoLabel && !readAriaLabel(header.logo)
+  );
+  (0, import_react6.useEffect)(() => {
+    if (!logoNeedsName || !isDevEnv())
+      return;
+    console.warn(
+      "AppSidebar: header.logo without header.title needs an accessible name \u2014 pass header.logoLabel or an aria-label on the logo element."
+    );
+  }, [logoNeedsName]);
   (0, import_react6.useEffect)(() => {
     if (!activeItemId)
       return;
@@ -758,13 +875,17 @@ function AppSidebar({
       return;
     const coll = collapsedProp !== void 0 ? collapsedProp : uncontrolledCollapsed;
     const ex = expandedIdsProp != null ? expandedIdsProp : [...internalExpanded];
-    writeAppSidebarPersist(persistenceKey, coll, ex);
+    const folded = hasCollapsibleSections ? collapsedSectionIdsProp != null ? collapsedSectionIdsProp : [...internalCollapsedSections] : void 0;
+    writeAppSidebarPersist(persistenceKey, coll, ex, folded);
   }, [
     persistenceKey,
     collapsedProp,
     uncontrolledCollapsed,
     expandedIdsProp,
-    internalExpanded
+    internalExpanded,
+    hasCollapsibleSections,
+    collapsedSectionIdsProp,
+    internalCollapsedSections
   ]);
   const setCollapsed = (0, import_react6.useCallback)(
     (next) => {
@@ -906,6 +1027,7 @@ function AppSidebar({
     [activeItemIdProp, onItemSelect, closeOnNavigateWhenNarrow, showDrawerOverlay, setCollapsed]
   );
   const width = sidebarWidthPx;
+  const chevronSize = density === "compact" ? CHEVRON_SIZE.compact : CHEVRON_SIZE.comfortable;
   const renderLeaf = (item, level, opts) => {
     const isActive = activeItemId === item.id;
     const trailing = renderTrailingIcon(item.trailing, TRAIL_ICON);
@@ -975,7 +1097,7 @@ function AppSidebar({
         {
           className: cls("app-sidebar__chevron", isOpen && "app-sidebar__chevron--open"),
           "aria-hidden": true,
-          children: chevronNested
+          children: chevronNested(chevronSize)
         }
       ),
       trailing ? /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(
@@ -1035,14 +1157,64 @@ function AppSidebar({
       ] }) : null
     ] });
   };
-  const renderSection = (section, idx) => /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "app-sidebar__section", "data-tier": section.tier, "data-grouping": section.grouping, children: [
-    idx > 0 && section.grouping === "divider" ? /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("div", { role: "separator", className: "app-sidebar__section-divider" }) : null,
-    section.grouping === "label" && section.label ? /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("div", { className: "app-sidebar__section-label", children: section.label }) : null,
-    /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("ul", { className: "app-sidebar__list", role: "list", children: section.items.map((item) => {
-      var _a2;
-      return /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("li", { className: "app-sidebar__item", children: !((_a2 = item.children) == null ? void 0 : _a2.length) ? renderLeaf(item, 0, {}) : renderBranch(item, 0) }, item.id);
-    }) })
-  ] }, section.id);
+  const renderSection = (section, idx) => {
+    const collapsible = isCollapsibleSection(section);
+    const listId = `sb-${baseId}-section-${section.id}`;
+    const isFolded = collapsible && collapsedSectionSet.has(section.id);
+    const itemsHidden = isFolded && !collapsed;
+    const holdsCurrent = isFolded && sectionContainsItem(section, activeItemId);
+    let label = null;
+    if (section.grouping === "label" && section.label) {
+      label = collapsible ? /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)(
+        "button",
+        {
+          type: "button",
+          className: cls(
+            "app-sidebar__section-label",
+            "app-sidebar__section-toggle",
+            isFolded && "app-sidebar__section-toggle--folded"
+          ),
+          "aria-expanded": !isFolded,
+          "aria-controls": listId,
+          "aria-label": holdsCurrent ? `${section.label} (contains current page)` : void 0,
+          "data-section-id": section.id,
+          onClick: () => toggleSection(section.id),
+          children: [
+            /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("span", { className: "app-sidebar__section-label-text", children: section.label }),
+            /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("span", { className: "app-sidebar__section-chevron", "aria-hidden": true, children: chevronSection }),
+            holdsCurrent ? /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("span", { className: "app-sidebar__section-current-dot", "aria-hidden": true }) : null
+          ]
+        }
+      ) : /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("div", { className: "app-sidebar__section-label", children: section.label });
+    }
+    return /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)(
+      "div",
+      {
+        className: "app-sidebar__section",
+        "data-tier": section.tier,
+        "data-grouping": section.grouping,
+        "data-collapsed": collapsible ? String(isFolded) : void 0,
+        children: [
+          idx > 0 && section.grouping === "divider" ? /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("div", { role: "separator", className: "app-sidebar__section-divider" }) : null,
+          label,
+          /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(
+            "ul",
+            {
+              className: "app-sidebar__list",
+              role: "list",
+              id: collapsible ? listId : void 0,
+              hidden: itemsHidden || void 0,
+              children: section.items.map((item) => {
+                var _a2;
+                return /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("li", { className: "app-sidebar__item", children: !((_a2 = item.children) == null ? void 0 : _a2.length) ? renderLeaf(item, 0, {}) : renderBranch(item, 0) }, item.id);
+              })
+            }
+          )
+        ]
+      },
+      section.id
+    );
+  };
   const roleLine = (_a = user == null ? void 0 : user.role) != null ? _a : user == null ? void 0 : user.description;
   const profileTip = user && collapsed ? [user.name, roleLine].filter(Boolean).join(" \xB7 ") : "";
   let profileWrapped = null;
@@ -1053,7 +1225,7 @@ function AppSidebar({
         /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("p", { className: "app-sidebar__profile-name", children: user.name }),
         roleLine ? /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("p", { className: "app-sidebar__profile-role", children: roleLine }) : null
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("span", { className: "app-sidebar__profile-arrow", "aria-hidden": true, children: chevronNested })
+      /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("span", { className: "app-sidebar__profile-arrow", "aria-hidden": true, children: chevronNested(chevronSize) })
     ] });
     const control = user.onClick ? /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(
       "button",
@@ -1081,6 +1253,31 @@ function AppSidebar({
     maxWidth: width,
     ...style
   });
+  const collapseToggle = /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(
+    "button",
+    {
+      type: "button",
+      className: "app-sidebar__collapse",
+      "aria-label": collapseToggleLabel,
+      "aria-expanded": !collapsed,
+      "aria-controls": isNarrow ? panelId : void 0,
+      onClick: () => setCollapsed(!collapsed),
+      children: /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(Icon_default, { src: collapsed ? chevronRailRight : chevronRailLeft, decorative: true, width: 22, height: 22 })
+    }
+  );
+  let headerMark = null;
+  if (header) {
+    if (header.logo == null) {
+      headerMark = header.icon ? /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("div", { className: "app-sidebar__header-icon", children: header.icon }) : null;
+    } else if (!collapsed) {
+      headerMark = renderHeaderMark(header, header.logo, "app-sidebar__logo");
+    } else if (header.logoCollapsed != null) {
+      headerMark = renderHeaderMark(header, header.logoCollapsed, "app-sidebar__logo app-sidebar__logo--collapsed");
+    } else if (header.icon) {
+      const tile = renderHeaderMark(header, header.icon, "app-sidebar__header-icon-mark");
+      headerMark = /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("div", { className: "app-sidebar__header-icon", children: tile });
+    }
+  }
   const backdrop = showDrawerOverlay && typeof document !== "undefined" ? (0, import_react_dom2.createPortal)(
     /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(
       "button",
@@ -1112,41 +1309,41 @@ function AppSidebar({
         ),
         style: rootStyle,
         children: [
-          header ? /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: cls("app-sidebar__header", classNames == null ? void 0 : classNames.header), children: [
-            showCollapseToggle ? /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(
-              "button",
-              {
-                type: "button",
-                className: "app-sidebar__collapse",
-                "aria-label": collapseToggleLabel,
-                "aria-expanded": !collapsed,
-                "aria-controls": isNarrow ? panelId : void 0,
-                onClick: () => setCollapsed(!collapsed),
-                children: /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(Icon_default, { src: collapsed ? chevronRailRight : chevronRailLeft, decorative: true, width: 22, height: 22 })
-              }
-            ) : null,
-            /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "app-sidebar__header-body", children: [
-              /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "app-sidebar__header-main", children: [
-                header.icon ? /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("div", { className: "app-sidebar__header-icon", children: header.icon }) : null,
-                /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "app-sidebar__header-text", children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("p", { className: "app-sidebar__title", children: header.title }),
-                  header.subtitle ? /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("p", { className: "app-sidebar__subtitle", children: header.subtitle }) : null
-                ] })
-              ] }),
-              header.trailing ? /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("div", { className: cls("app-sidebar__header-trailing", classNames == null ? void 0 : classNames.headerTrailing), children: header.trailing }) : null
-            ] })
-          ] }) : showCollapseToggle ? /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("div", { className: cls("app-sidebar__header", classNames == null ? void 0 : classNames.header), children: /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(
-            "button",
+          header ? /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)(
+            "div",
             {
-              type: "button",
-              className: "app-sidebar__collapse",
-              "aria-label": collapseToggleLabel,
-              "aria-expanded": !collapsed,
-              "aria-controls": isNarrow ? panelId : void 0,
-              onClick: () => setCollapsed(!collapsed),
-              children: /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(Icon_default, { src: collapsed ? chevronRailRight : chevronRailLeft, decorative: true, width: 22, height: 22 })
+              className: cls(
+                "app-sidebar__header",
+                header.logo != null && "app-sidebar__header--logo",
+                collapseTogglePosition === "end" && "app-sidebar__header--toggle-end",
+                classNames == null ? void 0 : classNames.header
+              ),
+              children: [
+                showCollapseToggle && collapseTogglePosition !== "end" ? collapseToggle : null,
+                /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "app-sidebar__header-body", children: [
+                  /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "app-sidebar__header-main", children: [
+                    headerMark,
+                    header.logo == null || header.title || header.subtitle ? /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "app-sidebar__header-text", children: [
+                      header.logo == null || header.title ? /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("p", { className: "app-sidebar__title", children: header.title }) : null,
+                      header.subtitle ? /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("p", { className: "app-sidebar__subtitle", children: header.subtitle }) : null
+                    ] }) : null
+                  ] }),
+                  header.trailing ? /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("div", { className: cls("app-sidebar__header-trailing", classNames == null ? void 0 : classNames.headerTrailing), children: header.trailing }) : null
+                ] }),
+                showCollapseToggle && collapseTogglePosition === "end" ? collapseToggle : null
+              ]
             }
-          ) }) : null,
+          ) : showCollapseToggle ? /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(
+            "div",
+            {
+              className: cls(
+                "app-sidebar__header",
+                collapseTogglePosition === "end" && "app-sidebar__header--toggle-end",
+                classNames == null ? void 0 : classNames.header
+              ),
+              children: collapseToggle
+            }
+          ) : null,
           /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(
             "nav",
             {
@@ -1216,13 +1413,13 @@ function AppSidebar({
 }
 
 // src/components/molecules/DashboardShell/index.tsx
-var import_react16 = __toESM(require("react"));
+var import_react17 = __toESM(require("react"));
 
 // src/components/molecules/AppTopbar/index.tsx
-var import_react15 = require("react");
+var import_react16 = require("react");
 
 // src/components/atoms/Button/index.tsx
-var import_react8 = __toESM(require("react"));
+var import_react9 = __toESM(require("react"));
 
 // src/components/common/useRipple.tsx
 var import_react7 = require("react");
@@ -1268,7 +1465,8 @@ var variantClasses = {
   danger: "btn-danger",
   warning: "btn-warning",
   link: "btn-link",
-  ghost: "btn-ghost"
+  ghost: "btn-ghost",
+  soft: "btn-soft"
 };
 var sizeClasses = {
   xxs: "btn-size-xxs",
@@ -1310,8 +1508,18 @@ var defaultIconConfig = {
   color: "currentColor"
 };
 
+// src/components/molecules/ButtonGroup/ButtonGroup.context.ts
+var import_react8 = require("react");
+var ButtonGroupContext = (0, import_react8.createContext)(null);
+var BUTTON_GROUP_SEGMENT_CLASS = "ds-button-group__segment";
+var BUTTON_GROUP_ROOT_CLASS = "ds-button-group";
+function useButtonGroupContext() {
+  return (0, import_react8.useContext)(ButtonGroupContext);
+}
+
 // src/components/atoms/Button/index.tsx
 var import_jsx_runtime7 = require("react/jsx-runtime");
+var useIsomorphicLayoutEffect = typeof window !== "undefined" ? import_react9.default.useLayoutEffect : import_react9.default.useEffect;
 function isDev() {
   var _a;
   const env = (_a = globalThis.process) == null ? void 0 : _a.env;
@@ -1328,7 +1536,8 @@ var VALID_VARIANTS = [
   "danger",
   "warning",
   "link",
-  "ghost"
+  "ghost",
+  "soft"
 ];
 function getVariantClass(v) {
   if (v === void 0 || v === null || v === "")
@@ -1337,14 +1546,14 @@ function getVariantClass(v) {
     return variantClasses[v];
   return variantClasses.primary;
 }
-var ButtonImpl = import_react8.default.forwardRef(function Button({
+var ButtonImpl = import_react9.default.forwardRef(function Button({
   children,
-  variant = "primary",
+  variant: variantProp,
   variantClass,
-  size = "lg",
+  size: sizeProp,
   width,
   height,
-  rounded,
+  rounded: roundedProp,
   classOverrides = {},
   borderColor,
   backgroundColor,
@@ -1372,22 +1581,48 @@ var ButtonImpl = import_react8.default.forwardRef(function Button({
   href,
   ...rest
 }, ref) {
-  var _a, _b, _c, _d;
-  const hasText = !!children && (typeof children === "string" ? children.trim().length > 0 : import_react8.default.Children.count(children) > 0);
+  var _a, _b, _c, _d, _e, _f;
+  const group = useButtonGroupContext();
+  const nodeRef = import_react9.default.useRef(null);
+  const setNodeRef = import_react9.default.useCallback(
+    (node) => {
+      nodeRef.current = node;
+      if (typeof ref === "function")
+        ref(node);
+      else if (ref)
+        ref.current = node;
+    },
+    [ref]
+  );
+  const [isGroupSegment, setIsGroupSegment] = import_react9.default.useState(false);
+  const isLinkElement = href != null;
+  useIsomorphicLayoutEffect(() => {
+    var _a2;
+    const parent = (_a2 = nodeRef.current) == null ? void 0 : _a2.parentElement;
+    const next = !!group && !!parent && parent.classList.contains(BUTTON_GROUP_ROOT_CLASS);
+    setIsGroupSegment((prev) => prev === next ? prev : next);
+  }, [group, isLinkElement]);
+  const segmentGroup = isGroupSegment ? group : null;
+  const variant = (_a = variantProp != null ? variantProp : segmentGroup == null ? void 0 : segmentGroup.variant) != null ? _a : "primary";
+  const size = (_b = sizeProp != null ? sizeProp : segmentGroup == null ? void 0 : segmentGroup.size) != null ? _b : "lg";
+  const rounded = roundedProp != null ? roundedProp : segmentGroup == null ? void 0 : segmentGroup.rounded;
+  const groupDisabled = rest.disabled === void 0 && Boolean(segmentGroup == null ? void 0 : segmentGroup.disabled);
+  const segmentClass = isGroupSegment && !className.split(/\s+/).includes(BUTTON_GROUP_SEGMENT_CLASS) ? BUTTON_GROUP_SEGMENT_CLASS : "";
+  const hasText = !!children && (typeof children === "string" ? children.trim().length > 0 : import_react9.default.Children.count(children) > 0);
   const isIconOnly = !!icon && !hasText;
   const isExpandable = expandOnHover && !!icon && hasText;
   const variantClassNames = getVariantClass(variant);
   const resolvedVariant = variant == null || variant === "" ? "primary" : variant;
   const dsVariant = VALID_VARIANTS.includes(resolvedVariant) ? resolvedVariant : "primary";
   const sizeKey = (size != null ? size : "lg") in sizeClasses ? size : "lg";
-  const sizeClassNames = isIconOnly ? (_a = iconOnlySizeClasses[sizeKey]) != null ? _a : iconOnlySizeClasses.lg : (_b = sizeClasses[sizeKey]) != null ? _b : sizeClasses.lg;
+  const sizeClassNames = isIconOnly ? (_c = iconOnlySizeClasses[sizeKey]) != null ? _c : iconOnlySizeClasses.lg : (_d = sizeClasses[sizeKey]) != null ? _d : sizeClasses.lg;
   const textSizeClassNames = textSize && textSize in textSizeClasses ? textSizeClasses[textSize] : "";
   const restAria = rest;
   const hasExplicitName = !!(ariaLabel || restAria["aria-label"] || restAria["aria-labelledby"]);
-  const computedAriaLabel = (_c = ariaLabel != null ? ariaLabel : restAria["aria-label"]) != null ? _c : isIconOnly && !restAria["aria-labelledby"] ? "Button" : void 0;
+  const computedAriaLabel = (_e = ariaLabel != null ? ariaLabel : restAria["aria-label"]) != null ? _e : isIconOnly && !restAria["aria-labelledby"] ? "Button" : void 0;
   const unsafeHref = href != null && !isSafeHref(href);
   const linkHref = href != null && !unsafeHref ? href : void 0;
-  import_react8.default.useEffect(() => {
+  import_react9.default.useEffect(() => {
     if (!isDev())
       return;
     if (isIconOnly && !hasExplicitName) {
@@ -1396,14 +1631,14 @@ var ButtonImpl = import_react8.default.forwardRef(function Button({
       );
     }
   }, [isIconOnly, hasExplicitName]);
-  import_react8.default.useEffect(() => {
+  import_react9.default.useEffect(() => {
     if (!isDev() || !unsafeHref)
       return;
     console.warn(
       `[Button] Refused unsafe href ${JSON.stringify(href)} (only http, https, mailto, tel, relative and # links are allowed). Rendering a <button> instead.`
     );
   }, [unsafeHref, href]);
-  const loadingId = import_react8.default.useId();
+  const loadingId = import_react9.default.useId();
   const styleOverrides = {};
   if (backgroundColor)
     styleOverrides.backgroundColor = backgroundColor;
@@ -1420,7 +1655,7 @@ var ButtonImpl = import_react8.default.forwardRef(function Button({
     styleOverrides["--button-gradient-hover-bg"] = gradientHover || gradient;
     styleOverrides["--button-gradient-active-bg"] = gradientActive || gradientHover || gradient;
   }
-  const baseClass = unstyled ? ["btn-unstyled", loading ? "btn-loading" : "", className].filter(Boolean).join(" ") : [
+  const baseClass = unstyled ? ["btn-unstyled", loading ? "btn-loading" : "", segmentClass, className].filter(Boolean).join(" ") : [
     "btn-base",
     variantClassNames,
     sizeClassNames,
@@ -1428,10 +1663,11 @@ var ButtonImpl = import_react8.default.forwardRef(function Button({
     loading ? "btn-loading" : "",
     gradient ? "btn-gradient" : "",
     variantClass != null ? variantClass : "",
-    (_d = classOverrides.variant) != null ? _d : "",
+    (_f = classOverrides.variant) != null ? _f : "",
     rounded !== void 0 ? `btn-rounded-${rounded}` : radiusClass,
     fullWidth || block ? "btn-full-width" : "",
     isExpandable ? "btn-expand-on-hover" : "",
+    segmentClass,
     className
   ].filter(Boolean).join(" ");
   const iconSizeDefaults = isIconOnly ? defaultIconOnlySizeBySize[sizeKey] : defaultIconWithLabelSizeBySize[sizeKey];
@@ -1488,7 +1724,7 @@ var ButtonImpl = import_react8.default.forwardRef(function Button({
     loading && // Referenced by aria-describedby: the name stays the label ("Save"), the state is described ("Loading").
     /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("span", { id: loadingId, className: "sr-only", "aria-hidden": "true", children: loadingText })
   ] });
-  const nativeDisabled = Boolean(rest.disabled);
+  const nativeDisabled = Boolean(rest.disabled) || groupDisabled;
   const isDisabled = nativeDisabled || loading;
   const ariaBusy = loading ? true : restAria["aria-busy"];
   const describedBy = [restAria["aria-describedby"], loading ? loadingId : void 0].filter(Boolean).join(" ") || void 0;
@@ -1514,7 +1750,7 @@ var ButtonImpl = import_react8.default.forwardRef(function Button({
       "a",
       {
         ...linkRest,
-        ref,
+        ref: setNodeRef,
         href: nativeDisabled ? void 0 : linkHref,
         rel: finalRel,
         className: surfaceClass,
@@ -1550,7 +1786,7 @@ var ButtonImpl = import_react8.default.forwardRef(function Button({
     {
       ...unsafeHref ? { type: "button" } : null,
       ...buttonAttrs,
-      ref,
+      ref: setNodeRef,
       className: surfaceClass,
       style: mergedStyle,
       disabled: nativeDisabled,
@@ -1573,16 +1809,16 @@ var ButtonImpl = import_react8.default.forwardRef(function Button({
     }
   );
 });
-var Button2 = import_react8.default.memo(ButtonImpl);
+var Button2 = import_react9.default.memo(ButtonImpl);
 Button2.displayName = "Button";
 ButtonImpl.displayName = "Button";
 var Button_default = Button2;
 
 // src/components/atoms/TextInputSearch/index.tsx
-var import_react10 = __toESM(require("react"));
+var import_react11 = __toESM(require("react"));
 
 // src/components/atoms/TextInput/TextInput.tsx
-var import_react9 = require("react");
+var import_react10 = require("react");
 
 // src/utils/uiPanValidators.ts
 var EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/i;
@@ -1734,6 +1970,8 @@ function roundedToCssCorner(rounded) {
     return "var(--radius-md, 6px)";
   if (r === "5")
     return "var(--radius-lg, 8px)";
+  if (r === "6" || r === "xl")
+    return "var(--radius-xl, 12px)";
   return "9999px";
 }
 
@@ -1758,7 +1996,7 @@ var search_default = 'data:image/svg+xml,<svg width="18" height="18" viewBox="0 
 // src/components/atoms/TextInput/TextInput.tsx
 var import_jsx_runtime8 = require("react/jsx-runtime");
 var pxToRem = (px) => `${px / 16}rem`;
-var TextInput = (0, import_react9.forwardRef)(({
+var TextInput = (0, import_react10.forwardRef)(({
   id: idProp,
   label = "",
   type = "text",
@@ -1814,14 +2052,14 @@ var TextInput = (0, import_react9.forwardRef)(({
   var _a, _b, _c;
   const isControlled = value !== void 0;
   const initialValue = (_a = isControlled ? value : defaultValue) != null ? _a : "";
-  const [error, setError] = (0, import_react9.useState)(null);
-  const [verified, setVerified] = (0, import_react9.useState)(isVerified);
-  const [showValue, setShowValue] = (0, import_react9.useState)(false);
-  const [displayValue, setDisplayValue] = (0, import_react9.useState)(initialValue);
-  const [isFocused, setIsFocused] = (0, import_react9.useState)(false);
-  const actualValueRef = (0, import_react9.useRef)(initialValue);
-  const inputRef = (0, import_react9.useRef)(null);
-  (0, import_react9.useImperativeHandle)(ref, () => inputRef.current, []);
+  const [error, setError] = (0, import_react10.useState)(null);
+  const [verified, setVerified] = (0, import_react10.useState)(isVerified);
+  const [showValue, setShowValue] = (0, import_react10.useState)(false);
+  const [displayValue, setDisplayValue] = (0, import_react10.useState)(initialValue);
+  const [isFocused, setIsFocused] = (0, import_react10.useState)(false);
+  const actualValueRef = (0, import_react10.useRef)(initialValue);
+  const inputRef = (0, import_react10.useRef)(null);
+  (0, import_react10.useImperativeHandle)(ref, () => inputRef.current, []);
   const validationFunctions = {
     name: isAlphabetic,
     email: isValidEmail,
@@ -1839,24 +2077,24 @@ var TextInput = (0, import_react9.forwardRef)(({
     pincode: isPincode,
     entityName: isEntityName
   };
-  const reactId = (0, import_react9.useId)();
+  const reactId = (0, import_react10.useId)();
   const inputId = (idProp == null ? void 0 : idProp.trim()) ? idProp : `text-input-${reactId}`;
-  (0, import_react9.useEffect)(() => {
+  (0, import_react10.useEffect)(() => {
     const next = (isControlled ? value : actualValueRef.current) || "";
     actualValueRef.current = next;
     updateDisplayValue(next);
   }, [value]);
-  (0, import_react9.useEffect)(() => {
+  (0, import_react10.useEffect)(() => {
     setVerified(isVerified);
   }, [isVerified]);
-  (0, import_react9.useEffect)(() => {
+  (0, import_react10.useEffect)(() => {
     if (errorMessage && actualValueRef.current) {
       setError(errorMessage);
     } else if (!errorMessage) {
       setError(null);
     }
   }, [errorMessage]);
-  const resolvedMaxLength = (0, import_react9.useMemo)(() => {
+  const resolvedMaxLength = (0, import_react10.useMemo)(() => {
     if (maxLength !== void 0)
       return maxLength;
     switch (validation) {
@@ -2666,7 +2904,7 @@ function railKey(inputSize) {
   return "sm";
 }
 var SEARCH_SHELL_ROUNDED = "3";
-var TextInputSearch = import_react10.default.forwardRef(function TextInputSearch2({
+var TextInputSearch = import_react11.default.forwardRef(function TextInputSearch2({
   id: idProp,
   leftIcon = search_default,
   leftIconHeight,
@@ -2698,10 +2936,12 @@ var TextInputSearch = import_react10.default.forwardRef(function TextInputSearch
   trailingRail: trailingRailProp,
   pattern,
   autoCorrection = false,
-  autoComplete = "off"
+  autoComplete = "off",
+  fieldVariant = "outlined",
+  fieldRounded = SEARCH_SHELL_ROUNDED
 }, ref) {
   var _a, _b, _c, _d, _e;
-  const autoId = import_react10.default.useId();
+  const autoId = import_react11.default.useId();
   const id = idProp != null ? idProp : `search-${autoId.replace(/[^A-Za-z0-9_-]/g, "")}`;
   const errorId = `${id}-error`;
   const labelId = `${id}-label`;
@@ -2738,7 +2978,8 @@ var TextInputSearch = import_react10.default.forwardRef(function TextInputSearch
   const prefixIconSize = leftIconHeight != null ? leftIconHeight : pxToRem2(Math.round(hdr.shellMinHeight * 0.42));
   const prefixIconWidth = leftIconWidth != null ? leftIconWidth : prefixIconSize;
   const iconOnlyName = searchButtonDisplay === "icon" ? (_d = btnAriaPass != null ? btnAriaPass : searchButtonAriaLabel) != null ? _d : searchButtonLabel : void 0;
-  const trailingCorner = roundedToCssCorner(SEARCH_SHELL_ROUNDED);
+  const shellRounded = fieldVariant === "underlined" ? "0" : fieldRounded;
+  const trailingCorner = roundedToCssCorner(shellRounded);
   const mergedActionStyle = useIntegratedRail ? {
     ...userSearchActionStyles && typeof userSearchActionStyles === "object" ? userSearchActionStyles : {},
     alignSelf: "stretch",
@@ -2793,7 +3034,13 @@ var TextInputSearch = import_react10.default.forwardRef(function TextInputSearch
   return /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)(
     "div",
     {
-      className: [containerClassName.trim(), fullWidth ? "ds-input-search--full" : ""].filter(Boolean).join(" "),
+      className: [
+        containerClassName.trim(),
+        fullWidth ? "ds-input-search--full" : "",
+        fieldVariant === "filled" ? "ds-input-search--filled" : "",
+        errorMessage ? "ds-input-search--invalid" : ""
+      ].filter(Boolean).join(" "),
+      "data-field-variant": fieldVariant,
       style: {
         ...fullWidth ? null : { width: "auto" },
         ...containerStyle
@@ -2819,8 +3066,9 @@ var TextInputSearch = import_react10.default.forwardRef(function TextInputSearch
             size: resolvedSize,
             fullWidth,
             disabled,
-            variant: "outlined",
-            rounded: SEARCH_SHELL_ROUNDED,
+            variant: fieldVariant,
+            rounded: shellRounded,
+            borderColorClass: "ds-input-search__field",
             allowClear: allowClearResolved,
             prefix: leftIcon ? /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(
               Icon_default,
@@ -2877,14 +3125,14 @@ function mergeTopbarTokensStyle(tokens, base) {
 }
 
 // src/components/molecules/AppTopbar/AppTopbarMenu.tsx
-var import_react11 = __toESM(require("react"));
+var import_react12 = __toESM(require("react"));
 var import_react_dom3 = require("react-dom");
 var import_jsx_runtime10 = require("react/jsx-runtime");
 function cls2(...parts) {
   return parts.filter(Boolean).join(" ");
 }
 function AppTopbarMenu({ id, open, onClose, triggerRef, items, theme }) {
-  const menuRef = (0, import_react11.useRef)(null);
+  const menuRef = (0, import_react12.useRef)(null);
   const positionMenu = () => {
     const el = triggerRef.current;
     const menu = menuRef.current;
@@ -2906,12 +3154,12 @@ function AppTopbarMenu({ id, open, onClose, triggerRef, items, theme }) {
     menu.style.zIndex = "70";
     menu.style.maxHeight = `${Math.max(120, maxH)}px`;
   };
-  (0, import_react11.useLayoutEffect)(() => {
+  (0, import_react12.useLayoutEffect)(() => {
     if (!open)
       return;
     positionMenu();
   }, [open]);
-  (0, import_react11.useEffect)(() => {
+  (0, import_react12.useEffect)(() => {
     if (!open)
       return;
     const onScrollResize = () => positionMenu();
@@ -2922,7 +3170,7 @@ function AppTopbarMenu({ id, open, onClose, triggerRef, items, theme }) {
       window.removeEventListener("resize", onScrollResize);
     };
   }, [open]);
-  (0, import_react11.useEffect)(() => {
+  (0, import_react12.useEffect)(() => {
     if (!open)
       return;
     const onDoc = (e) => {
@@ -2945,7 +3193,7 @@ function AppTopbarMenu({ id, open, onClose, triggerRef, items, theme }) {
       document.removeEventListener("keydown", onKey);
     };
   }, [open, onClose, triggerRef]);
-  (0, import_react11.useEffect)(() => {
+  (0, import_react12.useEffect)(() => {
     if (!open || !menuRef.current)
       return;
     const first = menuRef.current.querySelector(
@@ -3005,7 +3253,7 @@ function AppTopbarMenu({ id, open, onClose, triggerRef, items, theme }) {
               children: content
             }
           );
-          return /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(import_react11.default.Fragment, { children: node }, item.id);
+          return /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(import_react12.default.Fragment, { children: node }, item.id);
         })
       }
     ),
@@ -3014,7 +3262,7 @@ function AppTopbarMenu({ id, open, onClose, triggerRef, items, theme }) {
 }
 
 // src/components/molecules/Popover/index.tsx
-var import_react14 = __toESM(require("react"));
+var import_react15 = __toESM(require("react"));
 var import_react_dom4 = require("react-dom");
 
 // src/components/molecules/Popover/popoverPosition.ts
@@ -3065,7 +3313,7 @@ function computePopoverPosition(triggerRect, contentWidth, contentHeight, placem
 }
 
 // src/components/molecules/Popover/layering.ts
-var import_react12 = require("react");
+var import_react13 = require("react");
 var DEFAULT_POPOVER_Z = 450;
 function getAncestorZIndex(el) {
   if (!el || typeof window === "undefined" || typeof window.getComputedStyle !== "function")
@@ -3110,7 +3358,7 @@ function resolveLayerZIndex(anchor, explicit, tokenName = "--z-popover", fallbac
   return ancestorZ + 1 > tokenZ ? ancestorZ + 1 : tokenValue;
 }
 var floatingStack = [];
-var FloatingLayerContext = (0, import_react12.createContext)(null);
+var FloatingLayerContext = (0, import_react13.createContext)(null);
 function pushFloatingLayer(id, parent = null) {
   popFloatingLayer(id);
   floatingStack.push({ id, parent });
@@ -3185,9 +3433,9 @@ function handleMenuKeyNavigation(e, selector = MENU_ITEM_SELECTOR) {
 }
 
 // src/components/molecules/Popover/slot.tsx
-var import_react13 = __toESM(require("react"));
+var import_react14 = __toESM(require("react"));
 function getElementRef(element) {
-  const major = parseInt(import_react13.default.version, 10);
+  const major = parseInt(import_react14.default.version, 10);
   if (major >= 19)
     return element.props.ref;
   return element.ref;
@@ -3199,8 +3447,8 @@ function setRef(ref, value) {
     ref.current = value;
 }
 function renderSlot(children, slotProps, ref, component) {
-  const child = import_react13.default.Children.only(children);
-  if (!(0, import_react13.isValidElement)(child)) {
+  const child = import_react14.default.Children.only(children);
+  if (!(0, import_react14.isValidElement)(child)) {
     throw new Error(`${component} with asChild expects a single React element child`);
   }
   const childProps = child.props;
@@ -3230,7 +3478,7 @@ function renderSlot(children, slotProps, ref, component) {
     setRef(ref, node);
     setRef(childRef, node);
   };
-  return (0, import_react13.cloneElement)(child, merged);
+  return (0, import_react14.cloneElement)(child, merged);
 }
 
 // src/components/molecules/Popover/index.tsx
@@ -3246,9 +3494,9 @@ function indentStyle(indent, style) {
     ...style
   };
 }
-var PopoverContext = (0, import_react14.createContext)(null);
+var PopoverContext = (0, import_react15.createContext)(null);
 function usePopoverContext(component) {
-  const ctx = (0, import_react14.useContext)(PopoverContext);
+  const ctx = (0, import_react15.useContext)(PopoverContext);
   if (!ctx) {
     throw new Error(`${component} must be used within <Popover>, <DropdownMenu> or <ContextMenu>`);
   }
@@ -3262,7 +3510,7 @@ function restoreFocus(el) {
     return;
   el.focus();
 }
-var Popover = import_react14.default.memo(function Popover2({
+var Popover = import_react15.default.memo(function Popover2({
   children,
   open: openProp,
   defaultOpen = false,
@@ -3270,19 +3518,19 @@ var Popover = import_react14.default.memo(function Popover2({
   placement = "bottom-start",
   anchorRef: anchorRefProp
 }) {
-  const reactId = (0, import_react14.useId)();
+  const reactId = (0, import_react15.useId)();
   const base = reactId.replace(/:/g, "");
   const triggerId = `popover-trigger-${base}`;
   const contentId = `popover-content-${base}`;
-  const triggerRef = (0, import_react14.useRef)(null);
-  const innerAnchorRef = (0, import_react14.useRef)(null);
+  const triggerRef = (0, import_react15.useRef)(null);
+  const innerAnchorRef = (0, import_react15.useRef)(null);
   const anchorRef = anchorRefProp != null ? anchorRefProp : innerAnchorRef;
   const isControlled = openProp !== void 0;
-  const [innerOpen, setInnerOpen] = (0, import_react14.useState)(defaultOpen);
+  const [innerOpen, setInnerOpen] = (0, import_react15.useState)(defaultOpen);
   const open = isControlled ? Boolean(openProp) : innerOpen;
-  const prevOpenRef = (0, import_react14.useRef)(false);
-  const returnFocusRef = (0, import_react14.useRef)(null);
-  const setOpen = (0, import_react14.useCallback)(
+  const prevOpenRef = (0, import_react15.useRef)(false);
+  const returnFocusRef = (0, import_react15.useRef)(null);
+  const setOpen = (0, import_react15.useCallback)(
     (next) => {
       if (!isControlled) {
         setInnerOpen(next);
@@ -3291,12 +3539,12 @@ var Popover = import_react14.default.memo(function Popover2({
     },
     [isControlled, onOpenChange]
   );
-  (0, import_react14.useLayoutEffect)(() => {
+  (0, import_react15.useLayoutEffect)(() => {
     if (!prevOpenRef.current && open && typeof document !== "undefined") {
       returnFocusRef.current = document.activeElement;
     }
   }, [open]);
-  (0, import_react14.useEffect)(() => {
+  (0, import_react15.useEffect)(() => {
     var _a;
     if (prevOpenRef.current && !open) {
       const target = (_a = triggerRef.current) != null ? _a : returnFocusRef.current;
@@ -3304,7 +3552,7 @@ var Popover = import_react14.default.memo(function Popover2({
     }
     prevOpenRef.current = open;
   }, [open]);
-  const ctx = (0, import_react14.useMemo)(
+  const ctx = (0, import_react15.useMemo)(
     () => ({
       open,
       setOpen,
@@ -3318,10 +3566,10 @@ var Popover = import_react14.default.memo(function Popover2({
   );
   return /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(PopoverContext.Provider, { value: ctx, children });
 });
-var PopoverTrigger = (0, import_react14.forwardRef)(function PopoverTrigger2({ children, className, hasPopup = "dialog", type = "button", onClick, asChild = false, ...rest }, ref) {
+var PopoverTrigger = (0, import_react15.forwardRef)(function PopoverTrigger2({ children, className, hasPopup = "dialog", type = "button", onClick, asChild = false, ...rest }, ref) {
   const ctx = usePopoverContext("PopoverTrigger");
   const open = ctx.open;
-  const setRefs = (0, import_react14.useCallback)(
+  const setRefs = (0, import_react15.useCallback)(
     (el) => {
       ctx.triggerRef.current = el;
       if (typeof ref === "function")
@@ -3371,9 +3619,9 @@ var PopoverTrigger = (0, import_react14.forwardRef)(function PopoverTrigger2({ c
     }
   );
 });
-var PopoverAnchor = (0, import_react14.forwardRef)(function PopoverAnchor2({ children, asChild = false, ...rest }, ref) {
+var PopoverAnchor = (0, import_react15.forwardRef)(function PopoverAnchor2({ children, asChild = false, ...rest }, ref) {
   const ctx = usePopoverContext("PopoverAnchor");
-  const setRefs = (0, import_react14.useCallback)(
+  const setRefs = (0, import_react15.useCallback)(
     (el) => {
       ctx.anchorRef.current = el;
       if (typeof ref === "function")
@@ -3388,7 +3636,7 @@ var PopoverAnchor = (0, import_react14.forwardRef)(function PopoverAnchor2({ chi
   return /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("div", { ...rest, ref: setRefs, children });
 });
 var ARROW_EDGE_PAD = 12;
-var PopoverContent = import_react14.default.memo(function PopoverContent2({
+var PopoverContent = import_react15.default.memo(function PopoverContent2({
   children,
   className,
   role: roleProp,
@@ -3401,22 +3649,22 @@ var PopoverContent = import_react14.default.memo(function PopoverContent2({
 }) {
   var _a;
   const ctx = usePopoverContext("PopoverContent");
-  const contentRef = (0, import_react14.useRef)(null);
-  const insideTreeRef = (0, import_react14.useRef)(false);
-  const [layerZ, setLayerZ] = (0, import_react14.useState)("var(--z-popover, 450)");
-  const [pos, setPos] = (0, import_react14.useState)({
+  const contentRef = (0, import_react15.useRef)(null);
+  const insideTreeRef = (0, import_react15.useRef)(false);
+  const [layerZ, setLayerZ] = (0, import_react15.useState)("var(--z-popover, 450)");
+  const [pos, setPos] = (0, import_react15.useState)({
     top: 0,
     left: 0
   });
   const { anchorRef, triggerRef, setOpen } = ctx;
-  const getAnchor = (0, import_react14.useCallback)(
+  const getAnchor = (0, import_react15.useCallback)(
     () => {
       var _a2;
       return (_a2 = anchorRef.current) != null ? _a2 : triggerRef.current;
     },
     [anchorRef, triggerRef]
   );
-  const updatePosition = (0, import_react14.useCallback)(() => {
+  const updatePosition = (0, import_react15.useCallback)(() => {
     var _a2;
     const anchor = getAnchor();
     const panel = contentRef.current;
@@ -3443,19 +3691,19 @@ var PopoverContent = import_react14.default.memo(function PopoverContent2({
       arrowX
     });
   }, [ctx.placement, getAnchor, showPointer]);
-  (0, import_react14.useLayoutEffect)(() => {
+  (0, import_react15.useLayoutEffect)(() => {
     if (!ctx.open || zIndex !== void 0)
       return;
     setLayerZ(resolveLayerZIndex(getAnchor(), void 0));
   }, [ctx.open, zIndex, getAnchor]);
-  (0, import_react14.useLayoutEffect)(() => {
+  (0, import_react15.useLayoutEffect)(() => {
     if (!ctx.open)
       return;
     updatePosition();
     const id = requestAnimationFrame(() => updatePosition());
     return () => cancelAnimationFrame(id);
   }, [ctx.open, updatePosition]);
-  (0, import_react14.useEffect)(() => {
+  (0, import_react15.useEffect)(() => {
     if (!ctx.open)
       return;
     const onResize = () => updatePosition();
@@ -3467,14 +3715,14 @@ var PopoverContent = import_react14.default.memo(function PopoverContent2({
     };
   }, [ctx.open, updatePosition]);
   const layerId = ctx.contentId;
-  const parentLayerId = (0, import_react14.useContext)(FloatingLayerContext);
-  (0, import_react14.useEffect)(() => {
+  const parentLayerId = (0, import_react15.useContext)(FloatingLayerContext);
+  (0, import_react15.useEffect)(() => {
     if (!ctx.open)
       return void 0;
     pushFloatingLayer(layerId, parentLayerId);
     return () => popFloatingLayer(layerId);
   }, [ctx.open, layerId, parentLayerId]);
-  (0, import_react14.useEffect)(() => {
+  (0, import_react15.useEffect)(() => {
     if (!ctx.open)
       return;
     const onDocMouse = (e) => {
@@ -3504,7 +3752,7 @@ var PopoverContent = import_react14.default.memo(function PopoverContent2({
       document.removeEventListener("keydown", onKey, true);
     };
   }, [ctx.open, setOpen, triggerRef, anchorRef, layerId]);
-  (0, import_react14.useEffect)(() => {
+  (0, import_react15.useEffect)(() => {
     if (!ctx.open || !contentRef.current)
       return;
     const el = contentRef.current.querySelector(
@@ -3563,19 +3811,19 @@ var PopoverContent = import_react14.default.memo(function PopoverContent2({
   return (0, import_react_dom4.createPortal)(content, document.body);
 });
 var DropdownMenu = Popover;
-var DropdownMenuTrigger = (0, import_react14.forwardRef)(
+var DropdownMenuTrigger = (0, import_react15.forwardRef)(
   function DropdownMenuTrigger2(props, ref) {
     return /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(PopoverTrigger, { ...props, ref, hasPopup: "menu" });
   }
 );
-var DropdownMenuContent = import_react14.default.memo(function DropdownMenuContent2({
+var DropdownMenuContent = import_react15.default.memo(function DropdownMenuContent2({
   children,
   className,
   showPointer = false,
   onKeyDown,
   ...rest
 }) {
-  const handleMenuKeyDown = (0, import_react14.useCallback)(
+  const handleMenuKeyDown = (0, import_react15.useCallback)(
     (e) => {
       onKeyDown == null ? void 0 : onKeyDown(e);
       if (e.defaultPrevented)
@@ -3597,7 +3845,7 @@ var DropdownMenuContent = import_react14.default.memo(function DropdownMenuConte
     }
   );
 });
-var MenuRow = (0, import_react14.forwardRef)(function MenuRow2({
+var MenuRow = (0, import_react15.forwardRef)(function MenuRow2({
   children,
   className,
   variant = "default",
@@ -3675,8 +3923,8 @@ var CheckIndicator = /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("svg", { view
   }
 ) });
 var RadioIndicator = /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("svg", { viewBox: "0 0 16 16", width: "14", height: "14", focusable: "false", children: /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("circle", { cx: "8", cy: "8", r: "3.5", fill: "currentColor" }) });
-var DropdownMenuItem = import_react14.default.memo(
-  (0, import_react14.forwardRef)(function DropdownMenuItem2({ onSelect, closeOnSelect = true, ...rest }, ref) {
+var DropdownMenuItem = import_react15.default.memo(
+  (0, import_react15.forwardRef)(function DropdownMenuItem2({ onSelect, closeOnSelect = true, ...rest }, ref) {
     const ctx = usePopoverContext("DropdownMenuItem");
     return /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(
       MenuRow,
@@ -3693,8 +3941,8 @@ var DropdownMenuItem = import_react14.default.memo(
     );
   })
 );
-var DropdownMenuCheckboxItem = import_react14.default.memo(
-  (0, import_react14.forwardRef)(function DropdownMenuCheckboxItem2({
+var DropdownMenuCheckboxItem = import_react15.default.memo(
+  (0, import_react15.forwardRef)(function DropdownMenuCheckboxItem2({
     checked: checkedProp,
     defaultChecked = false,
     onCheckedChange,
@@ -3704,7 +3952,7 @@ var DropdownMenuCheckboxItem = import_react14.default.memo(
   }, ref) {
     const ctx = usePopoverContext("DropdownMenuCheckboxItem");
     const isControlled = checkedProp !== void 0;
-    const [inner, setInner] = (0, import_react14.useState)(defaultChecked);
+    const [inner, setInner] = (0, import_react15.useState)(defaultChecked);
     const checked = isControlled ? Boolean(checkedProp) : inner;
     return /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(
       MenuRow,
@@ -3727,9 +3975,9 @@ var DropdownMenuCheckboxItem = import_react14.default.memo(
     );
   })
 );
-var DropdownRadioGroupContext = (0, import_react14.createContext)(null);
-var DropdownMenuGroup = (0, import_react14.forwardRef)(function DropdownMenuGroup2({ children, label, className, ...rest }, ref) {
-  const labelId = `ds-menu-group-${(0, import_react14.useId)().replace(/:/g, "")}`;
+var DropdownRadioGroupContext = (0, import_react15.createContext)(null);
+var DropdownMenuGroup = (0, import_react15.forwardRef)(function DropdownMenuGroup2({ children, label, className, ...rest }, ref) {
+  const labelId = `ds-menu-group-${(0, import_react15.useId)().replace(/:/g, "")}`;
   return /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)(
     "div",
     {
@@ -3745,12 +3993,12 @@ var DropdownMenuGroup = (0, import_react14.forwardRef)(function DropdownMenuGrou
     }
   );
 });
-var DropdownMenuRadioGroup = (0, import_react14.forwardRef)(
+var DropdownMenuRadioGroup = (0, import_react15.forwardRef)(
   function DropdownMenuRadioGroup2({ children, value: valueProp, defaultValue, onValueChange, label, ...rest }, ref) {
     const isControlled = valueProp !== void 0;
-    const [inner, setInner] = (0, import_react14.useState)(defaultValue);
+    const [inner, setInner] = (0, import_react15.useState)(defaultValue);
     const value = isControlled ? valueProp : inner;
-    const setValue = (0, import_react14.useCallback)(
+    const setValue = (0, import_react15.useCallback)(
       (v) => {
         if (!isControlled)
           setInner(v);
@@ -3758,14 +4006,14 @@ var DropdownMenuRadioGroup = (0, import_react14.forwardRef)(
       },
       [isControlled, onValueChange]
     );
-    const ctxValue = (0, import_react14.useMemo)(() => ({ value, setValue }), [value, setValue]);
+    const ctxValue = (0, import_react15.useMemo)(() => ({ value, setValue }), [value, setValue]);
     return /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(DropdownRadioGroupContext.Provider, { value: ctxValue, children: /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(DropdownMenuGroup, { ...rest, ref, label, children }) });
   }
 );
-var DropdownMenuRadioItem = import_react14.default.memo(
-  (0, import_react14.forwardRef)(function DropdownMenuRadioItem2({ value, onSelect, closeOnSelect = false, ...rest }, ref) {
+var DropdownMenuRadioItem = import_react15.default.memo(
+  (0, import_react15.forwardRef)(function DropdownMenuRadioItem2({ value, onSelect, closeOnSelect = false, ...rest }, ref) {
     const ctx = usePopoverContext("DropdownMenuRadioItem");
-    const group = (0, import_react14.useContext)(DropdownRadioGroupContext);
+    const group = (0, import_react15.useContext)(DropdownRadioGroupContext);
     if (!group)
       throw new Error("DropdownMenuRadioItem must be used within <DropdownMenuRadioGroup>");
     return /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(
@@ -3786,7 +4034,7 @@ var DropdownMenuRadioItem = import_react14.default.memo(
     );
   })
 );
-var DropdownMenuLabel = (0, import_react14.forwardRef)(function DropdownMenuLabel2({ children, className, indent = 0, style, ...rest }, ref) {
+var DropdownMenuLabel = (0, import_react15.forwardRef)(function DropdownMenuLabel2({ children, className, indent = 0, style, ...rest }, ref) {
   return /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(
     "div",
     {
@@ -3798,7 +4046,7 @@ var DropdownMenuLabel = (0, import_react14.forwardRef)(function DropdownMenuLabe
     }
   );
 });
-var DropdownMenuSeparator = (0, import_react14.forwardRef)(
+var DropdownMenuSeparator = (0, import_react15.forwardRef)(
   function DropdownMenuSeparator2({ className, ...rest }, ref) {
     return /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(
       "div",
@@ -3812,9 +4060,9 @@ var DropdownMenuSeparator = (0, import_react14.forwardRef)(
     );
   }
 );
-var Listbox = (0, import_react14.forwardRef)(function Listbox2({ children, className, multiple = false, onKeyDown, onFocus, ...rest }, ref) {
-  const rootRef = (0, import_react14.useRef)(null);
-  (0, import_react14.useLayoutEffect)(() => {
+var Listbox = (0, import_react15.forwardRef)(function Listbox2({ children, className, multiple = false, onKeyDown, onFocus, ...rest }, ref) {
+  const rootRef = (0, import_react15.useRef)(null);
+  (0, import_react15.useLayoutEffect)(() => {
     var _a;
     const root = rootRef.current;
     if (!root)
@@ -3861,7 +4109,7 @@ var Listbox = (0, import_react14.forwardRef)(function Listbox2({ children, class
     }
   );
 });
-var ListboxOption = (0, import_react14.forwardRef)(function ListboxOption2({
+var ListboxOption = (0, import_react15.forwardRef)(function ListboxOption2({
   children,
   className,
   selected = false,
@@ -3968,28 +4216,28 @@ var AppTopbar = ({
   classNames
 }) => {
   var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l, _m, _n, _o, _p;
-  const rootId = (0, import_react15.useId)();
+  const rootId = (0, import_react16.useId)();
   const baseId = rootId.replace(/[^a-zA-Z0-9_-]/g, "");
   const searchInputId = (_a = search == null ? void 0 : search.inputId) != null ? _a : `app-topbar-search-${baseId}`;
-  const menuDomId = (0, import_react15.useMemo)(() => `app-topbar-menu-root-${baseId}`, [baseId]);
+  const menuDomId = (0, import_react16.useMemo)(() => `app-topbar-menu-root-${baseId}`, [baseId]);
   const isNarrow = useBelowWidth(collapseCenterBelowWidth, responsive);
   const hasMenuItems = Boolean(mobileMenuItems && mobileMenuItems.length > 0);
   const showHamburger = isNarrow && (hasMenuItems || Boolean(onMobileMenuClick));
   const hasCenterContent = centerSlot != null || search != null;
   const hideCenterColumn = isNarrow && search != null && centerSlot == null;
   const showCenterCell = hasCenterContent && !hideCenterColumn;
-  const [mobileSearchOpen, setMobileSearchOpen] = (0, import_react15.useState)(false);
-  const [menuOpen, setMenuOpen] = (0, import_react15.useState)(false);
-  const menuTriggerWrapRef = (0, import_react15.useRef)(null);
+  const [mobileSearchOpen, setMobileSearchOpen] = (0, import_react16.useState)(false);
+  const [menuOpen, setMenuOpen] = (0, import_react16.useState)(false);
+  const menuTriggerWrapRef = (0, import_react16.useRef)(null);
   const hasProfileMenu = Boolean((profile == null ? void 0 : profile.menuItems) && profile.menuItems.length > 0);
-  const [profileMenuOpen, setProfileMenuOpen] = (0, import_react15.useState)(false);
-  (0, import_react15.useEffect)(() => {
+  const [profileMenuOpen, setProfileMenuOpen] = (0, import_react16.useState)(false);
+  (0, import_react16.useEffect)(() => {
     if (!isNarrow) {
       setMobileSearchOpen(false);
       setMenuOpen(false);
     }
   }, [isNarrow]);
-  (0, import_react15.useEffect)(() => {
+  (0, import_react16.useEffect)(() => {
     if (!mobileSearchOpen)
       return;
     const onKey = (e) => {
@@ -3999,7 +4247,7 @@ var AppTopbar = ({
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
   }, [mobileSearchOpen]);
-  (0, import_react15.useEffect)(() => {
+  (0, import_react16.useEffect)(() => {
     if (!mobileSearchOpen || !hideCenterColumn)
       return;
     const id = requestAnimationFrame(() => {
@@ -4008,7 +4256,7 @@ var AppTopbar = ({
     });
     return () => cancelAnimationFrame(id);
   }, [mobileSearchOpen, hideCenterColumn, searchInputId]);
-  (0, import_react15.useEffect)(() => {
+  (0, import_react16.useEffect)(() => {
     if (!search)
       return;
     const onKey = (e) => {
@@ -4277,12 +4525,12 @@ function isAppTopbarElement(node) {
   return t === AppTopbar_default || (t == null ? void 0 : t.displayName) === "AppTopbar" || (t == null ? void 0 : t.name) === "AppTopbar";
 }
 function prepareTopbar(topbar, pinTopbar) {
-  if (!pinTopbar || !import_react16.default.isValidElement(topbar) || !isAppTopbarElement(topbar)) {
+  if (!pinTopbar || !import_react17.default.isValidElement(topbar) || !isAppTopbarElement(topbar)) {
     return topbar;
   }
-  return import_react16.default.cloneElement(topbar, { sticky: false });
+  return import_react17.default.cloneElement(topbar, { sticky: false });
 }
-var DashboardShell = import_react16.default.forwardRef(function DashboardShell2({
+var DashboardShell = import_react17.default.forwardRef(function DashboardShell2({
   sidebar,
   topbar,
   children,
@@ -4301,9 +4549,9 @@ var DashboardShell = import_react16.default.forwardRef(function DashboardShell2(
   hideSkipLink = DASHBOARD_SHELL_DEFAULTS.hideSkipLink,
   ...rest
 }, ref) {
-  const generatedId = import_react16.default.useId().replace(/:/g, "");
+  const generatedId = import_react17.default.useId().replace(/:/g, "");
   const contentId = mainId != null ? mainId : `ds-shell-main-${generatedId}`;
-  const contentRef = import_react16.default.useRef(null);
+  const contentRef = import_react17.default.useRef(null);
   const {
     fixed: fixedProp,
     className: sidebarClassName,

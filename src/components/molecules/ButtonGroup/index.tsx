@@ -3,7 +3,6 @@
 import React, {
   Children,
   cloneElement,
-  createContext,
   isValidElement,
   useContext,
   useMemo,
@@ -16,9 +15,13 @@ import type {
   ButtonGroupTextProps,
 } from "./ButtonGroup.types";
 import { BUTTON_GROUP_DEFAULTS } from "./ButtonGroup.config";
+import {
+  BUTTON_GROUP_ROOT_CLASS,
+  BUTTON_GROUP_SEGMENT_CLASS,
+  ButtonGroupContext,
+  useButtonGroupContext,
+} from "./ButtonGroup.context";
 import "./ButtonGroup.css";
-
-const ButtonGroupContext = createContext<ButtonGroupContextValue | null>(null);
 
 function useButtonGroup(component: string): ButtonGroupContextValue {
   const ctx = useContext(ButtonGroupContext);
@@ -37,11 +40,15 @@ interface CascadeProps {
   size?: unknown;
   variant?: unknown;
   disabled?: boolean;
+  rounded?: unknown;
 }
 
 /**
  * Mark direct `Button` children as segments and cascade group `size` / `variant` / `disabled`.
  * Child props always win: a value is only injected when the child leaves the prop `undefined`.
+ * Buttons nested in DOM-less wrappers (`Menu` + `MenuTrigger asChild`, `Tooltip`, `Popover`
+ * trigger, your own components) are not visible here; `Button` marks itself as a segment and
+ * applies the same cascade when its DOM parent is the group (see `Button` → group segment).
  */
 function augmentChildren(children: React.ReactNode, ctx: ButtonGroupContextValue): React.ReactNode {
   return Children.map(Children.toArray(children), (child) => {
@@ -49,10 +56,11 @@ function augmentChildren(children: React.ReactNode, ctx: ButtonGroupContextValue
     if (child.type === Button) {
       const el = child as React.ReactElement<CascadeProps>;
       const next: CascadeProps = {
-        className: cls("ds-button-group__segment", el.props.className),
+        className: cls(BUTTON_GROUP_SEGMENT_CLASS, el.props.className),
       };
       if (el.props.size === undefined && ctx.size !== undefined) next.size = ctx.size;
       if (el.props.variant === undefined && ctx.variant !== undefined) next.variant = ctx.variant;
+      if (el.props.rounded === undefined && ctx.rounded !== undefined) next.rounded = ctx.rounded;
       if (el.props.disabled === undefined && ctx.disabled) next.disabled = true;
       return cloneElement(el, next);
     }
@@ -60,14 +68,7 @@ function augmentChildren(children: React.ReactNode, ctx: ButtonGroupContextValue
   });
 }
 
-/**
- * Optional access to the nearest group (returns `null` outside a `ButtonGroup`).
- * Lets components other than direct `Button` children (e.g. a Button wrapped in a ToolTip)
- * read the group's size / variant / disabled.
- */
-export function useButtonGroupContext(): ButtonGroupContextValue | null {
-  return useContext(ButtonGroupContext);
-}
+export { useButtonGroupContext };
 
 const ButtonGroupImpl = React.forwardRef<HTMLDivElement, ButtonGroupProps>(function ButtonGroup(
   {
@@ -77,6 +78,7 @@ const ButtonGroupImpl = React.forwardRef<HTMLDivElement, ButtonGroupProps>(funct
     size,
     variant,
     disabled,
+    rounded,
     fullWidth = BUTTON_GROUP_DEFAULTS.fullWidth,
     className,
     ...rest
@@ -87,6 +89,7 @@ const ButtonGroupImpl = React.forwardRef<HTMLDivElement, ButtonGroupProps>(funct
   // Nested groups inherit size / variant from the parent unless they set their own; disabled is OR-ed.
   const effectiveSize = size ?? parent?.size;
   const effectiveVariant = variant ?? parent?.variant;
+  const effectiveRounded = rounded ?? parent?.rounded;
   const effectiveDisabled = Boolean(disabled ?? BUTTON_GROUP_DEFAULTS.disabled) || Boolean(parent?.disabled);
 
   const ctx = useMemo<ButtonGroupContextValue>(
@@ -96,8 +99,9 @@ const ButtonGroupImpl = React.forwardRef<HTMLDivElement, ButtonGroupProps>(funct
       size: effectiveSize,
       variant: effectiveVariant,
       disabled: effectiveDisabled,
+      rounded: effectiveRounded,
     }),
-    [orientation, attached, effectiveSize, effectiveVariant, effectiveDisabled],
+    [orientation, attached, effectiveSize, effectiveVariant, effectiveDisabled, effectiveRounded],
   );
 
   return (
@@ -105,7 +109,7 @@ const ButtonGroupImpl = React.forwardRef<HTMLDivElement, ButtonGroupProps>(funct
       <div
         ref={ref}
         role="group"
-        className={cls("ds-button-group", className)}
+        className={cls(BUTTON_GROUP_ROOT_CLASS, className)}
         data-orientation={orientation}
         data-attached={attached ? "true" : "false"}
         data-full-width={fullWidth ? "true" : undefined}
@@ -178,4 +182,5 @@ export type {
   ButtonGroupOrientation,
   ButtonGroupSize,
   ButtonGroupVariant,
+  ButtonGroupRounded,
 } from "./ButtonGroup.types";

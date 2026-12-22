@@ -30,6 +30,20 @@
   margin-block-start: var(--space-1, 8px);
 }
 
+/* Outer-corner radius of a joined segment = the segment's own `rounded` (Button `btn-rounded-*`
+   class, set directly or cascaded from the group's `rounded`). Inner corners are always 0.
+   Default (`btn-rounded-md`) keeps the previous --radius-md. `circle` (50%) would distort a
+   half-pill, so it joins as a pill. */
+.ds-button-group > .ds-button-group__segment { --ds-segment-radius: var(--radius-md); }
+.ds-button-group > .ds-button-group__segment.btn-rounded-0 { --ds-segment-radius: 0; }
+.ds-button-group > .ds-button-group__segment.btn-rounded-1 { --ds-segment-radius: var(--radius-xs); }
+.ds-button-group > .ds-button-group__segment.btn-rounded-2 { --ds-segment-radius: var(--radius-sm); }
+.ds-button-group > .ds-button-group__segment.btn-rounded-3 { --ds-segment-radius: var(--radius-base); }
+.ds-button-group > .ds-button-group__segment:is(.btn-rounded-md, .btn-rounded-4) { --ds-segment-radius: var(--radius-md); }
+.ds-button-group > .ds-button-group__segment.btn-rounded-5 { --ds-segment-radius: var(--radius-lg); }
+.ds-button-group > .ds-button-group__segment:is(.btn-rounded-6, .btn-rounded-xl) { --ds-segment-radius: var(--radius-xl, 12px); }
+.ds-button-group > .ds-button-group__segment:is(.btn-rounded-pill, .btn-rounded-circle) { --ds-segment-radius: 9999px; }
+
 /* Joined button segments — overlap borders only when two segments touch (no separator between) */
 .ds-button-group[data-attached="true"][data-orientation="horizontal"] > .ds-button-group__segment {
   position: relative;
@@ -42,13 +56,13 @@
 }
 
 .ds-button-group[data-attached="true"][data-orientation="horizontal"] > .ds-button-group__segment:first-of-type {
-  border-start-start-radius: var(--radius-md, 8px);
-  border-end-start-radius: var(--radius-md, 8px);
+  border-start-start-radius: var(--ds-segment-radius, var(--radius-md));
+  border-end-start-radius: var(--ds-segment-radius, var(--radius-md));
 }
 
 .ds-button-group[data-attached="true"][data-orientation="horizontal"] > .ds-button-group__segment:last-of-type {
-  border-start-end-radius: var(--radius-md, 8px);
-  border-end-end-radius: var(--radius-md, 8px);
+  border-start-end-radius: var(--ds-segment-radius, var(--radius-md));
+  border-end-end-radius: var(--ds-segment-radius, var(--radius-md));
 }
 
 .ds-button-group[data-attached="true"][data-orientation="horizontal"] > .ds-button-group__segment:focus-visible,
@@ -67,18 +81,53 @@
 }
 
 .ds-button-group[data-attached="true"][data-orientation="vertical"] > .ds-button-group__segment:first-of-type {
-  border-start-start-radius: var(--radius-md, 8px);
-  border-start-end-radius: var(--radius-md, 8px);
+  border-start-start-radius: var(--ds-segment-radius, var(--radius-md));
+  border-start-end-radius: var(--ds-segment-radius, var(--radius-md));
 }
 
 .ds-button-group[data-attached="true"][data-orientation="vertical"] > .ds-button-group__segment:last-of-type {
-  border-end-start-radius: var(--radius-md, 8px);
-  border-end-end-radius: var(--radius-md, 8px);
+  border-end-start-radius: var(--ds-segment-radius, var(--radius-md));
+  border-end-end-radius: var(--ds-segment-radius, var(--radius-md));
 }
 
 .ds-button-group[data-attached="true"][data-orientation="vertical"] > .ds-button-group__segment:focus-visible,
 .ds-button-group[data-attached="true"][data-orientation="vertical"] > .ds-button-group__segment:hover {
   z-index: 1;
+}
+
+/* Divider between two touching SOLID segments (primary / secondary / success / danger / warning /
+   soft).
+   Their border colour equals their fill, so the -1.5px overlap hides the seam; draw a 1px line in
+   `--button-group-divider` (translucent on-colour, decorative) at the start edge of the later
+   segment. Drawn inside the padding box (the ripple parent clips overflow), above the ripple layer,
+   and survives the neighbour's hover / focus lift because it is not in the overlap strip.
+   Outline / ghost / link segments keep their border seam; `ButtonGroupSeparator` replaces it. */
+.ds-button-group[data-attached="true"] > .ds-button-group__segment + .ds-button-group__segment:is(
+    [data-variant="primary"],
+    [data-variant="default"],
+    [data-variant="secondary"],
+    [data-variant="success"],
+    [data-variant="danger"],
+    [data-variant="warning"],
+    [data-variant="soft"]
+  )::before {
+  content: "";
+  position: absolute;
+  z-index: 2;
+  pointer-events: none;
+  background-color: var(--button-group-divider, color-mix(in srgb, currentColor 35%, transparent));
+}
+
+.ds-button-group[data-attached="true"][data-orientation="horizontal"] > .ds-button-group__segment + .ds-button-group__segment::before {
+  inset-block: 0;
+  inset-inline-start: 0;
+  width: 1px;
+}
+
+.ds-button-group[data-attached="true"][data-orientation="vertical"] > .ds-button-group__segment + .ds-button-group__segment::before {
+  inset-inline: 0;
+  inset-block-start: 0;
+  height: 1px;
 }
 
 /* Separator */
@@ -159,5 +208,9 @@
 @media (forced-colors: active) {
   .ds-button-group__separator {
     background-color: CanvasText;
+  }
+
+  .ds-button-group[data-attached="true"] > .ds-button-group__segment + .ds-button-group__segment::before {
+    background-color: ButtonText;
   }
 }

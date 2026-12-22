@@ -345,6 +345,28 @@
       "$type": "color",
       "$value": "#111111"
     },
+    "soft-active-bg": {
+      "$type": "color",
+      "$value": "#d5d5d5",
+      "$description": "Computed from color-mix(in srgb, var(--button-soft-text) 14%, var(--button-soft-bg))"
+    },
+    "soft-bg": {
+      "$value": "{color.fill-muted}"
+    },
+    "soft-disabled-bg": {
+      "$value": "{button.soft-bg}"
+    },
+    "soft-disabled-text": {
+      "$value": "{color.text-disabled}"
+    },
+    "soft-hover-bg": {
+      "$type": "color",
+      "$value": "#e3e3e3",
+      "$description": "Computed from color-mix(in srgb, var(--button-soft-text) 8%, var(--button-soft-bg))"
+    },
+    "soft-text": {
+      "$value": "{color.text-primary}"
+    },
     "success-active-bg": {
       "$type": "color",
       "$value": "#05603a"
@@ -1041,6 +1063,10 @@
       "$type": "dimension",
       "$value": "3px"
     },
+    "xl": {
+      "$type": "dimension",
+      "$value": "12px"
+    },
     "xs": {
       "$type": "dimension",
       "$value": "2px"
@@ -1210,6 +1236,18 @@
     },
     "caption-size": {
       "$value": "{text.small-size}"
+    },
+    "display-line-height": {
+      "$type": "number",
+      "$value": 1.3
+    },
+    "display-size": {
+      "$type": "dimension",
+      "$value": "1.75rem"
+    },
+    "display-weight": {
+      "$type": "fontWeight",
+      "$value": 500
     },
     "h1-line-height": {
       "$type": "number",

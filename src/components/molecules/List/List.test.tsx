@@ -82,4 +82,27 @@ describe("List", () => {
     expect(isSafeHref("\x01javascript:alert(1)")).toBe(false);
     expect(isSafeHref("vbscript:msgbox(1)")).toBe(false);
   });
+
+  it("is not hoverable by default", () => {
+    render(
+      <List aria-label="Plain">
+        <ListItem title="One" />
+      </List>,
+    );
+    expect(screen.getByRole("list", { name: "Plain" })).not.toHaveAttribute("data-hoverable");
+  });
+
+  it("marks the list hoverable without needing bordered, and keeps selected", () => {
+    render(
+      <List aria-label="Nav" hoverable divided={false}>
+        <ListItem title="General" selected />
+        <ListItem title="Appearance" />
+      </List>,
+    );
+    const list = screen.getByRole("list", { name: "Nav" });
+    expect(list).toHaveAttribute("data-hoverable", "true");
+    expect(list).toHaveAttribute("data-bordered", "false");
+    expect(list).toHaveAttribute("data-divided", "false");
+    expect(within(list).getAllByRole("listitem")[0]).toHaveAttribute("aria-current", "true");
+  });
 });

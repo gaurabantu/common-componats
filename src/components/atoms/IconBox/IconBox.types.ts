@@ -29,6 +29,12 @@ export interface IconBoxProps extends Omit<HTMLAttributes<HTMLSpanElement>, "chi
   size?: IconBoxSize;
   shape?: IconBoxShape;
   /**
+   * Draw the 1px structural border. Default `true` (today's look). Set `false` for a
+   * borderless tile (fill only); the box keeps its size because the border is made
+   * transparent rather than removed. In `forced-colors` mode the system draws the edge.
+   */
+  bordered?: boolean;
+  /**
    * Accessible name. When set the box is announced as an image (`role="img"`);
    * when omitted it is decorative (`aria-hidden`) — pair with visible text.
    */

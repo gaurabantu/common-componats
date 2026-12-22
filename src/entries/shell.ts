@@ -16,6 +16,7 @@ export type {
   AppSidebarTokens,
   AppSidebarClassNames,
   AppSidebarFooterLayout,
+  AppSidebarCollapseTogglePosition,
 } from "../components/molecules/AppSidebar/AppSidebar.types";
 export type {
   AppTopbarProps,

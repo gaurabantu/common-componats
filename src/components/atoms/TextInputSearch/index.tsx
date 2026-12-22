@@ -4,6 +4,7 @@ import TextInput from "../TextInput/TextInput";
 import Button from "../Button";
 import SearchIcon from "../../../assets/search.svg";
 import type { ButtonProps } from "../Button/Button.types";
+import type { InputVariant, TextInputProps } from "../TextInput/TextInput.types";
 import { HEADER_SEARCH_LAYOUT } from "../TextInput/TextInput.config";
 import { roundedToCssCorner } from "../TextInput/TextInput.utils";
 import { railButtonSize } from "./TextInputSearch.utils";
@@ -19,6 +20,19 @@ export type SearchActionButtonProps = Omit<
   Partial<Extract<ButtonProps, { href?: undefined }>>,
   "onClick" | "disabled" | "loading" | "href" | "type"
 >;
+
+/**
+ * Look of the search field shell — same values as `Input`'s `variant`.
+ * In InputSearch, `"filled"` is a muted fill (`--color-fill-muted`) with no visible border at rest;
+ * the border shows the focus colour on focus and the error colour when `errorMessage` is set.
+ */
+export type SearchFieldVariant = InputVariant;
+
+/**
+ * Corner scale of the search field shell — same values as `Input`'s `rounded`
+ * (`"0"` none … `"3"` 4px … `"5"` 8px, `"6"` / `"xl"` 12px, `"pill"` / `"circle"` fully rounded).
+ */
+export type SearchFieldRounded = NonNullable<TextInputProps["rounded"]>;
 
 /** Search field with optional trailing action powered by `Button` (colors, variants, icon/text). */
 export interface TextInputSearchProps {
@@ -84,6 +98,20 @@ export interface TextInputSearchProps {
   pattern?: RegExp | string;
   /** Enables spell-check + WebKit autocorrect hints on the inner field. Default `false`. */
   autoCorrection?: boolean;
+  /**
+   * Field shell look: `outlined` (surface + border, default), `filled` (muted fill, border only on
+   * focus/error), `borderless`, `underlined`. Named `fieldVariant` because the action button's
+   * `variant` lives in `searchActionButtonProps.variant`.
+   * @default "outlined"
+   */
+  fieldVariant?: SearchFieldVariant;
+  /**
+   * Corner radius of the field shell. With the integrated search button (`trailingRail="integrated"`)
+   * the button's right corners follow it. Ignored by `fieldVariant="underlined"` (always square).
+   * The detached action button keeps its own `searchActionButtonProps.rounded`.
+   * @default "3"
+   */
+  fieldRounded?: SearchFieldRounded;
 }
 
 function railKey(inputSize: string): keyof typeof HEADER_SEARCH_LAYOUT {
@@ -92,8 +120,8 @@ function railKey(inputSize: string): keyof typeof HEADER_SEARCH_LAYOUT {
   return "sm";
 }
 
-/** Corner token for the search shell — trailing action right edge uses the same value (see `roundedToCssCorner`). */
-const SEARCH_SHELL_ROUNDED = "3" as const;
+/** Default corner token for the search shell — trailing action right edge uses the same value (see `roundedToCssCorner`). */
+const SEARCH_SHELL_ROUNDED: SearchFieldRounded = "3";
 
 /** `ref` is forwarded to the native search `<input>`. */
 const TextInputSearch = React.forwardRef<HTMLInputElement, TextInputSearchProps>(function TextInputSearch({
@@ -128,6 +156,8 @@ const TextInputSearch = React.forwardRef<HTMLInputElement, TextInputSearchProps>
   pattern,
   autoCorrection = false,
   autoComplete = "off",
+  fieldVariant = "outlined",
+  fieldRounded = SEARCH_SHELL_ROUNDED,
 }, ref) {
   /** Default id is unique per instance (useId) so multiple searches on one page never share label/input ids; an explicit `id` still wins. */
   const autoId = React.useId();
@@ -188,7 +218,9 @@ const TextInputSearch = React.forwardRef<HTMLInputElement, TextInputSearchProps>
       ? (btnAriaPass ?? searchButtonAriaLabel ?? searchButtonLabel)
       : undefined;
 
-  const trailingCorner = roundedToCssCorner(SEARCH_SHELL_ROUNDED);
+  /** Underlined shells are square (TextInput forces radius 0), so the rail corner must be square too. */
+  const shellRounded: SearchFieldRounded = fieldVariant === "underlined" ? "0" : fieldRounded;
+  const trailingCorner = roundedToCssCorner(shellRounded);
 
   const mergedActionStyle: React.CSSProperties = useIntegratedRail
     ? {
@@ -264,7 +296,15 @@ const TextInputSearch = React.forwardRef<HTMLInputElement, TextInputSearchProps>
 
   return (
     <div
-      className={[containerClassName.trim(), fullWidth ? "ds-input-search--full" : ""].filter(Boolean).join(" ")}
+      className={[
+        containerClassName.trim(),
+        fullWidth ? "ds-input-search--full" : "",
+        fieldVariant === "filled" ? "ds-input-search--filled" : "",
+        errorMessage ? "ds-input-search--invalid" : "",
+      ]
+        .filter(Boolean)
+        .join(" ")}
+      data-field-variant={fieldVariant}
       // Full width comes from the class (see TextInputSearch.css) so an inline filter row can relax it.
       style={{
         ...(fullWidth ? null : { width: "auto" }),
@@ -292,8 +332,9 @@ const TextInputSearch = React.forwardRef<HTMLInputElement, TextInputSearchProps>
         size={resolvedSize}
         fullWidth={fullWidth}
         disabled={disabled}
-        variant="outlined"
-        rounded={SEARCH_SHELL_ROUNDED}
+        variant={fieldVariant}
+        rounded={shellRounded}
+        borderColorClass="ds-input-search__field"
         allowClear={allowClearResolved}
         prefix={
           leftIcon ? (

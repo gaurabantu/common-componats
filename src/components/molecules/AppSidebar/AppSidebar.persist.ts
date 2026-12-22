@@ -5,6 +5,8 @@
 export type AppSidebarPersistPayload = {
   collapsed?: boolean;
   expanded?: string[];
+  /** Folded `collapsible` section ids. Absent in payloads written before this field existed. */
+  collapsedSections?: string[];
 };
 
 export function readAppSidebarPersist(key: string | undefined): AppSidebarPersistPayload | null {
@@ -16,9 +18,20 @@ export function readAppSidebarPersist(key: string | undefined): AppSidebarPersis
   }
 }
 
-export function writeAppSidebarPersist(key: string, collapsed: boolean, expanded: string[]): void {
+/**
+ * `collapsedSections` is written only when given, so sidebars without collapsible sections keep
+ * the original `{ collapsed, expanded }` payload.
+ */
+export function writeAppSidebarPersist(
+  key: string,
+  collapsed: boolean,
+  expanded: string[],
+  collapsedSections?: string[]
+): void {
   try {
-    window.localStorage.setItem(key, JSON.stringify({ collapsed, expanded }));
+    const payload: AppSidebarPersistPayload = { collapsed, expanded };
+    if (collapsedSections) payload.collapsedSections = collapsedSections;
+    window.localStorage.setItem(key, JSON.stringify(payload));
   } catch {
     /* ignore */
   }

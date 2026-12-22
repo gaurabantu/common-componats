@@ -37,6 +37,8 @@ const meta: Meta<typeof SegmentedControl> = {
   argTypes: {
     size: { control: "inline-radio", options: ["sm", "md"] },
     fullWidth: { control: "boolean" },
+    weight: { control: "inline-radio", options: ["regular", "medium", "semibold"], description: "Selected-label weight (default semibold)." },
+    radius: { control: "inline-radio", options: ["md", "lg", "pill"], description: "Track radius; indicator follows (default lg)." },
     disabled: { control: "boolean" },
     ariaLabel: { control: "text" },
     value: { control: "select", options: [undefined, ...RANGE.map((o) => o.value)] },
@@ -50,6 +52,8 @@ const meta: Meta<typeof SegmentedControl> = {
     ariaLabel: "Date range",
     size: "md",
     fullWidth: false,
+    weight: "semibold",
+    radius: "lg",
   },
 };
 
@@ -63,6 +67,18 @@ export const Sizes: Story = {
     <div className="sb-stack">
       <SegmentedControl {...args} size="sm" ariaLabel="Date range (small)" />
       <SegmentedControl {...args} size="md" ariaLabel="Date range (medium)" />
+    </div>
+  ),
+};
+
+/** `weight` and `radius` — e.g. Atlas "Customize" uses `weight="medium" radius="pill"`. */
+export const WeightAndRadius: Story = {
+  render: (args) => (
+    <div className="sb-stack">
+      <SegmentedControl {...args} weight="regular" radius="md" ariaLabel="Date range (regular, md radius)" />
+      <SegmentedControl {...args} weight="medium" radius="lg" ariaLabel="Date range (medium, lg radius)" />
+      <SegmentedControl {...args} weight="semibold" radius="pill" ariaLabel="Date range (semibold, pill radius)" />
+      <SegmentedControl {...args} weight="medium" radius="pill" ariaLabel="Date range (medium, pill radius)" />
     </div>
   ),
 };

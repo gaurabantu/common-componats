@@ -26,8 +26,9 @@ const meta: Meta<typeof IconBox> = {
     tone: { control: "select", options: ICON_BOX_TONES },
     size: { control: "inline-radio", options: ICON_BOX_SIZES },
     shape: { control: "inline-radio", options: ["rounded", "circle", "square"] },
+    bordered: { control: "boolean", description: "Draw the 1px border (default true)." },
   },
-  args: { children: LayersIcon, tone: "neutral", size: "md", shape: "rounded" },
+  args: { children: LayersIcon, tone: "neutral", size: "md", shape: "rounded", bordered: true },
 };
 
 export default meta;
@@ -55,6 +56,20 @@ export const Sizes: Story = {
         <div key={size} className="sb-swatch">
           <IconBox {...args} size={size} tone="strong" />
           <span className="sb-swatch-label">{size}</span>
+        </div>
+      ))}
+    </div>
+  ),
+};
+
+/** `bordered={false}` — fill-only tiles (e.g. Atlas "Customize" list rows). */
+export const Borderless: Story = {
+  render: (args) => (
+    <div className="sb-inline">
+      {ICON_BOX_TONES.map((tone) => (
+        <div key={tone} className="sb-swatch">
+          <IconBox {...args} tone={tone} bordered={false} />
+          <span className="sb-swatch-label">{tone}</span>
         </div>
       ))}
     </div>

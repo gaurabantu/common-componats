@@ -58,6 +58,7 @@ export const Tabs = React.memo(function Tabs({
   variant = "line",
   size = "md",
   listLayout = "wrap",
+  triggerInset = "default",
   activationMode = "automatic",
   contentAnimation = "fade",
   dividerColor,
@@ -149,6 +150,7 @@ export const Tabs = React.memo(function Tabs({
         data-variant={variant}
         data-size={size}
         data-list-layout={listLayout}
+        data-trigger-inset={triggerInset === "flush" ? "flush" : undefined}
         data-content-animation={contentAnimation}
         data-activation-mode={activationMode}
         data-trigger-layout={triggerLayout}
@@ -483,4 +485,5 @@ export type {
   TabsListLayout,
   TabsTriggerLayout,
   TabsTriggerAlign,
+  TabsTriggerInset,
 } from "./Tabs.types";

@@ -365,6 +365,24 @@
   padding: 0 0.75rem;
 }
 
+/* triggerInset="flush" — line variant, horizontal: label flush with the content edge, token gap
+   between tabs, underline = label width. Keyboard / ARIA unchanged (CSS only). */
+.ds-tabs[data-trigger-inset="flush"][data-variant="line"][data-orientation="horizontal"] .ds-tabs__list {
+  gap: var(--space-3, 24px);
+}
+
+.ds-tabs[data-trigger-inset="flush"][data-variant="line"][data-orientation="horizontal"][data-size="sm"] .ds-tabs__list {
+  gap: var(--space-2, 16px);
+}
+
+.ds-tabs[data-trigger-inset="flush"][data-variant="line"][data-orientation="horizontal"] .ds-tabs__trigger {
+  padding-inline: 0;
+}
+
+.ds-tabs[data-trigger-inset="flush"][data-variant="line"][data-orientation="horizontal"] .ds-tabs__trigger:hover:not([data-disabled="true"]) {
+  background-color: transparent;
+}
+
 .ds-tabs[data-variant="minimal"] .ds-tabs__trigger {
   border-bottom: none;
   border-radius: var(--radius-md, 6px);

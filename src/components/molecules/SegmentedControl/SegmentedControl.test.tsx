@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { act, fireEvent, render, screen } from "@testing-library/react";
+import axe from "axe-core";
 import SegmentedControl from "./index";
 import type { SegmentedControlOption } from "./SegmentedControl.types";
 
@@ -236,6 +237,46 @@ describe("SegmentedControl", () => {
       expect(screen.getByRole("radio", { name: "1" })).not.toHaveAttribute("data-icon-only");
       expect(screen.getByRole("radio", { name: "Double zoom" })).toBeInTheDocument();
       warn.mockRestore();
+    });
+  });
+
+  describe("weight and radius", () => {
+    it("emits no weight/radius attributes by default (today's look)", () => {
+      render(<SegmentedControl ariaLabel="Range" options={OPTIONS} defaultValue="week" />);
+      const group = screen.getByRole("radiogroup", { name: "Range" });
+      expect(group).not.toHaveAttribute("data-weight");
+      expect(group).not.toHaveAttribute("data-radius");
+    });
+
+    it("reflects weight and radius as data attributes and keeps radio semantics", async () => {
+      const { container } = render(
+        <SegmentedControl ariaLabel="Range" options={OPTIONS} defaultValue="week" weight="medium" radius="pill" />,
+      );
+      const group = screen.getByRole("radiogroup", { name: "Range" });
+      expect(group).toHaveAttribute("data-weight", "medium");
+      expect(group).toHaveAttribute("data-radius", "pill");
+      expect(screen.getByRole("radio", { name: "Week" })).toHaveAttribute("aria-checked", "true");
+      const res = await axe.run(container);
+      expect(res.violations).toEqual([]);
+    });
+
+    it("keeps keyboard selection working with non-default weight/radius", () => {
+      const onValueChange = vi.fn();
+      render(
+        <SegmentedControl
+          ariaLabel="Range"
+          options={OPTIONS}
+          defaultValue="week"
+          weight="regular"
+          radius="md"
+          onValueChange={onValueChange}
+        />,
+      );
+      const week = screen.getByRole("radio", { name: "Week" });
+      act(() => week.focus());
+      fireEvent.keyDown(week, { key: "ArrowRight" });
+      expect(onValueChange).toHaveBeenCalledWith("month");
+      expect(screen.getByRole("radio", { name: "Month" })).toHaveFocus();
     });
   });
 });

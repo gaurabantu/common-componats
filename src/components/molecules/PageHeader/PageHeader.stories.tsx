@@ -57,6 +57,12 @@ const meta: Meta<typeof PageHeader> = {
   argTypes: {
     title: { control: "text" },
     titleAs: { control: "select", options: ["h1", "h2", "h3", "h4", "h5", "h6"] },
+    titleSize: { control: "inline-radio", options: ["sm", "md", "lg"], description: "Visual title size (default md = h1 tokens)." },
+    titleWeight: {
+      control: "select",
+      options: [undefined, "regular", "medium", "semibold", "bold"],
+      description: "Visual title weight (omit = h1 token weight).",
+    },
     description: { control: "text" },
     maxVisibleActions: { control: { type: "number", min: 0, max: 5, step: 1 } },
     moreActionsLabel: { control: "text" },
@@ -70,6 +76,7 @@ const meta: Meta<typeof PageHeader> = {
   args: {
     title: "INV-2024-104",
     titleAs: "h1",
+    titleSize: "md",
     description: "Annual platform subscription for Acme Ltd.",
     maxVisibleActions: 2,
     moreActionsLabel: "More actions",
@@ -111,6 +118,19 @@ export const Playground: Story = {
 export const TitleOnly: Story = {
   args: { description: undefined },
   render: Playground.render,
+};
+
+/** `titleSize` × `titleWeight` — e.g. Atlas "Customize" uses `titleSize="lg" titleWeight="medium"`. */
+export const TitleSizes: Story = {
+  render: (args) => (
+    <div className="sb-page sb-stack">
+      <PageHeader {...args} titleAs="h2" title="Small · regular" titleSize="sm" titleWeight="regular" />
+      <PageHeader {...args} titleAs="h2" title="Medium (default) · token weight" titleSize="md" />
+      <PageHeader {...args} title="Large · medium" titleSize="lg" titleWeight="medium" />
+      <PageHeader {...args} titleAs="h2" title="Large · semibold" titleSize="lg" titleWeight="semibold" />
+      <PageHeader {...args} titleAs="h2" title="Large · bold" titleSize="lg" titleWeight="bold" />
+    </div>
+  ),
 };
 
 export const WithPrimaryOnly: Story = {

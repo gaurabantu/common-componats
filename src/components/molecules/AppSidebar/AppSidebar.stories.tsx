@@ -92,6 +92,11 @@ const meta: Meta<typeof AppSidebar> = {
     collapsed: { control: "boolean" },
     defaultCollapsed: { control: "boolean" },
     showCollapseToggle: { control: "boolean" },
+    collapseTogglePosition: { control: "radio", options: ["start", "end"] },
+    density: { control: "radio", options: ["comfortable", "compact"] },
+    collapsedSectionIds: { control: false },
+    defaultCollapsedSectionIds: { control: false },
+    onCollapsedSectionsChange: { control: false },
     fixed: { control: "boolean" },
     responsive: { control: "boolean" },
     widthExpanded: { control: { type: "number", min: 240, max: 400 } },
@@ -183,6 +188,8 @@ export const Playground: Story = {
     widthCollapsed: 64,
     navLabel: "Main navigation",
     footerLayout: "profileFirst",
+    collapseTogglePosition: "start",
+    density: "comfortable",
   },
 };
 
@@ -279,6 +286,193 @@ export const CollapsedRailControlled: Story = {
         sections={sections}
         user={{ name: "Jordan Lee", role: "Admin", onClick: () => {} }}
         footerActions={[{ id: "logout", icon: logoutIcon, label: "Log out", onClick: () => {} }]}
+      />
+    );
+  },
+};
+
+/* ---------- Header logo slot, collapsible section labels, toggle position ---------- */
+
+/** Wordmark: gradient text drawn from theme tokens (no hex). Decorative inside the logo slot. */
+function AtlasWordmark() {
+  const gid = React.useId().replace(/:/g, "");
+  return (
+    <svg viewBox="0 0 96 24" aria-hidden focusable="false">
+      <defs>
+        <linearGradient id={`atlas-${gid}`} x1="0" x2="1" y1="0" y2="0">
+          <stop offset="0" style={{ stopColor: "var(--color-brand-primary)" }} />
+          <stop offset="1" style={{ stopColor: "var(--color-brand-secondary, var(--color-brand-primary))" }} />
+        </linearGradient>
+      </defs>
+      <text
+        x="0"
+        y="19"
+        fill={`url(#atlas-${gid})`}
+        style={{ font: "700 20px var(--font-sans, system-ui, sans-serif)", letterSpacing: "0.12em" }}
+      >
+        ATLAS
+      </text>
+    </svg>
+  );
+}
+
+const atlasMark = (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden focusable="false">
+    <path d="M12 3l8 18H4z" />
+  </svg>
+);
+
+const atlasSections: AppSidebarSection[] = [
+  {
+    id: "main",
+    tier: "primary",
+    grouping: "spacing",
+    items: [
+      { id: "new-chat", label: "New chat", icon: chatIcon },
+      { id: "customize", label: "Customize", icon: gearIcon },
+    ],
+  },
+  {
+    id: "projects",
+    tier: "secondary",
+    grouping: "label",
+    label: "Projects",
+    collapsible: true,
+    items: [
+      {
+        id: "ask-atlas",
+        label: "Ask Atlas",
+        icon: folderIcon,
+        children: [
+          { id: "ask-atlas-1", label: "Kickoff notes" },
+          { id: "ask-atlas-2", label: "Roadmap draft" },
+        ],
+      },
+    ],
+  },
+  {
+    id: "pinned",
+    tier: "secondary",
+    grouping: "label",
+    label: "Pinned",
+    collapsible: true,
+    items: [{ id: "pin-1", label: "Quarterly planning" }],
+  },
+  {
+    id: "chats",
+    tier: "tertiary",
+    grouping: "label",
+    label: "Chats",
+    collapsible: true,
+    defaultCollapsed: true,
+    items: [
+      { id: "chat-1", label: "Pricing questions" },
+      { id: "chat-2", label: "Onboarding emails" },
+      { id: "chat-3", label: "Release checklist" },
+    ],
+  },
+];
+
+/**
+ * Atlas-style rail: unboxed wordmark (`header.logo`), panel toggle right of the logo
+ * (`collapseTogglePosition="end"`), collapsible PROJECTS / PINNED / CHATS headings, compact density.
+ * Collapse the rail: the toggle stays reachable and `logoCollapsed` replaces the wordmark.
+ */
+export const AtlasStyle: Story = {
+  parameters: { docs: { source: { type: "code" } } },
+  render: function Render() {
+    const [collapsed, setCollapsed] = useState(false);
+    const [active, setActive] = useState<string | null>("ask-atlas-1");
+    return (
+      <AppSidebar
+        fixed={false}
+        density="compact"
+        collapsed={collapsed}
+        onCollapsedChange={setCollapsed}
+        collapseTogglePosition="end"
+        collapseToggleLabel={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+        activeItemId={active}
+        onItemSelect={(id) => setActive(id)}
+        header={{ logo: <AtlasWordmark />, logoCollapsed: atlasMark, logoLabel: "Atlas" }}
+        sections={atlasSections}
+        user={{ name: "Jordan Lee", role: "Pro plan", onClick: () => {} }}
+      />
+    );
+  },
+};
+
+/** `collapsible` section labels — uncontrolled, with `defaultCollapsed` on CHATS. */
+export const CollapsibleSections: Story = {
+  render: function Render() {
+    const [active, setActive] = useState<string | null>("new-chat");
+    return (
+      <AppSidebar
+        fixed={false}
+        activeItemId={active}
+        onItemSelect={(id) => setActive(id)}
+        header={{ icon: <Icon src={gridIcon} decorative width={24} height={24} />, title: "Atlas" }}
+        sections={atlasSections}
+      />
+    );
+  },
+};
+
+/**
+ * Controlled `collapsedSectionIds`. The active item (**Pricing questions**) is in the folded CHATS
+ * section: the section stays folded and its label shows a dot and is announced as
+ * "Chats (contains current page)".
+ */
+export const CollapsibleSectionsControlled: Story = {
+  render: function Render() {
+    const [folded, setFolded] = useState<string[]>(["chats"]);
+    const [active, setActive] = useState<string | null>("chat-1");
+    return (
+      <AppSidebar
+        fixed={false}
+        density="compact"
+        collapsedSectionIds={folded}
+        onCollapsedSectionsChange={setFolded}
+        activeItemId={active}
+        onItemSelect={(id) => setActive(id)}
+        header={{ title: "Atlas", subtitle: `Folded: ${folded.join(", ") || "none"}` }}
+        sections={atlasSections}
+      />
+    );
+  },
+};
+
+/** `header.logo` + `logoLabel` (no title), `logoCollapsed` in the rail. Default toggle position. */
+export const LogoSlot: Story = {
+  render: function Render() {
+    const [collapsed, setCollapsed] = useState(false);
+    return (
+      <AppSidebar
+        fixed={false}
+        collapsed={collapsed}
+        onCollapsedChange={setCollapsed}
+        header={{ logo: <AtlasWordmark />, logoCollapsed: atlasMark, logoLabel: "Atlas" }}
+        sections={sections}
+      />
+    );
+  },
+};
+
+/** `collapseTogglePosition="end"` with the classic icon + title header and `header.trailing`. */
+export const ToggleAtEnd: Story = {
+  render: function Render() {
+    const [collapsed, setCollapsed] = useState(false);
+    return (
+      <AppSidebar
+        fixed={false}
+        collapsed={collapsed}
+        onCollapsedChange={setCollapsed}
+        collapseTogglePosition="end"
+        header={{
+          icon: <Icon src={gridIcon} decorative width={24} height={24} />,
+          title: "Control",
+          subtitle: "Workspace",
+        }}
+        sections={sections}
       />
     );
   },

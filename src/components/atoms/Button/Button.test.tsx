@@ -1,6 +1,9 @@
 import React from "react";
 import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import axe from "axe-core";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import Button from "./index";
 
 describe("Button", () => {
@@ -300,5 +303,96 @@ describe("Button", () => {
       await userEvent.click(btn);
       expect(onClick).toHaveBeenCalledTimes(1);
     });
+  });
+});
+
+/** Atlas #2 / #4 (slice C): `rounded="6" | "xl"` (12px) and `variant="soft"`. */
+describe("Button — soft variant + xl radius", () => {
+  it('variant="soft" renders the soft surface (not the primary fallback)', () => {
+    render(<Button variant="soft">Add</Button>);
+    const btn = screen.getByRole("button", { name: "Add" });
+    expect(btn).toHaveClass("btn-base", "btn-soft", "btn-size-lg", "btn-rounded-md");
+    expect(btn).not.toHaveClass("btn-primary");
+    expect(btn).toHaveAttribute("data-variant", "soft");
+  });
+
+  it("soft: click and keyboard activate; disabled and loading block", async () => {
+    const onClick = vi.fn();
+    const { rerender } = render(<Button variant="soft" onClick={onClick}>Add</Button>);
+    const btn = screen.getByRole("button", { name: "Add" });
+    await userEvent.click(btn);
+    btn.focus();
+    await userEvent.keyboard("{Enter}");
+    await userEvent.keyboard(" ");
+    expect(onClick).toHaveBeenCalledTimes(3);
+    rerender(<Button variant="soft" onClick={onClick} disabled>Add</Button>);
+    await userEvent.click(screen.getByRole("button", { name: "Add" }));
+    rerender(<Button variant="soft" onClick={onClick} loading>Add</Button>);
+    const busy = screen.getByRole("button", { name: "Add" });
+    await userEvent.click(busy);
+    expect(onClick).toHaveBeenCalledTimes(3);
+    expect(busy).toHaveAttribute("aria-busy", "true");
+  });
+
+  it("soft icon-only keeps its accessible name", () => {
+    render(<Button variant="soft" icon={<svg aria-hidden="true" />} ariaLabel="Clear filters" />);
+    expect(screen.getByRole("button", { name: "Clear filters" })).toHaveClass("btn-soft", "btn-icon-only-lg");
+  });
+
+  it("soft has no axe violations (rest, disabled, icon-only)", async () => {
+    const { container } = render(
+      <div>
+        <Button variant="soft">Add</Button>
+        <Button variant="soft" disabled>Add disabled</Button>
+        <Button variant="soft" icon={<svg aria-hidden="true" />} ariaLabel="Filter" rounded="xl" />
+      </div>,
+    );
+    const res = await axe.run(container);
+    expect(res.violations).toEqual([]);
+  });
+
+  it.each(["6", "xl"] as const)('rounded="%s" adds btn-rounded-%s (12px) instead of the default radius', (r) => {
+    render(<Button rounded={r}>R</Button>);
+    const btn = screen.getByRole("button", { name: "R" });
+    expect(btn).toHaveClass(`btn-rounded-${r}`);
+    expect(btn).not.toHaveClass("btn-rounded-md");
+  });
+
+  it("default variant / radius are unchanged", () => {
+    render(<Button>Plain</Button>);
+    const btn = screen.getByRole("button", { name: "Plain" });
+    expect(btn).toHaveClass("btn-primary", "btn-rounded-md");
+    expect(btn).toHaveAttribute("data-variant", "primary");
+  });
+});
+
+describe("tokens.css — slice C contract", () => {
+  const css = readFileSync(join(__dirname, "../../../design-system/tokens.css"), "utf8");
+
+  it("defines --radius-xl (12px) next to --radius-card and the display type step", () => {
+    expect(css).toMatch(/--radius-xl:\s*12px;/);
+    expect(css).toMatch(/--radius-card:\s*10px;/);
+    expect(css).toMatch(/--text-display-size:\s*1\.75rem;/);
+    expect(css).toMatch(/--text-display-line-height:\s*[\d.]+;/);
+    expect(css).toMatch(/--text-display-weight:\s*\d+;/);
+  });
+
+  it("btn-rounded-6 / -xl read --radius-xl", () => {
+    expect(css).toMatch(/\.btn-rounded-6,\s*\.btn-rounded-xl\)\s*\{\s*border-radius:\s*var\(--radius-xl/);
+  });
+
+  it("soft tokens are defined once for every theme root and the rest/hover/active/disabled rules use them", () => {
+    for (const t of ["bg", "text", "hover-bg", "active-bg", "disabled-bg", "disabled-text"]) {
+      expect(css, `--button-soft-${t}`).toMatch(new RegExp(`--button-soft-${t}:\\s*[^;]+;`));
+    }
+    for (const state of [":hover:not(", ":active:not(", ":is(:disabled"]) {
+      expect(css).toContain(`:is(button, a).btn-soft${state}`);
+    }
+    // The base block that declares the soft tokens covers every theme root (incl. nested [data-theme]).
+    const rules = [...css.replace(/\/\*[\s\S]*?\*\//g, "").matchAll(/([^{}]+)\{([^{}]*)\}/g)];
+    const base = rules.find((r) => r[2].includes("--button-soft-bg: var(--color-fill-muted)"));
+    const selector = base?.[1] ?? "";
+    expect(selector).toContain("[data-theme]");
+    expect(selector).toContain(".dark");
   });
 });

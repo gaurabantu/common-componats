@@ -1,6 +1,8 @@
 import type { Meta, StoryObj } from "@storybook/react";
 import React from "react";
 import Button from "../../atoms/Button";
+import { Menu, MenuContent, MenuItem, MenuTrigger } from "../Menu";
+import { Tooltip } from "../Tooltip";
 import {
   ButtonGroup,
   ButtonGroupSeparator,
@@ -18,7 +20,10 @@ const meta: Meta<typeof ButtonGroup> = {
           "Groups related buttons under `role=\"group\"` — always give it an `aria-label`. Segments are joined by default " +
           "(`attached`); set `attached={false}` for spaced buttons. `size`, `variant` and `disabled` cascade to direct " +
           "`Button` children that leave those props unset (child props win; nested groups inherit). `fullWidth` stretches " +
-          "the group and shares the width equally. Components that wrap a Button can read the group via `useButtonGroupContext()`.",
+          "the group and shares the width equally. `rounded` cascades too and sets the OUTER corners of a joined group " +
+          "(inner corners stay 0). Buttons wrapped in DOM-less wrappers (`MenuTrigger asChild`, `Tooltip`) join as " +
+          "segments and receive the cascade; solid segments get a 1px `--button-group-divider` line. For a ready-made " +
+          "action + menu pill use `SplitButton`. Components that wrap a Button can read the group via `useButtonGroupContext()`.",
       },
     },
   },
@@ -38,8 +43,10 @@ const meta: Meta<typeof ButtonGroup> = {
         "danger",
         "warning",
         "ghost",
+        "soft",
       ],
     },
+    rounded: { control: "select", options: [undefined, "0", "1", "2", "3", "4", "5", "xl", "pill"] },
     disabled: { control: "boolean" },
     fullWidth: { control: "boolean" },
   },
@@ -204,4 +211,84 @@ export const FullWidth: Story = {
     </ButtonGroup>
   ),
   parameters: { viewport: { defaultViewport: "mobile1" } },
+};
+
+const ChevronDown = (
+  <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false">
+    <path d="M6 9l6 6 6-6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+  </svg>
+);
+
+/** Menu- and Tooltip-wrapped Buttons join as segments: one pill, outer corners only, 1px divider on solid fills. */
+export const WithMenuAndTooltipTriggers: Story = {
+  render: () => (
+    <div className="sb-stack">
+      <ButtonGroup aria-label="Add" variant="primary" size="sm">
+        <Button>Add</Button>
+        <Menu>
+          <MenuTrigger asChild>
+            <Button icon={ChevronDown} ariaLabel="More add options" />
+          </MenuTrigger>
+          <MenuContent placement="bottom-end">
+            <MenuItem>Create skill</MenuItem>
+            <MenuItem>Upload skill</MenuItem>
+            <MenuItem>Add connector</MenuItem>
+          </MenuContent>
+        </Menu>
+      </ButtonGroup>
+      <ButtonGroup aria-label="Formatting" variant="outlineSecondary" size="md">
+        <Tooltip content="Bold (Ctrl+B)">
+          <Button>Bold</Button>
+        </Tooltip>
+        <Tooltip content="Italic (Ctrl+I)">
+          <Button>Italic</Button>
+        </Tooltip>
+        <Menu>
+          <MenuTrigger asChild>
+            <Button icon={ChevronDown} ariaLabel="More formatting" />
+          </MenuTrigger>
+          <MenuContent placement="bottom-end">
+            <MenuItem>Underline</MenuItem>
+            <MenuItem>Strikethrough</MenuItem>
+          </MenuContent>
+        </Menu>
+      </ButtonGroup>
+    </div>
+  ),
+};
+
+/** `rounded` sets the outer corners of a joined group (inner stay 0). */
+export const Rounded: Story = {
+  render: () => (
+    <div className="sb-stack">
+      {(["0", "2", "5", "xl", "pill"] as const).map((r) => (
+        <ButtonGroup key={r} aria-label={`Rounded ${r}`} rounded={r} variant="primary" size="md">
+          <Button>Rounded {r}</Button>
+          <Button>Second</Button>
+          <Button>Third</Button>
+        </ButtonGroup>
+      ))}
+    </div>
+  ),
+};
+
+/**
+ * `variant="soft"` joins as a solid segment: the shared muted fill gets the 1px
+ * `--button-group-divider` seam (translucent text colour) between segments.
+ */
+export const Soft: Story = {
+  render: () => (
+    <div className="sb-stack">
+      <ButtonGroup aria-label="View options" variant="soft" size="sm" rounded="xl">
+        <Button>Day</Button>
+        <Button>Week</Button>
+        <Button>Month</Button>
+      </ButtonGroup>
+      <ButtonGroup aria-label="View options (disabled)" variant="soft" size="sm" rounded="xl" disabled>
+        <Button>Day</Button>
+        <Button>Week</Button>
+        <Button>Month</Button>
+      </ButtonGroup>
+    </div>
+  ),
 };

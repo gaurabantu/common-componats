@@ -62,3 +62,43 @@
   width: 18rem;
   max-width: 100%;
 }
+
+/* `fieldVariant="filled"`: muted fill, no visible border at rest (Atlas search). TextInput paints
+   the shell with inline styles, so these overrides need !important. The 1.5px border stays in the
+   box model (transparent) so focus/error never shift layout. */
+.ds-input-search--filled .ds-input-search__field {
+  background-color: var(--color-fill-muted) !important;
+  border-color: transparent !important;
+}
+
+/* WCAG 2.4.7 / 1.4.11: focus shows the shell border in the focus colour plus a 1px inner ring,
+   so the indicator is 2.5px thick against the fill. */
+.ds-input-search--filled .ds-input-search__field:focus-within {
+  border-color: var(--button-primary-focus-ring) !important;
+  box-shadow: inset 0 0 0 1px var(--button-primary-focus-ring);
+}
+
+.ds-input-search--filled.ds-input-search--invalid .ds-input-search__field {
+  border-color: var(--color-state-error) !important;
+}
+
+/* Placeholder on the fill uses --color-text-secondary: --color-text-tertiary is only 4.06:1 on the
+   dark fill (#9ca3af on #374151); secondary is >= 4.71:1 on --color-fill-muted in every theme. */
+.ds-input-search--filled .ds-input-search__field input::-moz-placeholder {
+  color: var(--color-text-secondary);
+  opacity: 1;
+}
+.ds-input-search--filled .ds-input-search__field input::placeholder {
+  color: var(--color-text-secondary);
+  opacity: 1;
+}
+
+@media (forced-colors: active) {
+  .ds-input-search--filled .ds-input-search__field {
+    border-color: CanvasText !important;
+  }
+  .ds-input-search--filled .ds-input-search__field:focus-within {
+    border-color: Highlight !important;
+    box-shadow: none;
+  }
+}

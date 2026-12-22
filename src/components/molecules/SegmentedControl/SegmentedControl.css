@@ -166,6 +166,33 @@
   border-color: var(--color-border-default);
 }
 
+/* weight — opt-in; no attribute = 500 unselected / 600 selected (default "semibold"). */
+.ds-segmented[data-weight="medium"] .ds-segmented__item[aria-checked="true"] {
+  font-weight: 500;
+}
+
+.ds-segmented[data-weight="regular"] .ds-segmented__item,
+.ds-segmented[data-weight="regular"] .ds-segmented__item[aria-checked="true"] {
+  font-weight: 400;
+}
+
+/* radius — opt-in; no attribute = track --radius-lg, segments/indicator --radius-md (lg − pad).
+   Segments and the indicator stay concentric with the track. */
+.ds-segmented[data-radius="md"] {
+  border-radius: var(--radius-md);
+}
+
+.ds-segmented[data-radius="md"] .ds-segmented__item,
+.ds-segmented[data-radius="md"] .ds-segmented__indicator {
+  border-radius: max(0px, calc(var(--radius-md) - var(--ds-seg-pad)));
+}
+
+.ds-segmented[data-radius="pill"],
+.ds-segmented[data-radius="pill"] .ds-segmented__item,
+.ds-segmented[data-radius="pill"] .ds-segmented__indicator {
+  border-radius: var(--radius-pill);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .ds-segmented__indicator,
   .ds-segmented__item {

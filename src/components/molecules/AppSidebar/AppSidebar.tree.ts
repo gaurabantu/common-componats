@@ -54,3 +54,21 @@ export function getInitialExpandedSet(sections: AppSidebarSection[]): Set<string
   for (const sec of sections) collectDefaultExpandedIds(sec.items, s);
   return s;
 }
+
+/** A section's label can fold its items only with `grouping: "label"` + a label + `collapsible`. */
+export function isCollapsibleSection(section: AppSidebarSection): boolean {
+  return Boolean(section.collapsible && section.grouping === "label" && section.label);
+}
+
+/** Section ids folded on first render (each collapsible section's `defaultCollapsed`). */
+export function getInitialCollapsedSectionSet(sections: AppSidebarSection[]): Set<string> {
+  const s = new Set<string>();
+  for (const sec of sections) if (isCollapsibleSection(sec) && sec.defaultCollapsed) s.add(sec.id);
+  return s;
+}
+
+/** True when `itemId` is anywhere in the section (any depth). */
+export function sectionContainsItem(section: AppSidebarSection, itemId: string | null | undefined): boolean {
+  if (!itemId) return false;
+  return findParentsInItems(section.items, itemId, []) !== null;
+}

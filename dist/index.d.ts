@@ -1,12 +1,11 @@
-import * as React$1 from 'react';
-import React__default, { InputHTMLAttributes, ReactNode, HTMLAttributes, AnchorHTMLAttributes, LiHTMLAttributes, ButtonHTMLAttributes, RefObject, ChangeEvent, TextareaHTMLAttributes, SyntheticEvent, MouseEvent, ReactElement } from 'react';
-import { B as ButtonProps, T as TableColumn, a as TableProps } from './table-506f0f91.js';
-export { k as InputSearch, l as InputSearchProps, m as SearchActionButtonProps, S as SearchButtonDisplay, b as Table, f as TableBody, u as TableBodyProps, d as TableCaption, s as TableCaptionProps, j as TableCell, y as TableCellProps, g as TableFooter, v as TableFooterProps, i as TableHead, z as TableHeadCasing, x as TableHeadProps, e as TableHeader, t as TableHeaderProps, o as TableLayout, c as TableRoot, r as TableRootProps, h as TableRow, w as TableRowProps, n as TableSearchProps, q as TableTheme, p as TableVariant } from './table-506f0f91.js';
+import React__default, { InputHTMLAttributes, ReactNode, HTMLAttributes, AnchorHTMLAttributes, LiHTMLAttributes, ButtonHTMLAttributes, SyntheticEvent, MouseEvent, RefObject, ChangeEvent, TextareaHTMLAttributes, ReactElement } from 'react';
+import { B as ButtonProps, T as TextInputProps, a as TableColumn, b as TableProps } from './table-9ef96217.js';
+export { m as ButtonRounded, l as InputSearch, n as InputSearchProps, o as SearchActionButtonProps, S as SearchButtonDisplay, q as SearchFieldRounded, p as SearchFieldVariant, c as Table, g as TableBody, y as TableBodyProps, e as TableCaption, w as TableCaptionProps, k as TableCell, D as TableCellProps, h as TableFooter, z as TableFooterProps, j as TableHead, E as TableHeadCasing, C as TableHeadProps, f as TableHeader, x as TableHeaderProps, s as TableLayout, d as TableRoot, v as TableRootProps, i as TableRow, A as TableRowProps, r as TableSearchProps, u as TableTheme, t as TableVariant } from './table-9ef96217.js';
+import * as react_jsx_runtime from 'react/jsx-runtime';
 import { I as IconSource } from './index-8a491a10.js';
 export { a as Icon, b as IconProps } from './index-8a491a10.js';
-import * as react_jsx_runtime from 'react/jsx-runtime';
-import { A as AvatarProps } from './shell-3191b8b3.js';
-export { b as AppShell, e as AppShellProps, a as AppSidebar, s as AppSidebarClassNames, l as AppSidebarDensity, p as AppSidebarFooterAction, t as AppSidebarFooterLayout, n as AppSidebarHeader, i as AppSidebarNavItem, H as AppSidebarPersistPayload, h as AppSidebarProps, j as AppSidebarSection, m as AppSidebarSectionGrouping, k as AppSidebarTier, r as AppSidebarTokens, q as AppSidebarTrailingPreset, o as AppSidebarUser, c as AppTopbar, x as AppTopbarAction, B as AppTopbarClassNames, C as AppTopbarMenuItem, y as AppTopbarProfile, u as AppTopbarProps, w as AppTopbarSearchConfig, v as AppTopbarTheme, z as AppTopbarTokens, D as DashboardShell, f as DashboardShellContentElement, d as DashboardShellProps, g as DashboardShellSidebarProps, E as mergeSidebarTokensStyle, I as mergeTopbarTokensStyle, F as readAppSidebarPersist, G as writeAppSidebarPersist } from './shell-3191b8b3.js';
+import { A as AvatarProps } from './shell-d8231fd2.js';
+export { b as AppShell, e as AppShellProps, a as AppSidebar, s as AppSidebarClassNames, u as AppSidebarCollapseTogglePosition, l as AppSidebarDensity, p as AppSidebarFooterAction, t as AppSidebarFooterLayout, n as AppSidebarHeader, i as AppSidebarNavItem, I as AppSidebarPersistPayload, h as AppSidebarProps, j as AppSidebarSection, m as AppSidebarSectionGrouping, k as AppSidebarTier, r as AppSidebarTokens, q as AppSidebarTrailingPreset, o as AppSidebarUser, c as AppTopbar, y as AppTopbarAction, C as AppTopbarClassNames, E as AppTopbarMenuItem, z as AppTopbarProfile, v as AppTopbarProps, x as AppTopbarSearchConfig, w as AppTopbarTheme, B as AppTopbarTokens, D as DashboardShell, f as DashboardShellContentElement, d as DashboardShellProps, g as DashboardShellSidebarProps, F as mergeSidebarTokensStyle, J as mergeTopbarTokensStyle, G as readAppSidebarPersist, H as writeAppSidebarPersist } from './shell-d8231fd2.js';
 export { AreaChart, AreaChartProps, BarChart, BarChartOrientation, BarChartProps, CartesianAxisProps, ChartAxisDomain, ChartDataLabelConfig, ChartDataLabelOption, ChartDataLabelPosition, ChartDataPoint, ChartDataSeries, ChartGridLines, ChartLabelFormatter, ChartLayoutProps, ChartMarkerShape, ChartTheme, ChartTooltip, ChartTooltipFormatter, ChartTooltipItem, ChartTooltipProps, ChartValueFormatter, ChartXTickFormatter, ChartYAxisSide, ComposedChart, ComposedChartProps, ComposedChartSeries, ComposedSeriesType, ComputeWaterfallOptions, LineChart, LineChartProps, PieChart, PieChartDataPoint, PieChartProps, PieLabelInfo, PolarChart, PolarChartProps, PolarChartSeries, PolarChartVariant, RadarChart, RadarChartProps, RadarChartSeries, ScatterChart, ScatterChartPoint, ScatterChartProps, ScatterChartSeries, WaterfallChart, WaterfallChartDataPoint, WaterfallChartProps, WaterfallStep, WaterfallStepKind, computeWaterfallSteps, pieLabelNamePercent } from './charts.js';
 
 /** Element a Button ref resolves to: `<button>`, or `<a>` when `href` is safe. */
@@ -54,109 +53,6 @@ interface TextViewProps extends React.HTMLAttributes<HTMLElement> {
 }
 
 declare const TextView: React__default.NamedExoticComponent<TextViewProps>;
-
-type ValidationType = "none" | "name" | "email" | "mobile" | "businessPID" | "businessAID" | "businessTAN" | "acknowledgementNumber" | "businessPassport" | "businessTIN" | "alphanumeric" | "numeric" | "pincode" | "custom" | "headerSearch" | "stdCode" | "landline" | "entityName";
-type MaskFrom = "start" | "end";
-type MaskOptions = Partial<{
-    maskChar: string;
-    maskFrom: MaskFrom;
-    maskPattern: number[];
-}>;
-type NativeInputProps = Omit<React$1.InputHTMLAttributes<HTMLInputElement>, "value" | "defaultValue" | "onChange" | "type" | "maxLength" | "id" | "size" | "pattern" | "prefix" | "suffix">;
-/** Ant Design–style: outlined (default) | filled | borderless | underlined */
-type InputVariant = "outlined" | "filled" | "borderless" | "underlined";
-/** Explicit validation/status display: error | warning | success */
-type InputStatus = "error" | "warning" | "success";
-interface TextInputProps extends NativeInputProps {
-    id?: string;
-    label?: string;
-    placeholder?: string;
-    type?: React$1.HTMLInputTypeAttribute;
-    validation?: ValidationType;
-    required?: boolean;
-    /**
-     * Controlled value. Omit it (leave `undefined`) for uncontrolled use — the input then keeps its
-     * own state, starting from `defaultValue`.
-     */
-    value?: string;
-    /**
-     * Initial value for uncontrolled use (when `value` is `undefined`), e.g. edit-in-place cells
-     * that start from a preset value. Ignored when `value` is set.
-     */
-    defaultValue?: string;
-    onChange?: (value: string) => void;
-    onErrorChange?: (error: string | null) => void;
-    onVerifiedChange?: (verified: boolean) => void;
-    errorMessage?: string;
-    maxLength?: number;
-    /** Ant Design–style size: sm (24px) | md (32px) | lg (40px) */
-    size?: "sm" | "md" | "lg";
-    fullWidth?: boolean;
-    disabled?: boolean;
-    borderColorClass?: string;
-    /** Class on the outer wrapper (label + field + footer). */
-    className?: string;
-    /**
-     * Class on the native `<input>` itself (the outer wrapper gets `className`).
-     * Use it to align overlays with the input text (padding / font).
-     */
-    inputClassName?: string;
-    /**
-     * Inline style merged over the native `<input>`'s computed style (padding, font, height, …).
-     * A plain `style` prop is also merged into the `<input>` style (it no longer replaces it).
-     */
-    inputStyle?: React$1.CSSProperties;
-    ariaLabel?: string;
-    /**
-     * - `validation="custom"`: full-value check in `validateInput`.
-     * - `validation="headerSearch"` ( **`TextInputSearch`** ): optional **`pattern`** is a regex tested
-     *   against each JavaScript **string unit** (`Array.from`); non-matching characters are removed.
-     *   Omit both to leave the typed value untouched (spaces and symbols allowed).
-     */
-    pattern?: RegExp | string;
-    /** When `true`, enables spell-check and mobile autocorrect hints (`spellCheck`, WebKit `autoCorrect`). Default `false`. */
-    autoCorrection?: boolean;
-    rounded?: "0" | "1" | "2" | "3" | "4" | "5" | "pill" | "circle";
-    showVerifiedStatus?: boolean;
-    isVerified?: boolean;
-    mask?: boolean;
-    maskOptions?: MaskOptions;
-    showToggleIcon?: boolean;
-    /** Allow clear content with a clear icon (Ant Design allowClear) */
-    allowClear?: boolean;
-    /** Callback when clear icon is clicked */
-    onClear?: () => void;
-    /** Prefix content (e.g. icon) inside the input on the left */
-    prefix?: React$1.ReactNode;
-    /**
-     * Suffix content inside the input on the right, before clear/toggle.
-     * For `type="search"`, omit or pass `undefined` to get the default trailing search icon;
-     * pass `null` to suppress it (e.g. prefix-only search fields).
-     */
-    suffix?: React$1.ReactNode;
-    /** Show character count (e.g. "0 / 200") when maxLength is set */
-    showCount?: boolean;
-    /** Callback when Enter key is pressed */
-    onPressEnter?: (e: React$1.KeyboardEvent<HTMLInputElement>) => void;
-    /** Override status display: error | warning | success */
-    status?: InputStatus;
-    /** Ant Design–style variant: outlined | filled | borderless | underlined */
-    variant?: InputVariant;
-    /**
-     * `integrated` — single outline (Material-style): trailing zone flush to the right edge,
-     * no extra gap before the action; clear sits before suffix when both are shown.
-     * Most useful with `validation="headerSearch"`.
-     */
-    trailingRail?: "default" | "integrated";
-    toggleIcon?: IconSource;
-    toggleOffIcon?: IconSource;
-    errorIcon?: IconSource;
-    verifiedIcon?: IconSource;
-    toggleIconSize?: number;
-    statusIconSize?: number;
-    disableClipboard?: boolean;
-    isdCode?: string;
-}
 
 declare const TextInput: React__default.ForwardRefExoticComponent<TextInputProps & React__default.RefAttributes<HTMLInputElement>>;
 
@@ -811,6 +707,17 @@ type TabsTriggerLayout = "inline" | "stacked";
  */
 type TabsTriggerAlign = "start" | "center" | "end";
 /**
+ * Horizontal inset of each trigger in the `line` variant (horizontal orientation).
+ * - `default` — triggers padded `--space-1` × `--space-2` (8px 16px); tabs touch each other.
+ * - `flush` — no inline padding: the first tab's text aligns with the content edge, tabs are
+ *   separated by a `--space-3` gap (24px; `--space-2` at `size="sm"`), and the active underline
+ *   is exactly the label width. Hover changes text colour only (no fill hugging the text).
+ * Ignored for `minimal` / `segmented` and for `orientation="vertical"`. With `listLayout="equal"`
+ * the underline spans the equal-width cell.
+ * @default "default"
+ */
+type TabsTriggerInset = "default" | "flush";
+/**
  * Keyboard activation (aligned with Radix Tabs).
  * - `automatic` — moving focus with arrows activates that tab (default).
  * - `manual` — arrows only move focus; activate with Enter or Space on the focused tab (or click).
@@ -850,6 +757,12 @@ interface TabsProps extends Omit<HTMLAttributes<HTMLDivElement>, "onChange"> {
     size?: TabsSize;
     /** Tab strip layout: wrapped rows, single scrolling row, or equal-width columns */
     listLayout?: TabsListLayout;
+    /**
+     * `line` variant only: `flush` removes trigger inline padding so the first label sits on the
+     * content edge, with a token gap between tabs and an underline matching the label width.
+     * @default "default"
+     */
+    triggerInset?: TabsTriggerInset;
     /**
      * Keyboard behavior: automatic (focus = select) vs manual (Enter/Space to select).
      * @default "automatic"
@@ -1007,8 +920,9 @@ declare const AccordionContent: React__default.NamedExoticComponent<AccordionCon
  * - outlinePrimary / outlineSecondary = outline only (border + text, no fill)
  * - success / danger / warning = fill (semantic colors)
  * - link = no background, no border (text link only)
+ * - soft = neutral muted fill, no visible border (`--button-soft-*`)
  */
-type ButtonVariant = "default" | "primary" | "secondary" | "outlinePrimary" | "outlineSecondary" | "success" | "danger" | "warning" | "link" | "ghost";
+type ButtonVariant = "default" | "primary" | "secondary" | "outlinePrimary" | "outlineSecondary" | "success" | "danger" | "warning" | "link" | "ghost" | "soft";
 /** §20: xxs=inline 1.5rem · xs=section 1.75rem · sm=tertiary 2rem · md=secondary 2.25rem · lg=primary 2.5rem */
 type ButtonSize = "xxs" | "xs" | "sm" | "md" | "lg";
 
@@ -1017,6 +931,8 @@ type ButtonGroupOrientation = "horizontal" | "vertical";
 type ButtonGroupSize = ButtonSize;
 /** Variant cascaded to child `Button`s (same union as `Button.variant`). */
 type ButtonGroupVariant = ButtonVariant;
+/** Corner radius cascaded to child `Button`s (same union as `Button.rounded`). */
+type ButtonGroupRounded = NonNullable<ButtonProps["rounded"]>;
 interface ButtonGroupContextValue {
     orientation: ButtonGroupOrientation;
     /** Joined borders / radii. */
@@ -1027,6 +943,8 @@ interface ButtonGroupContextValue {
     variant?: ButtonGroupVariant;
     /** Effective disabled state (own prop OR a parent group's). */
     disabled?: boolean;
+    /** Effective corner radius for children (own prop, else inherited from a parent group). */
+    rounded?: ButtonGroupRounded;
 }
 interface ButtonGroupProps extends Omit<HTMLAttributes<HTMLDivElement>, "role"> {
     children: ReactNode;
@@ -1045,6 +963,14 @@ interface ButtonGroupProps extends Omit<HTMLAttributes<HTMLDivElement>, "role"> 
     size?: ButtonGroupSize;
     /** Variant applied to every direct `Button` child that does not set its own `variant`. */
     variant?: ButtonGroupVariant;
+    /**
+     * Corner radius applied to every `Button` segment that does not set its own `rounded`. When
+     * `attached`, only the OUTER corners take it (inner corners stay 0); each outer corner follows
+     * the radius of the segment it belongs to, so a segment's own `rounded` also works.
+     * `"6"` / `"xl"` = 12px (`--radius-xl`). `"circle"` is drawn as `"pill"` on a joined group.
+     * Omitted = Button default (`--radius-md`).
+     */
+    rounded?: ButtonGroupRounded;
     /**
      * Disable every direct `Button` child that does not set its own `disabled`
      * (child props win). Also sets `aria-disabled` on the group.
@@ -1078,6 +1004,7 @@ interface ButtonGroupTextProps extends HTMLAttributes<HTMLSpanElement> {
  * read the group's size / variant / disabled.
  */
 declare function useButtonGroupContext(): ButtonGroupContextValue | null;
+
 /**
  * Groups related buttons under `role="group"` (give it an `aria-label`). Joined by default
  * (`attached`); `size` / `variant` / `disabled` cascade to direct `Button` children (child props win).
@@ -1085,6 +1012,180 @@ declare function useButtonGroupContext(): ButtonGroupContextValue | null;
 declare const ButtonGroup: React__default.NamedExoticComponent<ButtonGroupProps & React__default.RefAttributes<HTMLDivElement>>;
 declare const ButtonGroupSeparator: React__default.NamedExoticComponent<ButtonGroupSeparatorProps>;
 declare const ButtonGroupText: React__default.NamedExoticComponent<ButtonGroupTextProps>;
+
+type PopoverPlacement = "bottom-start" | "bottom-end" | "top-start" | "top-end";
+
+type MenuPlacement = PopoverPlacement;
+/** Row tone. `danger` = destructive action (red text, still ≥ 4.5:1). */
+type MenuItemVariant = "default" | "danger";
+/** Which item receives focus when a menu opens. */
+type MenuFocusIntent = "first" | "last" | "none";
+interface MenuProps {
+    children: ReactNode;
+    /** Controlled open state. */
+    open?: boolean;
+    /** @default false */
+    defaultOpen?: boolean;
+    onOpenChange?: (open: boolean) => void;
+}
+interface MenuTriggerProps extends ButtonHTMLAttributes<HTMLButtonElement> {
+    children: ReactNode;
+    /**
+     * Merge the trigger behaviour onto the single child (e.g. a library `Button`) instead of rendering
+     * a wrapping `<button>` — avoids nested buttons.
+     * @default false
+     */
+    asChild?: boolean;
+}
+interface MenuContentProps extends HTMLAttributes<HTMLDivElement> {
+    children: ReactNode;
+    /** Preferred side / alignment; flips vertically and clamps horizontally to stay in the viewport. @default "bottom-start" */
+    placement?: MenuPlacement;
+    /** ArrowUp / ArrowDown wrap at the ends. @default true */
+    loop?: boolean;
+    /**
+     * Stacking order. Default `var(--z-popover, 450)`, lifted above the anchor's highest stacked
+     * ancestor (menus inside host dialogs stay on top).
+     */
+    zIndex?: number | string;
+}
+/** Event passed to `onSelect`; call `preventDefault()` to keep the menu open. */
+type MenuSelectEvent = SyntheticEvent<HTMLElement>;
+interface MenuItemProps extends Omit<HTMLAttributes<HTMLElement>, "onSelect"> {
+    children: ReactNode;
+    /** Click / Enter / Space. Closes the whole menu unless `closeOnSelect` is false or the event is default-prevented. */
+    onSelect?: (event: MenuSelectEvent) => void;
+    variant?: MenuItemVariant;
+    /** `aria-disabled`; skipped by arrow keys and typeahead; never fires `onSelect`. */
+    disabled?: boolean;
+    /** Leading icon (decorative). */
+    icon?: ReactNode;
+    /** Secondary line under the label (part of the accessible name). */
+    description?: ReactNode;
+    /**
+     * Shortcut hint. A key array (`["mod", "k"]`) renders `Kbd` and sets `aria-keyshortcuts`;
+     * any other node is drawn as-is. Display only — wire the actual key handler yourself.
+     */
+    shortcut?: string[] | ReactNode;
+    /** Text used by typeahead when the label is not plain text. */
+    textValue?: string;
+    /** Render as a link (`<a role="menuitem">`). Unsafe schemes (`javascript:` …) are dropped. */
+    href?: string;
+    target?: string;
+    rel?: string;
+    /** @default true for plain items, false for checkbox / radio items */
+    closeOnSelect?: boolean;
+}
+interface MenuCheckboxItemProps extends Omit<MenuItemProps, "variant" | "href" | "target" | "rel"> {
+    checked?: boolean;
+    /** @default false */
+    defaultChecked?: boolean;
+    onCheckedChange?: (checked: boolean) => void;
+}
+interface MenuRadioGroupProps extends Omit<HTMLAttributes<HTMLDivElement>, "defaultValue" | "onChange"> {
+    children: ReactNode;
+    value?: string;
+    defaultValue?: string;
+    onValueChange?: (value: string) => void;
+    /** Visible label that also names the group. */
+    label?: ReactNode;
+}
+interface MenuRadioItemProps extends Omit<MenuItemProps, "variant" | "href" | "target" | "rel"> {
+    value: string;
+}
+interface MenuGroupProps extends HTMLAttributes<HTMLDivElement> {
+    children: ReactNode;
+    /** Visible label that also names the group (`role="group"` + `aria-labelledby`). */
+    label?: ReactNode;
+}
+type MenuLabelProps = HTMLAttributes<HTMLDivElement>;
+type MenuSeparatorProps = HTMLAttributes<HTMLDivElement>;
+interface MenuSubProps {
+    children: ReactNode;
+}
+interface MenuSubTriggerProps extends Omit<MenuItemProps, "onSelect" | "closeOnSelect" | "href" | "target" | "rel" | "variant" | "shortcut"> {
+}
+type MenuSubContentProps = Omit<MenuContentProps, "placement">;
+
+/**
+ * Surface of both segments. Solid variants (`primary`, `secondary`, `success`, `danger`, `warning`,
+ * `soft`) get a 1px `--button-group-divider` line between the halves; outline / ghost keep the border seam.
+ * `link` / `default` are excluded (a link has no surface to split; `default` is an alias of `primary`).
+ */
+type SplitButtonVariant = Exclude<ButtonVariant, "link" | "default">;
+/** Size tier of both segments (same union as `Button.size`). */
+type SplitButtonSize = ButtonSize;
+/** Outer-corner radius (same union as `Button.rounded`). */
+type SplitButtonRounded = ButtonGroupRounded;
+/** Menu placement relative to the whole split button. */
+type SplitButtonMenuPlacement = MenuPlacement;
+/** One row of the secondary-actions menu (rendered as a `MenuItem`). */
+interface SplitButtonItem {
+    /** Stable React key. */
+    id: string;
+    /** Row label (part of the item's accessible name). */
+    label: ReactNode;
+    /** Leading decorative icon. */
+    icon?: ReactNode;
+    /** Secondary line under the label (part of the accessible name). */
+    description?: ReactNode;
+    /** Fired on click / Enter / Space; the menu then closes (call `preventDefault()` to keep it open). */
+    onSelect?: (event: MenuSelectEvent) => void;
+    /** `danger` = destructive row. @default "default" */
+    variant?: MenuItemVariant;
+    /** `aria-disabled`; skipped by arrow keys, never fires `onSelect`. */
+    disabled?: boolean;
+    /** Typeahead text when `label` is not plain text. */
+    textValue?: string;
+}
+interface SplitButtonProps extends Omit<HTMLAttributes<HTMLDivElement>, "children" | "onClick" | "role"> {
+    /** Primary action label (visible text; also the default `aria-label` of the group when a string). */
+    label: ReactNode;
+    /** Leading icon of the primary segment. */
+    icon?: IconSource;
+    /** Primary action. Fires only from the primary segment, never from the menu chevron. */
+    onClick?: (event: MouseEvent<HTMLButtonElement>) => void;
+    /** Native `type` of the primary segment. @default "button" */
+    type?: "button" | "submit" | "reset";
+    /** @default "primary" */
+    variant?: SplitButtonVariant;
+    /** Size tier of BOTH segments (the chevron always matches the primary's height). @default "lg" (same as `Button`) */
+    size?: SplitButtonSize;
+    /**
+     * Outer-corner radius of the pill (inner corners stay 0). Same union as `Button.rounded`
+     * (`"6"` / `"xl"` = 12px); `"circle"` joins as `"pill"`. @default Button default (`--radius-md`)
+     */
+    rounded?: SplitButtonRounded;
+    /** Disables both segments (native `disabled`) and marks the group `aria-disabled`. @default false */
+    disabled?: boolean;
+    /**
+     * Spinner on the primary segment; it stays focusable but cannot be activated. The menu chevron
+     * stays usable. @default false
+     */
+    loading?: boolean;
+    /** Announced while `loading` (see `Button.loadingText`). @default "Loading" */
+    loadingText?: string;
+    /** Accessible name of the menu chevron (icon-only), e.g. "More add options". Required. */
+    menuAriaLabel: string;
+    /** Icon of the menu chevron. @default a chevron-down glyph */
+    menuIcon?: IconSource;
+    /** @default "bottom-end" (menu right edge aligned with the chevron) */
+    menuPlacement?: SplitButtonMenuPlacement;
+    /** Menu rows. Rendered before `children` when both are given. */
+    items?: SplitButtonItem[];
+    /**
+     * Custom menu body (any `Menu` parts: `MenuItem`, `MenuGroup`, `MenuSeparator`,
+     * `MenuCheckboxItem`, …). Rendered after `items`.
+     */
+    children?: ReactNode;
+    /** Controlled menu open state. */
+    menuOpen?: boolean;
+    /** @default false */
+    defaultMenuOpen?: boolean;
+    onMenuOpenChange?: (open: boolean) => void;
+}
+
+declare const SplitButton: React__default.NamedExoticComponent<SplitButtonProps & React__default.RefAttributes<HTMLDivElement>>;
 
 type StepperSize = "sm" | "md";
 /** Background line: `continuous` = single fill %; `segments` = per-gap tint only; `none` = neutral gaps only. */
@@ -1410,8 +1511,6 @@ declare function validateFilesSecurity(files: File[], options: FileUploadSecurit
 declare const FileUpload: React__default.NamedExoticComponent<FileUploadProps>;
 
 declare const Dropzone: React__default.NamedExoticComponent<FileUploadProps>;
-
-type PopoverPlacement = "bottom-start" | "bottom-end" | "top-start" | "top-end";
 
 interface PopoverProps {
     children: ReactNode;
@@ -2783,6 +2882,12 @@ interface IconBoxProps extends Omit<HTMLAttributes<HTMLSpanElement>, "children">
     size?: IconBoxSize;
     shape?: IconBoxShape;
     /**
+     * Draw the 1px structural border. Default `true` (today's look). Set `false` for a
+     * borderless tile (fill only); the box keeps its size because the border is made
+     * transparent rather than removed. In `forced-colors` mode the system draws the edge.
+     */
+    bordered?: boolean;
+    /**
      * Accessible name. When set the box is announced as an image (`role="img"`);
      * when omitted it is decorative (`aria-hidden`) — pair with visible text.
      */
@@ -2803,6 +2908,15 @@ interface ListProps extends HTMLAttributes<HTMLUListElement> {
     divided?: boolean;
     /** Outer structural border + radius (stand-alone list). @default false */
     bordered?: boolean;
+    /**
+     * Rows get a hover background (`--color-interactive-row-hover`) and a `--radius-lg`
+     * corner regardless of `bordered`, plus `--space-1` inline padding when the list is
+     * not bordered so the fill does not hug the text. `selected` keeps its
+     * `aria-current` + inset indicator, so hover is never the only cue. Use for
+     * borderless, undivided navigation-style lists (pair with `divided={false}`).
+     * @default false
+     */
+    hoverable?: boolean;
     /** Row density. @default "md" */
     size?: ListSize;
     /** Ordered list semantics (`<ol>`) for sequential steps. @default false */
@@ -3307,98 +3421,6 @@ interface TimePickerProps extends Omit<InputHTMLAttributes<HTMLInputElement>, "v
  * Option labels come from `Intl.DateTimeFormat`. Inside a `FormField` it reads the field id and state.
  */
 declare const TimePicker: React__default.ForwardRefExoticComponent<TimePickerProps & React__default.RefAttributes<HTMLInputElement>>;
-
-type MenuPlacement = PopoverPlacement;
-/** Row tone. `danger` = destructive action (red text, still ≥ 4.5:1). */
-type MenuItemVariant = "default" | "danger";
-/** Which item receives focus when a menu opens. */
-type MenuFocusIntent = "first" | "last" | "none";
-interface MenuProps {
-    children: ReactNode;
-    /** Controlled open state. */
-    open?: boolean;
-    /** @default false */
-    defaultOpen?: boolean;
-    onOpenChange?: (open: boolean) => void;
-}
-interface MenuTriggerProps extends ButtonHTMLAttributes<HTMLButtonElement> {
-    children: ReactNode;
-    /**
-     * Merge the trigger behaviour onto the single child (e.g. a library `Button`) instead of rendering
-     * a wrapping `<button>` — avoids nested buttons.
-     * @default false
-     */
-    asChild?: boolean;
-}
-interface MenuContentProps extends HTMLAttributes<HTMLDivElement> {
-    children: ReactNode;
-    /** Preferred side / alignment; flips vertically and clamps horizontally to stay in the viewport. @default "bottom-start" */
-    placement?: MenuPlacement;
-    /** ArrowUp / ArrowDown wrap at the ends. @default true */
-    loop?: boolean;
-    /**
-     * Stacking order. Default `var(--z-popover, 450)`, lifted above the anchor's highest stacked
-     * ancestor (menus inside host dialogs stay on top).
-     */
-    zIndex?: number | string;
-}
-/** Event passed to `onSelect`; call `preventDefault()` to keep the menu open. */
-type MenuSelectEvent = SyntheticEvent<HTMLElement>;
-interface MenuItemProps extends Omit<HTMLAttributes<HTMLElement>, "onSelect"> {
-    children: ReactNode;
-    /** Click / Enter / Space. Closes the whole menu unless `closeOnSelect` is false or the event is default-prevented. */
-    onSelect?: (event: MenuSelectEvent) => void;
-    variant?: MenuItemVariant;
-    /** `aria-disabled`; skipped by arrow keys and typeahead; never fires `onSelect`. */
-    disabled?: boolean;
-    /** Leading icon (decorative). */
-    icon?: ReactNode;
-    /** Secondary line under the label (part of the accessible name). */
-    description?: ReactNode;
-    /**
-     * Shortcut hint. A key array (`["mod", "k"]`) renders `Kbd` and sets `aria-keyshortcuts`;
-     * any other node is drawn as-is. Display only — wire the actual key handler yourself.
-     */
-    shortcut?: string[] | ReactNode;
-    /** Text used by typeahead when the label is not plain text. */
-    textValue?: string;
-    /** Render as a link (`<a role="menuitem">`). Unsafe schemes (`javascript:` …) are dropped. */
-    href?: string;
-    target?: string;
-    rel?: string;
-    /** @default true for plain items, false for checkbox / radio items */
-    closeOnSelect?: boolean;
-}
-interface MenuCheckboxItemProps extends Omit<MenuItemProps, "variant" | "href" | "target" | "rel"> {
-    checked?: boolean;
-    /** @default false */
-    defaultChecked?: boolean;
-    onCheckedChange?: (checked: boolean) => void;
-}
-interface MenuRadioGroupProps extends Omit<HTMLAttributes<HTMLDivElement>, "defaultValue" | "onChange"> {
-    children: ReactNode;
-    value?: string;
-    defaultValue?: string;
-    onValueChange?: (value: string) => void;
-    /** Visible label that also names the group. */
-    label?: ReactNode;
-}
-interface MenuRadioItemProps extends Omit<MenuItemProps, "variant" | "href" | "target" | "rel"> {
-    value: string;
-}
-interface MenuGroupProps extends HTMLAttributes<HTMLDivElement> {
-    children: ReactNode;
-    /** Visible label that also names the group (`role="group"` + `aria-labelledby`). */
-    label?: ReactNode;
-}
-type MenuLabelProps = HTMLAttributes<HTMLDivElement>;
-type MenuSeparatorProps = HTMLAttributes<HTMLDivElement>;
-interface MenuSubProps {
-    children: ReactNode;
-}
-interface MenuSubTriggerProps extends Omit<MenuItemProps, "onSelect" | "closeOnSelect" | "href" | "target" | "rel" | "variant" | "shortcut"> {
-}
-type MenuSubContentProps = Omit<MenuContentProps, "placement">;
 
 /**
  * Menu — APG menu-button pattern. Compose `MenuTrigger` + `MenuContent` with `MenuItem`,
@@ -3999,6 +4021,17 @@ declare const FormField: React__default.ForwardRefExoticComponent<FormFieldProps
 
 /** Heading level for the title. `h1` by default — one per page. */
 type PageHeaderTitleAs = "h1" | "h2" | "h3" | "h4" | "h5" | "h6";
+/**
+ * Title type size. `sm` = h2 tokens (18px) · `md` = h1 tokens (22px, today's look) ·
+ * `lg` = display step (28px; `--text-display-size` when the theme defines it).
+ * At ≤ 640px `md` and `sm` render at h2, `lg` steps down to h1.
+ */
+type PageHeaderTitleSize = "sm" | "md" | "lg";
+/**
+ * Title weight override. Omit to keep the h1 token weight (`--text-h1-weight`).
+ * `regular` 400 · `medium` 500 · `semibold` 600 · `bold` 700.
+ */
+type PageHeaderTitleWeight = "regular" | "medium" | "semibold" | "bold";
 /** A secondary page action — rendered as an outlined `Button`, or as a menu item when it overflows. */
 interface PageHeaderAction {
     /** Visible label (also the menu item text). */
@@ -4015,6 +4048,16 @@ interface PageHeaderProps extends Omit<HTMLAttributes<HTMLDivElement>, "title"> 
     title: ReactNode;
     /** @default "h1" */
     titleAs?: PageHeaderTitleAs;
+    /**
+     * Visual size of the title (independent of `titleAs`, which sets the heading level).
+     * @default "md"
+     */
+    titleSize?: PageHeaderTitleSize;
+    /**
+     * Visual weight of the title. When omitted the h1 token weight is used (today's look).
+     * @default undefined
+     */
+    titleWeight?: PageHeaderTitleWeight;
     /** One-line summary under the title. */
     description?: ReactNode;
     /** Usually `<Breadcrumb>` — rendered above the title. */
@@ -4287,6 +4330,19 @@ declare const DataTable: (<T extends DataTableRow = DataTableRow>(props: DataTab
 
 /** Control height tier. `sm` = 36px segments, `md` = 40px segments (44px on coarse pointers). */
 type SegmentedControlSize = "sm" | "md";
+/**
+ * Label weight of the **selected** segment. Unselected segments use `min(medium, weight)`, so
+ * `regular` renders every label at 400, `medium` every label at 500, and `semibold` (default)
+ * keeps today's 500 / 600 split.
+ */
+type SegmentedControlWeight = "regular" | "medium" | "semibold";
+/**
+ * Track corner radius. Segments and the sliding indicator follow it concentrically
+ * (track radius minus the track padding):
+ * `md` → track `--radius-md`, segments `--radius-md` − pad · `lg` (default) → track `--radius-lg`,
+ * segments `--radius-md` · `pill` → `--radius-pill` throughout.
+ */
+type SegmentedControlRadius = "md" | "lg" | "pill";
 interface SegmentedControlOption {
     /** Unique value reported by `onValueChange`. */
     value: string;
@@ -4316,6 +4372,10 @@ interface SegmentedControlProps extends Omit<HTMLAttributes<HTMLDivElement>, "on
     onValueChange?: (value: string) => void;
     /** @default "md" */
     size?: SegmentedControlSize;
+    /** Selected-label weight (see `SegmentedControlWeight`). @default "semibold" */
+    weight?: SegmentedControlWeight;
+    /** Track corner radius; the indicator follows it (see `SegmentedControlRadius`). @default "lg" */
+    radius?: SegmentedControlRadius;
     /** Stretch to the container width; every segment gets an equal share. */
     fullWidth?: boolean;
     /** Accessible name of the radiogroup — required (there is no visible group label). */
@@ -4327,7 +4387,11 @@ interface SegmentedControlProps extends Omit<HTMLAttributes<HTMLDivElement>, "on
 declare const SEGMENTED_CONTROL_DEFAULTS: {
     size: SegmentedControlSize;
     fullWidth: boolean;
+    weight: SegmentedControlWeight;
+    radius: SegmentedControlRadius;
 };
+declare const SEGMENTED_CONTROL_WEIGHTS: readonly SegmentedControlWeight[];
+declare const SEGMENTED_CONTROL_RADII: readonly SegmentedControlRadius[];
 declare const SEGMENTED_CONTROL_SIZES: readonly SegmentedControlSize[];
 
 /**
@@ -4909,4 +4973,4 @@ interface ThemeToggleProps {
  */
 declare function ThemeToggle({ size, getLabel, className, onToggle, }: ThemeToggleProps): react_jsx_runtime.JSX.Element | null;
 
-export { Accordion, AccordionContent, AccordionContentProps, AccordionContextValue, AccordionDensity, AccordionItem, AccordionItemProps, AccordionMotion, AccordionProps, AccordionTrigger, AccordionTriggerProps, AccordionType, AccordionVariant, Alert, AlertAppearance, AlertDialog, AlertDialogProps, AlertDialogVariant, AlertLive, AlertProps, AlertVariant, AvatarGroup, AvatarGroupItem, AvatarGroupProps, AvatarGroupSize, AvatarGroupSpacing, AvatarProps, Avatar as Avtar, BUILT_IN_THEMES, Badge, BadgeProps, BadgeShape, BadgeSize, BadgeTone, BadgeVariant, BeforeCloseGuard, BottomSheet, BottomSheetProps, Breadcrumb, BreadcrumbItem, BreadcrumbItemData, BreadcrumbItemProps, BreadcrumbLinkRenderProps, BreadcrumbProps, BreadcrumbRenderLink, BreadcrumbSeparator, BreadcrumbSeparatorProp, BreadcrumbSize, Button, ButtonElement, ButtonGroup, ButtonGroupContextValue, ButtonGroupOrientation, ButtonGroupProps, ButtonGroupSeparator, ButtonGroupSeparatorProps, ButtonGroupSize, ButtonGroupText, ButtonGroupTextProps, ButtonGroupVariant, ButtonProps, Calendar, CalendarAnimation, CalendarCaptionLayout, CalendarElevation, CalendarProps, CalendarSize, CalendarTheme, CalendarVariant, Card, CardAction, CardActionProps, CardContent, CardContentProps, CardDescription, CardDescriptionProps, CardFooter, CardFooterProps, CardHeader, CardHeaderProps, CardProps, CardSize, CardTitle, CardTitleProps, CardVariantName, Checkbox as CheckBox, CheckboxNativeProps, CheckboxProps, CheckboxSize, Chip, ChipProps, CodeBlock, CodeBlockProps, CodeBlockTone, ColorPicker, ColorPickerProps, ColorPickerSwatch, ColorPickerSwatchSize, Combobox, ComboboxGroup, ComboboxOption, ComboboxProps, CommandGroup, CommandItem, CommandPalette, CommandPaletteProps, CommandSearchContext, CompleteDateRange, ConfirmDialogHost, ConfirmDialogHostProps, ConfirmDialogOptions, ContextMenu, ContextMenuCheckboxItem, ContextMenuContent, ContextMenuContentProps, ContextMenuGroup, ContextMenuItem, ContextMenuLabel, ContextMenuPosition, ContextMenuProps, ContextMenuRadioGroup, ContextMenuRadioItem, ContextMenuSeparator, ContextMenuTrigger, ContextMenuTriggerProps, DANGEROUS_EXTENSIONS, DEFAULT_COLOR_PICKER_PALETTE, DEFAULT_RANGE_PRESETS, DataTable, DataTableBulkAction, DataTableBulkActionHelpers, DataTableColumn, DataTableError, DataTableExportOptions, DataTableFilterBarProps, DataTableLabels, DataTableProps, DataTableRow, DataTableServerPagination, DataTableSort, DataTableSortDirection, DatePicker, DatePickerProps, DateRange, DateRangePicker, DateRangePickerProps, DateRangePreset, DateRangeWeekStart, DetectedKind, Divider, Drawer, DrawerProps, DrawerSide, DrawerSize, DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuCheckboxItemProps, DropdownMenuContent, DropdownMenuGroup, DropdownMenuGroupProps, DropdownMenuItem, DropdownMenuItemProps, DropdownMenuLabel, DropdownMenuLabelProps, DropdownMenuRadioGroup, DropdownMenuRadioGroupProps, DropdownMenuRadioItem, DropdownMenuRadioItemProps, DropdownMenuSeparator, DropdownMenuSeparatorProps, DropdownMenuTrigger, Dropzone, DropzoneProps, EmptyState, EmptyStateProps, ErrorAnimation, ErrorState, ErrorStateProps, FEEDBACK_ANIMATIONS, FeedbackAnimationName, FeedbackSize, FeedbackState, FeedbackStateProps, FeedbackStateVariant, FeedbackVisualTone, FilePickerInputProps, FileUpload, FileUploadProps, FileUploadSecurityOptions, FileUploadSize, FileUploadVariant, FilterBar, FilterBarFilter, FilterBarFilterType, FilterBarFilterValue, FilterBarLabels, FilterBarOption, FilterBarProps, FilterBarValue, Form, FormClassNames, FormColumnBreakpoint, FormColumns, FormErrorSummaryItem, FormField, FormFieldContextValue, FormFieldCounter, FormFieldLayout, FormFieldProps, FormLayout, FormProps, FormResponsiveColumns, FormSlot, FormStyles, FormSubmitValues, FormTitleElement, GradientText, GradientTextProps, Grid, GridItem, GridItemProps, GridProps, Hyperlink, HyperlinkProps, HyperlinkSize, HyperlinkUnderline, HyperlinkVariant, IconBox, IconBoxProps, IconBoxShape, IconBoxSize, IconBoxTone, IconSource, InfoAnimation, TextInput as Input, TextInputProps as InputProps, Kbd, KbdKeyLabel, KbdPlatform, KbdProps, KbdSize, List, ListItem, ListItemProps, ListProps, ListSize, Listbox, ListboxOption, ListboxOptionProps, ListboxProps, LoadingOverlay, LoadingOverlayBackdrop, LoadingOverlayProps, Menu, MenuCheckboxItem, MenuCheckboxItemProps, MenuContent, MenuContentProps, MenuFocusIntent, MenuGroup, MenuGroupProps, MenuItem, MenuItemProps, MenuItemVariant, MenuLabel, MenuLabelProps, MenuPlacement, MenuProps, MenuRadioGroup, MenuRadioGroupProps, MenuRadioItem, MenuRadioItemProps, MenuSelectEvent, MenuSeparator, MenuSeparatorProps, MenuSub, MenuSubContent, MenuSubContentProps, MenuSubProps, MenuSubTrigger, MenuSubTriggerProps, MenuTrigger, MenuTriggerProps, Modal, ModalAnimation, ModalAutoFocusEvent, ModalProps, ModalRootProps, ModalScrollBehavior, ModalSize, NoDataAnimation, NoSearchResultsAnimation, NumberInput, NumberInputProps, NumberInputSize, OfflineAnimation, OfflineBanner, OfflineBannerProps, OtpBox, OtpBoxHandle, OtpBoxProps, OtpBoxSize, OtpBoxType, OtpBoxVariant, PageHeader, PageHeaderAction, PageHeaderProps, PageHeaderTitleAs, Pagination, PaginationItem, PaginationLabels, PaginationProps, PaginationRange, PaginationSize, Popover, PopoverAnchor, PopoverAnchorProps, PopoverContent, PopoverContentProps, PopoverPlacement, PopoverProps, PopoverTrigger, PopoverTriggerProps, ProgressBar, ProgressBarProps, RadioButtonProps, RadioGroup, Rating, RatingPrecision, RatingProps, RatingSize, SEGMENTED_CONTROL_DEFAULTS, SEGMENTED_CONTROL_SIZES, SYSTEM_THEME, SegmentedControl, SegmentedControlOption, SegmentedControlProps, SegmentedControlSize, Select, SelectOptionGroup, SelectProps, SelectSize, Sheet, SheetProps, Skeleton, SkeletonDimension, SkeletonGroup, SkeletonGroupProps, SkeletonProps, SkeletonShape, Slider, SliderProps, SliderRangeProps, SliderSingleProps, SliderSize, Spinner, SpinnerProps, SpinnerSize, SpinnerSpeed, SpinnerThickness, SpinnerTone, SpinnerVariant, StatCard, StatCardProps, StatDelta, StatTrend, Stepper, StepperAppearance, StepperContextValue, StepperProps, StepperSize, StepperStep, StepperStepProps, StepperTrackMode, SuccessAnimation, Switch, SwitchNativeProps, SwitchProps, SwitchSize, TableColumn, TableProps, Tabs, TabsActivationMode, TabsContent, TabsContentAnimation, TabsContentProps, TabsContextValue, TabsList, TabsListLayout, TabsListProps, TabsOrientation, TabsProps, TabsSize, TabsTrigger, TabsTriggerAlign, TabsTriggerLayout, TabsTriggerProps, TabsVariant, Tag, TagInput, TagInputLabels, TagInputProps, TagInputSize, TagInputValidateResult, TagProps, TextArea, TextAreaProps, TextView, TextViewProps, ThemeConfig, ThemeDefinition, ThemeMode, ThemeModeIcon, ThemeModeIconProps, ThemePicker, ThemePickerProps, ThemeProvider, ThemeProviderProps, ThemeState, ThemeToggle, ThemeToggleProps, ThemedTitlesOptions, TimePicker, TimePickerFormat, TimePickerLabels, TimePickerProps, TimePickerSegment, TimePickerSize, Timeline, TimelineAlign, TimelineItem, TimelineItemData, TimelineItemProps, TimelineOrientation, TimelineProps, TimelineSize, TimelineStatus, Toast, ToastAction, ToastContextValue, ToastOptions, ToastPosition, ToastProps, ToastProvider, ToastProviderProps, ToastVariant, ToggleButton, ToggleButtonProps, ToggleButtonSize, ToggleButtonVariant, ToggleGroup, ToggleGroupItem, ToggleGroupMultipleProps, ToggleGroupProps, ToggleGroupSingleProps, ToolTip, Tooltip, TooltipAlign, TooltipIconProps, TooltipPlacement, TooltipProps, TooltipSide, TooltipVariant, UseFilePickerOptions, UseFilePickerResult, UseThemeResult, WIZARD_DEFAULTS, Wizard, WizardHeadingLevel, WizardProps, WizardStep, WizardValidationResult, alertDialog, computeContextMenuPosition, confirmDialog, createDefaultRangePresets, detectFileKindFromBuffer, detectIsMac, enableThemedTitles, escapeCsvCell, formatLocaleNumber, formatShortcut, getItemRange, getPageCount, getPaginationRange, getThemeState, getThemes, getToggleTarget, initTheme, isLikelyText, normalizeHex, parseAcceptString, parseLocaleNumber, registerTheme, setTheme, subscribeTheme, toAriaKeyShortcuts, toCsv, toggleThemeMode, useButtonGroupContext, useFilePicker, useFormField, useTheme, useToast, validateFileSecurity, validateFilename, validateFilesSecurity };
+export { Accordion, AccordionContent, AccordionContentProps, AccordionContextValue, AccordionDensity, AccordionItem, AccordionItemProps, AccordionMotion, AccordionProps, AccordionTrigger, AccordionTriggerProps, AccordionType, AccordionVariant, Alert, AlertAppearance, AlertDialog, AlertDialogProps, AlertDialogVariant, AlertLive, AlertProps, AlertVariant, AvatarGroup, AvatarGroupItem, AvatarGroupProps, AvatarGroupSize, AvatarGroupSpacing, AvatarProps, Avatar as Avtar, BUILT_IN_THEMES, Badge, BadgeProps, BadgeShape, BadgeSize, BadgeTone, BadgeVariant, BeforeCloseGuard, BottomSheet, BottomSheetProps, Breadcrumb, BreadcrumbItem, BreadcrumbItemData, BreadcrumbItemProps, BreadcrumbLinkRenderProps, BreadcrumbProps, BreadcrumbRenderLink, BreadcrumbSeparator, BreadcrumbSeparatorProp, BreadcrumbSize, Button, ButtonElement, ButtonGroup, ButtonGroupContextValue, ButtonGroupOrientation, ButtonGroupProps, ButtonGroupRounded, ButtonGroupSeparator, ButtonGroupSeparatorProps, ButtonGroupSize, ButtonGroupText, ButtonGroupTextProps, ButtonGroupVariant, ButtonProps, Calendar, CalendarAnimation, CalendarCaptionLayout, CalendarElevation, CalendarProps, CalendarSize, CalendarTheme, CalendarVariant, Card, CardAction, CardActionProps, CardContent, CardContentProps, CardDescription, CardDescriptionProps, CardFooter, CardFooterProps, CardHeader, CardHeaderProps, CardProps, CardSize, CardTitle, CardTitleProps, CardVariantName, Checkbox as CheckBox, CheckboxNativeProps, CheckboxProps, CheckboxSize, Chip, ChipProps, CodeBlock, CodeBlockProps, CodeBlockTone, ColorPicker, ColorPickerProps, ColorPickerSwatch, ColorPickerSwatchSize, Combobox, ComboboxGroup, ComboboxOption, ComboboxProps, CommandGroup, CommandItem, CommandPalette, CommandPaletteProps, CommandSearchContext, CompleteDateRange, ConfirmDialogHost, ConfirmDialogHostProps, ConfirmDialogOptions, ContextMenu, ContextMenuCheckboxItem, ContextMenuContent, ContextMenuContentProps, ContextMenuGroup, ContextMenuItem, ContextMenuLabel, ContextMenuPosition, ContextMenuProps, ContextMenuRadioGroup, ContextMenuRadioItem, ContextMenuSeparator, ContextMenuTrigger, ContextMenuTriggerProps, DANGEROUS_EXTENSIONS, DEFAULT_COLOR_PICKER_PALETTE, DEFAULT_RANGE_PRESETS, DataTable, DataTableBulkAction, DataTableBulkActionHelpers, DataTableColumn, DataTableError, DataTableExportOptions, DataTableFilterBarProps, DataTableLabels, DataTableProps, DataTableRow, DataTableServerPagination, DataTableSort, DataTableSortDirection, DatePicker, DatePickerProps, DateRange, DateRangePicker, DateRangePickerProps, DateRangePreset, DateRangeWeekStart, DetectedKind, Divider, Drawer, DrawerProps, DrawerSide, DrawerSize, DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuCheckboxItemProps, DropdownMenuContent, DropdownMenuGroup, DropdownMenuGroupProps, DropdownMenuItem, DropdownMenuItemProps, DropdownMenuLabel, DropdownMenuLabelProps, DropdownMenuRadioGroup, DropdownMenuRadioGroupProps, DropdownMenuRadioItem, DropdownMenuRadioItemProps, DropdownMenuSeparator, DropdownMenuSeparatorProps, DropdownMenuTrigger, Dropzone, DropzoneProps, EmptyState, EmptyStateProps, ErrorAnimation, ErrorState, ErrorStateProps, FEEDBACK_ANIMATIONS, FeedbackAnimationName, FeedbackSize, FeedbackState, FeedbackStateProps, FeedbackStateVariant, FeedbackVisualTone, FilePickerInputProps, FileUpload, FileUploadProps, FileUploadSecurityOptions, FileUploadSize, FileUploadVariant, FilterBar, FilterBarFilter, FilterBarFilterType, FilterBarFilterValue, FilterBarLabels, FilterBarOption, FilterBarProps, FilterBarValue, Form, FormClassNames, FormColumnBreakpoint, FormColumns, FormErrorSummaryItem, FormField, FormFieldContextValue, FormFieldCounter, FormFieldLayout, FormFieldProps, FormLayout, FormProps, FormResponsiveColumns, FormSlot, FormStyles, FormSubmitValues, FormTitleElement, GradientText, GradientTextProps, Grid, GridItem, GridItemProps, GridProps, Hyperlink, HyperlinkProps, HyperlinkSize, HyperlinkUnderline, HyperlinkVariant, IconBox, IconBoxProps, IconBoxShape, IconBoxSize, IconBoxTone, IconSource, InfoAnimation, TextInput as Input, TextInputProps as InputProps, Kbd, KbdKeyLabel, KbdPlatform, KbdProps, KbdSize, List, ListItem, ListItemProps, ListProps, ListSize, Listbox, ListboxOption, ListboxOptionProps, ListboxProps, LoadingOverlay, LoadingOverlayBackdrop, LoadingOverlayProps, Menu, MenuCheckboxItem, MenuCheckboxItemProps, MenuContent, MenuContentProps, MenuFocusIntent, MenuGroup, MenuGroupProps, MenuItem, MenuItemProps, MenuItemVariant, MenuLabel, MenuLabelProps, MenuPlacement, MenuProps, MenuRadioGroup, MenuRadioGroupProps, MenuRadioItem, MenuRadioItemProps, MenuSelectEvent, MenuSeparator, MenuSeparatorProps, MenuSub, MenuSubContent, MenuSubContentProps, MenuSubProps, MenuSubTrigger, MenuSubTriggerProps, MenuTrigger, MenuTriggerProps, Modal, ModalAnimation, ModalAutoFocusEvent, ModalProps, ModalRootProps, ModalScrollBehavior, ModalSize, NoDataAnimation, NoSearchResultsAnimation, NumberInput, NumberInputProps, NumberInputSize, OfflineAnimation, OfflineBanner, OfflineBannerProps, OtpBox, OtpBoxHandle, OtpBoxProps, OtpBoxSize, OtpBoxType, OtpBoxVariant, PageHeader, PageHeaderAction, PageHeaderProps, PageHeaderTitleAs, PageHeaderTitleSize, PageHeaderTitleWeight, Pagination, PaginationItem, PaginationLabels, PaginationProps, PaginationRange, PaginationSize, Popover, PopoverAnchor, PopoverAnchorProps, PopoverContent, PopoverContentProps, PopoverPlacement, PopoverProps, PopoverTrigger, PopoverTriggerProps, ProgressBar, ProgressBarProps, RadioButtonProps, RadioGroup, Rating, RatingPrecision, RatingProps, RatingSize, SEGMENTED_CONTROL_DEFAULTS, SEGMENTED_CONTROL_RADII, SEGMENTED_CONTROL_SIZES, SEGMENTED_CONTROL_WEIGHTS, SYSTEM_THEME, SegmentedControl, SegmentedControlOption, SegmentedControlProps, SegmentedControlRadius, SegmentedControlSize, SegmentedControlWeight, Select, SelectOptionGroup, SelectProps, SelectSize, Sheet, SheetProps, Skeleton, SkeletonDimension, SkeletonGroup, SkeletonGroupProps, SkeletonProps, SkeletonShape, Slider, SliderProps, SliderRangeProps, SliderSingleProps, SliderSize, Spinner, SpinnerProps, SpinnerSize, SpinnerSpeed, SpinnerThickness, SpinnerTone, SpinnerVariant, SplitButton, SplitButtonItem, SplitButtonMenuPlacement, SplitButtonProps, SplitButtonRounded, SplitButtonSize, SplitButtonVariant, StatCard, StatCardProps, StatDelta, StatTrend, Stepper, StepperAppearance, StepperContextValue, StepperProps, StepperSize, StepperStep, StepperStepProps, StepperTrackMode, SuccessAnimation, Switch, SwitchNativeProps, SwitchProps, SwitchSize, TableColumn, TableProps, Tabs, TabsActivationMode, TabsContent, TabsContentAnimation, TabsContentProps, TabsContextValue, TabsList, TabsListLayout, TabsListProps, TabsOrientation, TabsProps, TabsSize, TabsTrigger, TabsTriggerAlign, TabsTriggerInset, TabsTriggerLayout, TabsTriggerProps, TabsVariant, Tag, TagInput, TagInputLabels, TagInputProps, TagInputSize, TagInputValidateResult, TagProps, TextArea, TextAreaProps, TextView, TextViewProps, ThemeConfig, ThemeDefinition, ThemeMode, ThemeModeIcon, ThemeModeIconProps, ThemePicker, ThemePickerProps, ThemeProvider, ThemeProviderProps, ThemeState, ThemeToggle, ThemeToggleProps, ThemedTitlesOptions, TimePicker, TimePickerFormat, TimePickerLabels, TimePickerProps, TimePickerSegment, TimePickerSize, Timeline, TimelineAlign, TimelineItem, TimelineItemData, TimelineItemProps, TimelineOrientation, TimelineProps, TimelineSize, TimelineStatus, Toast, ToastAction, ToastContextValue, ToastOptions, ToastPosition, ToastProps, ToastProvider, ToastProviderProps, ToastVariant, ToggleButton, ToggleButtonProps, ToggleButtonSize, ToggleButtonVariant, ToggleGroup, ToggleGroupItem, ToggleGroupMultipleProps, ToggleGroupProps, ToggleGroupSingleProps, ToolTip, Tooltip, TooltipAlign, TooltipIconProps, TooltipPlacement, TooltipProps, TooltipSide, TooltipVariant, UseFilePickerOptions, UseFilePickerResult, UseThemeResult, WIZARD_DEFAULTS, Wizard, WizardHeadingLevel, WizardProps, WizardStep, WizardValidationResult, alertDialog, computeContextMenuPosition, confirmDialog, createDefaultRangePresets, detectFileKindFromBuffer, detectIsMac, enableThemedTitles, escapeCsvCell, formatLocaleNumber, formatShortcut, getItemRange, getPageCount, getPaginationRange, getThemeState, getThemes, getToggleTarget, initTheme, isLikelyText, normalizeHex, parseAcceptString, parseLocaleNumber, registerTheme, setTheme, subscribeTheme, toAriaKeyShortcuts, toCsv, toggleThemeMode, useButtonGroupContext, useFilePicker, useFormField, useTheme, useToast, validateFileSecurity, validateFilename, validateFilesSecurity };

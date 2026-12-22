@@ -15,7 +15,14 @@ import {
 } from "./Button.config";
 import Icon from "../Icon";
 import { isSafeHref } from "../../../utils/safeHref";
+import {
+  BUTTON_GROUP_ROOT_CLASS,
+  BUTTON_GROUP_SEGMENT_CLASS,
+  useButtonGroupContext,
+} from "../../molecules/ButtonGroup/ButtonGroup.context";
 import "./Button.css";
+
+const useIsomorphicLayoutEffect = typeof window !== "undefined" ? React.useLayoutEffect : React.useEffect;
 
 /** Dev-only warnings (stripped of effect in production builds). */
 function isDev(): boolean {
@@ -40,6 +47,7 @@ const VALID_VARIANTS: ButtonVariant[] = [
   "warning",
   "link",
   "ghost",
+  "soft",
 ];
 
 function getVariantClass(v: string | undefined): string {
@@ -50,12 +58,12 @@ function getVariantClass(v: string | undefined): string {
 
 const ButtonImpl = React.forwardRef<ButtonElement, ButtonProps>(function Button({
   children,
-  variant = "primary",
+  variant: variantProp,
   variantClass,
-  size = "lg",
+  size: sizeProp,
   width,
   height,
-  rounded,
+  rounded: roundedProp,
   classOverrides = {},
   borderColor,
   backgroundColor,
@@ -83,6 +91,42 @@ const ButtonImpl = React.forwardRef<ButtonElement, ButtonProps>(function Button(
   href,
   ...rest
 }, ref) {
+  /**
+   * ButtonGroup segment: a Button whose DOM parent is the group root joins it even when a
+   * DOM-less wrapper (`MenuTrigger asChild`, `Tooltip`, `PopoverTrigger asChild`, a custom component)
+   * hides it from the group's direct-child pass. Checked against the DOM (not just React context)
+   * so Buttons in portalled content (menus, popovers, dialogs opened from a group) are never
+   * re-styled or re-sized by the group.
+   */
+  const group = useButtonGroupContext();
+  const nodeRef = React.useRef<ButtonElement | null>(null);
+  const setNodeRef = React.useCallback(
+    (node: ButtonElement | null) => {
+      nodeRef.current = node;
+      if (typeof ref === "function") ref(node);
+      else if (ref) (ref as React.MutableRefObject<ButtonElement | null>).current = node;
+    },
+    [ref],
+  );
+  const [isGroupSegment, setIsGroupSegment] = React.useState(false);
+  const isLinkElement = href != null;
+  useIsomorphicLayoutEffect(() => {
+    const parent = nodeRef.current?.parentElement;
+    const next = !!group && !!parent && parent.classList.contains(BUTTON_GROUP_ROOT_CLASS);
+    setIsGroupSegment((prev) => (prev === next ? prev : next));
+  }, [group, isLinkElement]);
+  const segmentGroup = isGroupSegment ? group : null;
+  // Own props win; the group only fills props left undefined (same rule as the group's direct-child pass).
+  const variant = variantProp ?? segmentGroup?.variant ?? "primary";
+  const size = sizeProp ?? segmentGroup?.size ?? "lg";
+  const rounded = roundedProp ?? segmentGroup?.rounded;
+  const groupDisabled =
+    (rest as { disabled?: boolean }).disabled === undefined && Boolean(segmentGroup?.disabled);
+  const segmentClass =
+    isGroupSegment && !className.split(/\s+/).includes(BUTTON_GROUP_SEGMENT_CLASS)
+      ? BUTTON_GROUP_SEGMENT_CLASS
+      : "";
+
   const hasText = !!children && (
     typeof children === "string"
       ? children.trim().length > 0
@@ -145,7 +189,7 @@ const ButtonImpl = React.forwardRef<ButtonElement, ButtonProps>(function Button(
   }
 
   const baseClass = unstyled
-    ? ["btn-unstyled", loading ? "btn-loading" : "", className].filter(Boolean).join(" ")
+    ? ["btn-unstyled", loading ? "btn-loading" : "", segmentClass, className].filter(Boolean).join(" ")
     : [
     "btn-base",
     variantClassNames,
@@ -158,6 +202,7 @@ const ButtonImpl = React.forwardRef<ButtonElement, ButtonProps>(function Button(
     rounded !== undefined ? `btn-rounded-${rounded}` : radiusClass,
     fullWidth || block ? "btn-full-width" : "",
     isExpandable ? "btn-expand-on-hover" : "",
+    segmentClass,
     className,
   ]
       .filter(Boolean)
@@ -242,7 +287,7 @@ const ButtonImpl = React.forwardRef<ButtonElement, ButtonProps>(function Button(
   );
 
   /** Explicit `disabled` → native disabled (as before). `loading` alone stays focusable (aria-disabled). */
-  const nativeDisabled = Boolean((rest as { disabled?: boolean }).disabled);
+  const nativeDisabled = Boolean((rest as { disabled?: boolean }).disabled) || groupDisabled;
   const isDisabled = nativeDisabled || loading;
   const ariaBusy = loading ? true : restAria["aria-busy"];
   const describedBy =
@@ -285,7 +330,7 @@ const ButtonImpl = React.forwardRef<ButtonElement, ButtonProps>(function Button(
     return (
       <a
         {...linkRest}
-        ref={ref as React.Ref<HTMLAnchorElement>}
+        ref={setNodeRef as React.Ref<HTMLAnchorElement>}
         // Loading keeps href so the link stays focusable (clicks are swallowed below); disabled drops it.
         href={nativeDisabled ? undefined : linkHref}
         rel={finalRel}
@@ -322,7 +367,7 @@ const ButtonImpl = React.forwardRef<ButtonElement, ButtonProps>(function Button(
     <button
       {...(unsafeHref ? { type: "button" as const } : null)}
       {...buttonAttrs}
-      ref={ref as React.Ref<HTMLButtonElement>}
+      ref={setNodeRef as React.Ref<HTMLButtonElement>}
       className={surfaceClass}
       style={mergedStyle}
       disabled={nativeDisabled}

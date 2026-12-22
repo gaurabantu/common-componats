@@ -9,6 +9,15 @@ export interface ListProps extends HTMLAttributes<HTMLUListElement> {
   divided?: boolean;
   /** Outer structural border + radius (stand-alone list). @default false */
   bordered?: boolean;
+  /**
+   * Rows get a hover background (`--color-interactive-row-hover`) and a `--radius-lg`
+   * corner regardless of `bordered`, plus `--space-1` inline padding when the list is
+   * not bordered so the fill does not hug the text. `selected` keeps its
+   * `aria-current` + inset indicator, so hover is never the only cue. Use for
+   * borderless, undivided navigation-style lists (pair with `divided={false}`).
+   * @default false
+   */
+  hoverable?: boolean;
   /** Row density. @default "md" */
   size?: ListSize;
   /** Ordered list semantics (`<ol>`) for sequential steps. @default false */

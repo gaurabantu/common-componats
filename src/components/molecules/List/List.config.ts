@@ -1,8 +1,9 @@
 import type { ListSize } from "./List.types";
 
-export const LIST_DEFAULTS: { divided: boolean; bordered: boolean; size: ListSize } = {
+export const LIST_DEFAULTS: { divided: boolean; bordered: boolean; hoverable: boolean; size: ListSize } = {
   divided: true,
   bordered: false,
+  hoverable: false,
   size: "md",
 };
 

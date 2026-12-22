@@ -50,6 +50,27 @@
   overflow-wrap: anywhere;
 }
 
+/* titleSize / titleWeight — opt-in; no attribute = h1 tokens (default look). */
+.ds-page-header {
+  /* No global display step yet: falls back to 1.75rem (28px) until tokens.css defines --text-display-size. */
+  --page-header-title-lg-size: var(--text-display-size, 1.75rem);
+}
+
+.ds-page-header[data-title-size="sm"] .ds-page-header__title {
+  font-size: var(--text-h2-size);
+  line-height: var(--text-h2-line-height);
+}
+
+.ds-page-header[data-title-size="lg"] .ds-page-header__title {
+  font-size: var(--page-header-title-lg-size);
+  line-height: var(--text-h1-line-height);
+}
+
+.ds-page-header[data-title-weight="regular"] .ds-page-header__title { font-weight: 400; }
+.ds-page-header[data-title-weight="medium"] .ds-page-header__title { font-weight: 500; }
+.ds-page-header[data-title-weight="semibold"] .ds-page-header__title { font-weight: 600; }
+.ds-page-header[data-title-weight="bold"] .ds-page-header__title { font-weight: 700; }
+
 .ds-page-header__status {
   display: inline-flex;
   align-items: center;
@@ -124,5 +145,9 @@
   .ds-page-header__title {
     font-size: var(--text-h2-size);
     line-height: var(--text-h2-line-height);
+  }
+  /* lg steps down one level instead of jumping to h2. */
+  .ds-page-header[data-title-size="lg"] .ds-page-header__title {
+    font-size: var(--text-h1-size);
   }
 }

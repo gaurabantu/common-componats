@@ -43,6 +43,22 @@ export interface AppSidebarSection {
   /** Required when `grouping === "label"` */
   label?: string;
   items: AppSidebarNavItem[];
+  /**
+   * Make the section label a disclosure button that folds the section's items
+   * (`aria-expanded` / `aria-controls`). Only applies with `grouping: "label"` and a `label`;
+   * ignored otherwise. Default `false` (static label, unchanged).
+   *
+   * Folding is ignored in the collapsed rail (labels are hidden there, so every item icon stays
+   * reachable). A folded section that contains the active item keeps folded; its label shows a
+   * dot and announces "(contains current page)".
+   */
+  collapsible?: boolean;
+  /**
+   * Start folded (uncontrolled). Only used with `collapsible`. Not to be confused with the
+   * sidebar-level `defaultCollapsed` (rail). Overridden by `defaultCollapsedSectionIds`
+   * (unioned) and by a stored `persistenceKey` payload (replaces).
+   */
+  defaultCollapsed?: boolean;
 }
 
 /**
@@ -87,13 +103,37 @@ export type AppSidebarClassNames = Partial<{
 /** Footer column order — default matches common apps (avatar left, utilities right). */
 export type AppSidebarFooterLayout = "profileFirst" | "utilitiesFirst";
 
-export interface AppSidebarHeader {
+interface AppSidebarHeaderBase {
+  /** Square icon tile (40×40) before the title. With `logo`, used only as the rail fallback. */
   icon?: React.ReactNode;
-  title: string;
   subtitle?: string;
-  /** End of header row (e.g. theme, notifications) — similar to Vercel / Linear shell actions. */
+  /** End of header row (e.g. theme, notifications) — similar to Vercel / Linear shell actions. Hidden in the collapsed rail. */
   trailing?: React.ReactNode;
+  /**
+   * Unboxed brand mark (e.g. a wordmark `<svg>` or `<img>`) shown at its natural aspect ratio,
+   * height capped by `--app-sidebar-logo-max-height` (default `--space-4`, 32px). Replaces the
+   * `icon` tile in the expanded sidebar.
+   */
+  logo?: React.ReactNode;
+  /** Mark shown in the collapsed rail. Falls back to `icon`, then nothing. Only used with `logo`. */
+  logoCollapsed?: React.ReactNode;
+  /**
+   * Accessible name of the logo (e.g. "Atlas"). When there is no `title`, the header needs a
+   * name: pass `logoLabel`, or give the `logo` element its own `aria-label`. With a `title`,
+   * the logo is decorative (`aria-hidden`) and the title names the header.
+   */
+  logoLabel?: string;
 }
+
+/** Header content. One of `title` or `logo` is required. */
+export type AppSidebarHeader = AppSidebarHeaderBase &
+  (
+    | { title: string; logo?: React.ReactNode }
+    | { title?: string; logo: React.ReactNode }
+  );
+
+/** Where the built-in collapse toggle sits in the header row. */
+export type AppSidebarCollapseTogglePosition = "start" | "end";
 
 export interface AppSidebarUser {
   avatarProps?: Partial<AvatarProps>;
@@ -138,6 +178,12 @@ export interface AppSidebarProps extends Omit<React.HTMLAttributes<HTMLElement>,
   onCollapsedChange?: (collapsed: boolean) => void;
   showCollapseToggle?: boolean;
   collapseToggleLabel?: string;
+  /**
+   * `start` (default): toggle before the header content. `end`: after the header content and
+   * `header.trailing` (e.g. a panel icon right of a logo). The built-in toggle stays visible in
+   * the collapsed rail in both positions (`header.trailing` does not).
+   */
+  collapseTogglePosition?: AppSidebarCollapseTogglePosition;
   /** Expanded width — default 320 (governance). */
   widthExpanded?: number;
   /** Row density — default `comfortable` (see {@link AppSidebarDensity}). */
@@ -199,9 +245,17 @@ export interface AppSidebarProps extends Omit<React.HTMLAttributes<HTMLElement>,
   tokens?: AppSidebarTokens;
   classNames?: AppSidebarClassNames;
   /**
-   * Persist `collapsed` + expanded group ids (localStorage).
+   * Persist `collapsed` + expanded group ids (localStorage). When any section is `collapsible`,
+   * the folded section ids are stored too (`collapsedSections`); older payloads without that
+   * field are still read (section defaults apply).
    */
   persistenceKey?: string;
+  /** Controlled ids of folded `collapsible` sections. */
+  collapsedSectionIds?: string[] | null;
+  /** Initially folded section ids (uncontrolled), unioned with each section's `defaultCollapsed`. */
+  defaultCollapsedSectionIds?: string[] | null;
+  /** Fires with the new folded section ids whenever a section label is toggled. */
+  onCollapsedSectionsChange?: (ids: string[]) => void;
   /** Controlled expanded ids for nested groups. */
   expandedIds?: string[] | null;
   defaultExpandedIds?: string[] | null;

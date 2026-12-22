@@ -80,3 +80,8 @@
   --icon-box-fg: var(--color-info-strong);
   --icon-box-border: transparent;
 }
+
+/* bordered={false} — keep the 1px box (no layout shift), hide the edge in every tone. */
+.ds-icon-box[data-bordered="false"] {
+  border-color: transparent;
+}

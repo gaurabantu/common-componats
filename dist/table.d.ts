@@ -1,4 +1,4 @@
-export { b as Table, f as TableBody, u as TableBodyProps, d as TableCaption, s as TableCaptionProps, j as TableCell, y as TableCellProps, T as TableColumn, g as TableFooter, v as TableFooterProps, i as TableHead, x as TableHeadProps, e as TableHeader, t as TableHeaderProps, o as TableLayout, a as TableProps, c as TableRoot, r as TableRootProps, h as TableRow, w as TableRowProps, n as TableSearchProps, q as TableTheme, p as TableVariant } from './table-506f0f91.js';
+export { c as Table, g as TableBody, y as TableBodyProps, e as TableCaption, w as TableCaptionProps, k as TableCell, D as TableCellProps, a as TableColumn, h as TableFooter, z as TableFooterProps, j as TableHead, C as TableHeadProps, f as TableHeader, x as TableHeaderProps, s as TableLayout, b as TableProps, d as TableRoot, v as TableRootProps, i as TableRow, A as TableRowProps, r as TableSearchProps, u as TableTheme, t as TableVariant } from './table-9ef96217.js';
 import 'react';
 import 'react/jsx-runtime';
 import './index-8a491a10.js';

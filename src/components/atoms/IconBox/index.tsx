@@ -14,6 +14,7 @@ const IconBox = React.memo(function IconBox({
   tone = ICON_BOX_DEFAULTS.tone,
   size = ICON_BOX_DEFAULTS.size,
   shape = ICON_BOX_DEFAULTS.shape,
+  bordered = ICON_BOX_DEFAULTS.bordered,
   label,
   className,
   ...rest
@@ -24,6 +25,7 @@ const IconBox = React.memo(function IconBox({
       data-tone={tone}
       data-size={size}
       data-shape={shape}
+      data-bordered={bordered ? undefined : "false"}
       role={label ? "img" : undefined}
       aria-label={label}
       aria-hidden={label ? undefined : true}

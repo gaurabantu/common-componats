@@ -1,7 +1,7 @@
 "use client";
 import {
   AppSidebar
-} from "../chunk-GHGT275M.mjs";
+} from "../chunk-DU4KJHOK.mjs";
 import "../chunk-ML7OBPNX.mjs";
 import "../chunk-JKDK3NKC.mjs";
 import "../chunk-6JJMOGWW.mjs";

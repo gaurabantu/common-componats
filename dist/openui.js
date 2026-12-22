@@ -54,7 +54,7 @@ var import_react_lang2 = require("@openuidev/react-lang");
 var import_react_lang3 = require("@openuidev/react-lang");
 
 // src/openui/components.tsx
-var import_react38 = __toESM(require("react"));
+var import_react39 = __toESM(require("react"));
 var import_v4 = require("zod/v4");
 var import_react_lang = require("@openuidev/react-lang");
 
@@ -415,7 +415,8 @@ var import_react2 = __toESM(require("react"));
 var ICON_BOX_DEFAULTS = {
   tone: "neutral",
   size: "md",
-  shape: "rounded"
+  shape: "rounded",
+  bordered: true
 };
 
 // src/components/atoms/IconBox/index.tsx
@@ -425,6 +426,7 @@ var IconBox = import_react2.default.memo(function IconBox2({
   tone: tone2 = ICON_BOX_DEFAULTS.tone,
   size = ICON_BOX_DEFAULTS.size,
   shape = ICON_BOX_DEFAULTS.shape,
+  bordered = ICON_BOX_DEFAULTS.bordered,
   label,
   className,
   ...rest
@@ -436,6 +438,7 @@ var IconBox = import_react2.default.memo(function IconBox2({
       "data-tone": tone2,
       "data-size": size,
       "data-shape": shape,
+      "data-bordered": bordered ? void 0 : "false",
       role: label ? "img" : void 0,
       "aria-label": label,
       "aria-hidden": label ? void 0 : true,
@@ -517,10 +520,10 @@ StatCard.displayName = "StatCard";
 var StatCard_default = StatCard;
 
 // src/components/molecules/DataTable/index.tsx
-var import_react25 = __toESM(require("react"));
+var import_react26 = __toESM(require("react"));
 
 // src/components/molecules/Table/Table.tsx
-var import_react14 = require("react");
+var import_react15 = require("react");
 
 // src/components/atoms/Select/index.tsx
 var import_react5 = require("react");
@@ -1147,7 +1150,7 @@ var TextView = import_react6.default.memo(function TextView2({
 var TextView_default = TextView;
 
 // src/components/atoms/TextInputSearch/index.tsx
-var import_react11 = __toESM(require("react"));
+var import_react12 = __toESM(require("react"));
 
 // src/components/atoms/Icon/index.tsx
 var import_react7 = __toESM(require("react"));
@@ -1419,6 +1422,8 @@ function roundedToCssCorner(rounded) {
     return "var(--radius-md, 6px)";
   if (r === "5")
     return "var(--radius-lg, 8px)";
+  if (r === "6" || r === "xl")
+    return "var(--radius-xl, 12px)";
   return "9999px";
 }
 
@@ -2329,7 +2334,7 @@ var TextInput = (0, import_react8.forwardRef)(({
 var TextInput_default = TextInput;
 
 // src/components/atoms/Button/index.tsx
-var import_react10 = __toESM(require("react"));
+var import_react11 = __toESM(require("react"));
 
 // src/components/common/useRipple.tsx
 var import_react9 = require("react");
@@ -2375,7 +2380,8 @@ var variantClasses = {
   danger: "btn-danger",
   warning: "btn-warning",
   link: "btn-link",
-  ghost: "btn-ghost"
+  ghost: "btn-ghost",
+  soft: "btn-soft"
 };
 var sizeClasses = {
   xxs: "btn-size-xxs",
@@ -2428,8 +2434,18 @@ function isSafeHref(href) {
   }
 }
 
+// src/components/molecules/ButtonGroup/ButtonGroup.context.ts
+var import_react10 = require("react");
+var ButtonGroupContext = (0, import_react10.createContext)(null);
+var BUTTON_GROUP_SEGMENT_CLASS = "ds-button-group__segment";
+var BUTTON_GROUP_ROOT_CLASS = "ds-button-group";
+function useButtonGroupContext() {
+  return (0, import_react10.useContext)(ButtonGroupContext);
+}
+
 // src/components/atoms/Button/index.tsx
 var import_jsx_runtime9 = require("react/jsx-runtime");
+var useIsomorphicLayoutEffect = typeof window !== "undefined" ? import_react11.default.useLayoutEffect : import_react11.default.useEffect;
 function isDev2() {
   var _a;
   const env = (_a = globalThis.process) == null ? void 0 : _a.env;
@@ -2446,7 +2462,8 @@ var VALID_VARIANTS = [
   "danger",
   "warning",
   "link",
-  "ghost"
+  "ghost",
+  "soft"
 ];
 function getVariantClass(v) {
   if (v === void 0 || v === null || v === "")
@@ -2455,14 +2472,14 @@ function getVariantClass(v) {
     return variantClasses[v];
   return variantClasses.primary;
 }
-var ButtonImpl = import_react10.default.forwardRef(function Button({
+var ButtonImpl = import_react11.default.forwardRef(function Button({
   children,
-  variant = "primary",
+  variant: variantProp,
   variantClass,
-  size = "lg",
+  size: sizeProp,
   width,
   height,
-  rounded,
+  rounded: roundedProp,
   classOverrides = {},
   borderColor,
   backgroundColor,
@@ -2490,22 +2507,48 @@ var ButtonImpl = import_react10.default.forwardRef(function Button({
   href,
   ...rest
 }, ref) {
-  var _a, _b, _c, _d;
-  const hasText = !!children && (typeof children === "string" ? children.trim().length > 0 : import_react10.default.Children.count(children) > 0);
+  var _a, _b, _c, _d, _e, _f;
+  const group = useButtonGroupContext();
+  const nodeRef = import_react11.default.useRef(null);
+  const setNodeRef = import_react11.default.useCallback(
+    (node) => {
+      nodeRef.current = node;
+      if (typeof ref === "function")
+        ref(node);
+      else if (ref)
+        ref.current = node;
+    },
+    [ref]
+  );
+  const [isGroupSegment, setIsGroupSegment] = import_react11.default.useState(false);
+  const isLinkElement = href != null;
+  useIsomorphicLayoutEffect(() => {
+    var _a2;
+    const parent = (_a2 = nodeRef.current) == null ? void 0 : _a2.parentElement;
+    const next = !!group && !!parent && parent.classList.contains(BUTTON_GROUP_ROOT_CLASS);
+    setIsGroupSegment((prev) => prev === next ? prev : next);
+  }, [group, isLinkElement]);
+  const segmentGroup = isGroupSegment ? group : null;
+  const variant = (_a = variantProp != null ? variantProp : segmentGroup == null ? void 0 : segmentGroup.variant) != null ? _a : "primary";
+  const size = (_b = sizeProp != null ? sizeProp : segmentGroup == null ? void 0 : segmentGroup.size) != null ? _b : "lg";
+  const rounded = roundedProp != null ? roundedProp : segmentGroup == null ? void 0 : segmentGroup.rounded;
+  const groupDisabled = rest.disabled === void 0 && Boolean(segmentGroup == null ? void 0 : segmentGroup.disabled);
+  const segmentClass = isGroupSegment && !className.split(/\s+/).includes(BUTTON_GROUP_SEGMENT_CLASS) ? BUTTON_GROUP_SEGMENT_CLASS : "";
+  const hasText = !!children && (typeof children === "string" ? children.trim().length > 0 : import_react11.default.Children.count(children) > 0);
   const isIconOnly = !!icon && !hasText;
   const isExpandable = expandOnHover && !!icon && hasText;
   const variantClassNames = getVariantClass(variant);
   const resolvedVariant = variant == null || variant === "" ? "primary" : variant;
   const dsVariant = VALID_VARIANTS.includes(resolvedVariant) ? resolvedVariant : "primary";
   const sizeKey = (size != null ? size : "lg") in sizeClasses ? size : "lg";
-  const sizeClassNames = isIconOnly ? (_a = iconOnlySizeClasses[sizeKey]) != null ? _a : iconOnlySizeClasses.lg : (_b = sizeClasses[sizeKey]) != null ? _b : sizeClasses.lg;
+  const sizeClassNames = isIconOnly ? (_c = iconOnlySizeClasses[sizeKey]) != null ? _c : iconOnlySizeClasses.lg : (_d = sizeClasses[sizeKey]) != null ? _d : sizeClasses.lg;
   const textSizeClassNames = textSize && textSize in textSizeClasses ? textSizeClasses[textSize] : "";
   const restAria = rest;
   const hasExplicitName = !!(ariaLabel || restAria["aria-label"] || restAria["aria-labelledby"]);
-  const computedAriaLabel = (_c = ariaLabel != null ? ariaLabel : restAria["aria-label"]) != null ? _c : isIconOnly && !restAria["aria-labelledby"] ? "Button" : void 0;
+  const computedAriaLabel = (_e = ariaLabel != null ? ariaLabel : restAria["aria-label"]) != null ? _e : isIconOnly && !restAria["aria-labelledby"] ? "Button" : void 0;
   const unsafeHref = href != null && !isSafeHref(href);
   const linkHref = href != null && !unsafeHref ? href : void 0;
-  import_react10.default.useEffect(() => {
+  import_react11.default.useEffect(() => {
     if (!isDev2())
       return;
     if (isIconOnly && !hasExplicitName) {
@@ -2514,14 +2557,14 @@ var ButtonImpl = import_react10.default.forwardRef(function Button({
       );
     }
   }, [isIconOnly, hasExplicitName]);
-  import_react10.default.useEffect(() => {
+  import_react11.default.useEffect(() => {
     if (!isDev2() || !unsafeHref)
       return;
     console.warn(
       `[Button] Refused unsafe href ${JSON.stringify(href)} (only http, https, mailto, tel, relative and # links are allowed). Rendering a <button> instead.`
     );
   }, [unsafeHref, href]);
-  const loadingId = import_react10.default.useId();
+  const loadingId = import_react11.default.useId();
   const styleOverrides = {};
   if (backgroundColor)
     styleOverrides.backgroundColor = backgroundColor;
@@ -2538,7 +2581,7 @@ var ButtonImpl = import_react10.default.forwardRef(function Button({
     styleOverrides["--button-gradient-hover-bg"] = gradientHover || gradient;
     styleOverrides["--button-gradient-active-bg"] = gradientActive || gradientHover || gradient;
   }
-  const baseClass = unstyled ? ["btn-unstyled", loading ? "btn-loading" : "", className].filter(Boolean).join(" ") : [
+  const baseClass = unstyled ? ["btn-unstyled", loading ? "btn-loading" : "", segmentClass, className].filter(Boolean).join(" ") : [
     "btn-base",
     variantClassNames,
     sizeClassNames,
@@ -2546,10 +2589,11 @@ var ButtonImpl = import_react10.default.forwardRef(function Button({
     loading ? "btn-loading" : "",
     gradient ? "btn-gradient" : "",
     variantClass != null ? variantClass : "",
-    (_d = classOverrides.variant) != null ? _d : "",
+    (_f = classOverrides.variant) != null ? _f : "",
     rounded !== void 0 ? `btn-rounded-${rounded}` : radiusClass,
     fullWidth || block ? "btn-full-width" : "",
     isExpandable ? "btn-expand-on-hover" : "",
+    segmentClass,
     className
   ].filter(Boolean).join(" ");
   const iconSizeDefaults = isIconOnly ? defaultIconOnlySizeBySize[sizeKey] : defaultIconWithLabelSizeBySize[sizeKey];
@@ -2606,7 +2650,7 @@ var ButtonImpl = import_react10.default.forwardRef(function Button({
     loading && // Referenced by aria-describedby: the name stays the label ("Save"), the state is described ("Loading").
     /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("span", { id: loadingId, className: "sr-only", "aria-hidden": "true", children: loadingText })
   ] });
-  const nativeDisabled = Boolean(rest.disabled);
+  const nativeDisabled = Boolean(rest.disabled) || groupDisabled;
   const isDisabled = nativeDisabled || loading;
   const ariaBusy = loading ? true : restAria["aria-busy"];
   const describedBy = [restAria["aria-describedby"], loading ? loadingId : void 0].filter(Boolean).join(" ") || void 0;
@@ -2632,7 +2676,7 @@ var ButtonImpl = import_react10.default.forwardRef(function Button({
       "a",
       {
         ...linkRest,
-        ref,
+        ref: setNodeRef,
         href: nativeDisabled ? void 0 : linkHref,
         rel: finalRel,
         className: surfaceClass,
@@ -2668,7 +2712,7 @@ var ButtonImpl = import_react10.default.forwardRef(function Button({
     {
       ...unsafeHref ? { type: "button" } : null,
       ...buttonAttrs,
-      ref,
+      ref: setNodeRef,
       className: surfaceClass,
       style: mergedStyle,
       disabled: nativeDisabled,
@@ -2691,7 +2735,7 @@ var ButtonImpl = import_react10.default.forwardRef(function Button({
     }
   );
 });
-var Button2 = import_react10.default.memo(ButtonImpl);
+var Button2 = import_react11.default.memo(ButtonImpl);
 Button2.displayName = "Button";
 ButtonImpl.displayName = "Button";
 var Button_default = Button2;
@@ -2719,7 +2763,7 @@ function railKey(inputSize) {
   return "sm";
 }
 var SEARCH_SHELL_ROUNDED = "3";
-var TextInputSearch = import_react11.default.forwardRef(function TextInputSearch2({
+var TextInputSearch = import_react12.default.forwardRef(function TextInputSearch2({
   id: idProp,
   leftIcon = search_default,
   leftIconHeight,
@@ -2751,10 +2795,12 @@ var TextInputSearch = import_react11.default.forwardRef(function TextInputSearch
   trailingRail: trailingRailProp,
   pattern,
   autoCorrection = false,
-  autoComplete = "off"
+  autoComplete = "off",
+  fieldVariant = "outlined",
+  fieldRounded = SEARCH_SHELL_ROUNDED
 }, ref) {
   var _a, _b, _c, _d, _e;
-  const autoId = import_react11.default.useId();
+  const autoId = import_react12.default.useId();
   const id = idProp != null ? idProp : `search-${autoId.replace(/[^A-Za-z0-9_-]/g, "")}`;
   const errorId = `${id}-error`;
   const labelId = `${id}-label`;
@@ -2791,7 +2837,8 @@ var TextInputSearch = import_react11.default.forwardRef(function TextInputSearch
   const prefixIconSize = leftIconHeight != null ? leftIconHeight : pxToRem2(Math.round(hdr.shellMinHeight * 0.42));
   const prefixIconWidth = leftIconWidth != null ? leftIconWidth : prefixIconSize;
   const iconOnlyName = searchButtonDisplay === "icon" ? (_d = btnAriaPass != null ? btnAriaPass : searchButtonAriaLabel) != null ? _d : searchButtonLabel : void 0;
-  const trailingCorner = roundedToCssCorner(SEARCH_SHELL_ROUNDED);
+  const shellRounded = fieldVariant === "underlined" ? "0" : fieldRounded;
+  const trailingCorner = roundedToCssCorner(shellRounded);
   const mergedActionStyle = useIntegratedRail ? {
     ...userSearchActionStyles && typeof userSearchActionStyles === "object" ? userSearchActionStyles : {},
     alignSelf: "stretch",
@@ -2846,7 +2893,13 @@ var TextInputSearch = import_react11.default.forwardRef(function TextInputSearch
   return /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)(
     "div",
     {
-      className: [containerClassName.trim(), fullWidth ? "ds-input-search--full" : ""].filter(Boolean).join(" "),
+      className: [
+        containerClassName.trim(),
+        fullWidth ? "ds-input-search--full" : "",
+        fieldVariant === "filled" ? "ds-input-search--filled" : "",
+        errorMessage ? "ds-input-search--invalid" : ""
+      ].filter(Boolean).join(" "),
+      "data-field-variant": fieldVariant,
       style: {
         ...fullWidth ? null : { width: "auto" },
         ...containerStyle
@@ -2872,8 +2925,9 @@ var TextInputSearch = import_react11.default.forwardRef(function TextInputSearch
             size: resolvedSize,
             fullWidth,
             disabled,
-            variant: "outlined",
-            rounded: SEARCH_SHELL_ROUNDED,
+            variant: fieldVariant,
+            rounded: shellRounded,
+            borderColorClass: "ds-input-search__field",
             allowClear: allowClearResolved,
             prefix: leftIcon ? /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(
               Icon_default,
@@ -2933,7 +2987,7 @@ var cls4 = (...classes) => {
 };
 
 // src/components/atoms/Checkbox/index.tsx
-var import_react12 = __toESM(require("react"));
+var import_react13 = __toESM(require("react"));
 
 // src/components/atoms/Checkbox/Checkbox.config.ts
 var defaultCheckboxColorClass = "";
@@ -2950,10 +3004,10 @@ function cls5(...classes) {
 
 // src/components/atoms/Checkbox/index.tsx
 var import_jsx_runtime11 = require("react/jsx-runtime");
-var useIsomorphicLayoutEffect = typeof window !== "undefined" ? import_react12.useLayoutEffect : import_react12.useEffect;
+var useIsomorphicLayoutEffect2 = typeof window !== "undefined" ? import_react13.useLayoutEffect : import_react13.useEffect;
 var CheckboxGlyph = () => /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("svg", { className: "ucs-cc-checkbox-check", "aria-hidden": true, viewBox: "0 0 12 12", children: /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("path", { className: "ucs-cc-checkbox-checkpath", d: "M2.75 6.05 L5.15 9.05 L9.95 3.25" }) });
 var DashGlyph = () => /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("svg", { className: "ucs-cc-checkbox-dash", "aria-hidden": true, viewBox: "0 0 12 12", children: /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("path", { className: "ucs-cc-checkbox-dashpath", d: "M3 6 H9" }) });
-var CheckboxBase = import_react12.default.forwardRef(function Checkbox({
+var CheckboxBase = import_react13.default.forwardRef(function Checkbox({
   label,
   name,
   value,
@@ -2981,7 +3035,7 @@ var CheckboxBase = import_react12.default.forwardRef(function Checkbox({
   "aria-describedby": ariaDescribedByAttr,
   ...nativeProps
 }, forwardedRef) {
-  const generatedId = (0, import_react12.useId)();
+  const generatedId = (0, import_react13.useId)();
   const checkboxId = id != null ? id : `ucs-cb-${generatedId}`;
   const labelId = `${checkboxId}-label`;
   const descriptionId = description ? `${checkboxId}-description` : void 0;
@@ -2990,8 +3044,8 @@ var CheckboxBase = import_react12.default.forwardRef(function Checkbox({
   const hasVisibleLabel = label !== void 0 && label !== null && label !== false && !(typeof label === "string" && label.trim().length === 0);
   const resolvedAriaLabel = ariaLabel != null ? ariaLabel : ariaLabelAttr;
   const resolvedAriaLabelledBy = ariaLabelledBy != null ? ariaLabelledBy : ariaLabelledByAttr;
-  const inputRef = (0, import_react12.useRef)(null);
-  const setRefs = (0, import_react12.useCallback)(
+  const inputRef = (0, import_react13.useRef)(null);
+  const setRefs = (0, import_react13.useCallback)(
     (node) => {
       inputRef.current = node;
       if (typeof forwardedRef === "function")
@@ -3001,7 +3055,7 @@ var CheckboxBase = import_react12.default.forwardRef(function Checkbox({
     },
     [forwardedRef]
   );
-  useIsomorphicLayoutEffect(() => {
+  useIsomorphicLayoutEffect2(() => {
     if (inputRef.current)
       inputRef.current.indeterminate = indeterminate;
   });
@@ -3111,7 +3165,7 @@ var CheckboxBase = import_react12.default.forwardRef(function Checkbox({
   ] });
 });
 CheckboxBase.displayName = "Checkbox";
-var Checkbox2 = import_react12.default.memo(CheckboxBase);
+var Checkbox2 = import_react13.default.memo(CheckboxBase);
 Checkbox2.displayName = "Checkbox";
 var Checkbox_default = Checkbox2;
 
@@ -3176,7 +3230,7 @@ function TableHeader({
 }
 
 // src/components/molecules/Table/parts/TableRow.tsx
-var import_react13 = __toESM(require("react"));
+var import_react14 = __toESM(require("react"));
 
 // src/components/molecules/Table/parts/TableCell.tsx
 var import_jsx_runtime13 = require("react/jsx-runtime");
@@ -3211,7 +3265,7 @@ function TableRow({
   renderCell
 }) {
   var _a, _b, _c, _d;
-  return /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)(import_react13.default.Fragment, { children: [
+  return /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)(import_react14.default.Fragment, { children: [
     /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)(
       "tr",
       {
@@ -3355,26 +3409,26 @@ function TableInner({
 }) {
   var _a, _b, _c, _d;
   const config = tableConfig.default;
-  const [searchValue, setSearchValue] = (0, import_react14.useState)("");
-  const [sortState, setSortState] = (0, import_react14.useState)({ key: "", dir: null });
-  const [currentPage, setCurrentPage] = (0, import_react14.useState)(1);
+  const [searchValue, setSearchValue] = (0, import_react15.useState)("");
+  const [sortState, setSortState] = (0, import_react15.useState)({ key: "", dir: null });
+  const [currentPage, setCurrentPage] = (0, import_react15.useState)(1);
   const paginationConfig = typeof pagination === "object" ? pagination : {};
   const pageSizeOptions = (_a = paginationConfig.pageSizeOptions) != null ? _a : [5, 10, 15, 25, 50];
-  const [itemsPerPage, setItemsPerPage] = (0, import_react14.useState)((_b = paginationConfig.pageSize) != null ? _b : 10);
-  const selectedSet = (0, import_react14.useMemo)(() => {
+  const [itemsPerPage, setItemsPerPage] = (0, import_react15.useState)((_b = paginationConfig.pageSize) != null ? _b : 10);
+  const selectedSet = (0, import_react15.useMemo)(() => {
     const keys = selectedRowKeys != null ? selectedRowKeys : selectedRow;
     if (!keys)
       return /* @__PURE__ */ new Set();
     const arr = Array.isArray(keys) ? keys : [keys];
     return new Set(arr);
   }, [selectedRowKeys, selectedRow]);
-  const expandedSet = (0, import_react14.useMemo)(() => {
+  const expandedSet = (0, import_react15.useMemo)(() => {
     if (!(expandable == null ? void 0 : expandable.expandedRowKeys))
       return /* @__PURE__ */ new Set();
     return new Set(expandable.expandedRowKeys);
   }, [expandable == null ? void 0 : expandable.expandedRowKeys]);
-  const visibleColumns = (0, import_react14.useMemo)(() => columns.filter((c) => !c.hidden), [columns]);
-  const filteredData = (0, import_react14.useMemo)(() => {
+  const visibleColumns = (0, import_react15.useMemo)(() => columns.filter((c) => !c.hidden), [columns]);
+  const filteredData = (0, import_react15.useMemo)(() => {
     if (!searchValue.trim())
       return data;
     const lower = searchValue.toLowerCase();
@@ -3386,7 +3440,7 @@ function TableInner({
       })
     );
   }, [data, searchValue, searchColumns, visibleColumns]);
-  const sortedData = (0, import_react14.useMemo)(() => {
+  const sortedData = (0, import_react15.useMemo)(() => {
     var _a2;
     if (!sortState.key || !sortState.dir)
       return filteredData;
@@ -3411,10 +3465,10 @@ function TableInner({
   const totalPages = Math.max(1, Math.ceil(totalItems / itemsPerPage));
   const startIndex = (currentPage - 1) * itemsPerPage;
   const paginatedData = pagination ? sortedData.slice(startIndex, startIndex + itemsPerPage) : sortedData;
-  (0, import_react14.useEffect)(() => {
+  (0, import_react15.useEffect)(() => {
     setCurrentPage((p) => p > totalPages ? totalPages : p < 1 ? 1 : p);
   }, [totalPages]);
-  const handleSort = (0, import_react14.useCallback)(
+  const handleSort = (0, import_react15.useCallback)(
     (key) => {
       const col = visibleColumns.find((c) => c.key === key);
       if (!(col == null ? void 0 : col.sortable))
@@ -3426,7 +3480,7 @@ function TableInner({
     },
     [visibleColumns]
   );
-  const handleSelectRow = (0, import_react14.useCallback)(
+  const handleSelectRow = (0, import_react15.useCallback)(
     (key, row2) => {
       if (selectionMode === "single") {
         const keys = [key];
@@ -3445,7 +3499,7 @@ function TableInner({
     },
     [selectionMode, selectedSet, data, rowKey, onSelectionChange, onRowSelect]
   );
-  const handleSelectAll = (0, import_react14.useCallback)(
+  const handleSelectAll = (0, import_react15.useCallback)(
     (checked) => {
       if (selectionMode !== "multiple")
         return;
@@ -3456,7 +3510,7 @@ function TableInner({
     [selectionMode, paginatedData, startIndex, rowKey, onSelectionChange]
   );
   const allSelected = selectionMode === "multiple" && paginatedData.length > 0 && paginatedData.every((r, i) => selectedSet.has(getRowKey(r, startIndex + i, rowKey)));
-  const handleExpand = (0, import_react14.useCallback)(
+  const handleExpand = (0, import_react15.useCallback)(
     (key) => {
       if (!(expandable == null ? void 0 : expandable.onExpandedRowsChange))
         return;
@@ -3691,9 +3745,9 @@ function Table(props) {
 }
 
 // src/components/molecules/Table/TablePrimitives.tsx
-var import_react15 = require("react");
+var import_react16 = require("react");
 var import_jsx_runtime16 = require("react/jsx-runtime");
-var TableRoot = (0, import_react15.forwardRef)(function TableRoot2({
+var TableRoot = (0, import_react16.forwardRef)(function TableRoot2({
   className,
   containerClassName,
   scroll = true,
@@ -3730,29 +3784,29 @@ var TableRoot = (0, import_react15.forwardRef)(function TableRoot2({
   );
 });
 TableRoot.displayName = "TableRoot";
-var TableCaption = (0, import_react15.forwardRef)(
+var TableCaption = (0, import_react16.forwardRef)(
   function TableCaption2({ className, ...rest }, ref) {
     return /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("caption", { ref, className: cls4("table-ui-caption", className), ...rest });
   }
 );
 TableCaption.displayName = "TableCaption";
-var TableHeader2 = (0, import_react15.forwardRef)(
+var TableHeader2 = (0, import_react16.forwardRef)(
   function TableHeader3({ className, ...rest }, ref) {
     return /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("thead", { ref, className: cls4("table-ui-thead", className), ...rest });
   }
 );
 TableHeader2.displayName = "TableHeader";
-var TableBody = (0, import_react15.forwardRef)(function TableBody2({ className, ...rest }, ref) {
+var TableBody = (0, import_react16.forwardRef)(function TableBody2({ className, ...rest }, ref) {
   return /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("tbody", { ref, className: cls4("table-ui-tbody", className), ...rest });
 });
 TableBody.displayName = "TableBody";
-var TableFooter = (0, import_react15.forwardRef)(
+var TableFooter = (0, import_react16.forwardRef)(
   function TableFooter2({ className, ...rest }, ref) {
     return /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("tfoot", { ref, className: cls4("table-ui-tfoot", className), ...rest });
   }
 );
 TableFooter.displayName = "TableFooter";
-var TableRow2 = (0, import_react15.forwardRef)(function TableRow3({ className, selected, ...rest }, ref) {
+var TableRow2 = (0, import_react16.forwardRef)(function TableRow3({ className, selected, ...rest }, ref) {
   return /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(
     "tr",
     {
@@ -3765,7 +3819,7 @@ var TableRow2 = (0, import_react15.forwardRef)(function TableRow3({ className, s
   );
 });
 TableRow2.displayName = "TableRow";
-var TableHead = (0, import_react15.forwardRef)(function TableHead2({ className, scope = "col", casing = "upper", wrap = false, ...rest }, ref) {
+var TableHead = (0, import_react16.forwardRef)(function TableHead2({ className, scope = "col", casing = "upper", wrap = false, ...rest }, ref) {
   return /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(
     "th",
     {
@@ -3782,7 +3836,7 @@ var TableHead = (0, import_react15.forwardRef)(function TableHead2({ className, 
   );
 });
 TableHead.displayName = "TableHead";
-var TableCell2 = (0, import_react15.forwardRef)(function TableCell3({ className, ...rest }, ref) {
+var TableCell2 = (0, import_react16.forwardRef)(function TableCell3({ className, ...rest }, ref) {
   return /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("td", { ref, className: cls4("table-ui-td", className), ...rest });
 });
 TableCell2.displayName = "TableCell";
@@ -3801,10 +3855,10 @@ var Table2 = Object.assign(Table, {
 var Table_default = Table2;
 
 // src/components/molecules/FilterBar/index.tsx
-var import_react21 = __toESM(require("react"));
+var import_react22 = __toESM(require("react"));
 
 // src/components/atoms/Badge/index.tsx
-var import_react16 = __toESM(require("react"));
+var import_react17 = __toESM(require("react"));
 var import_jsx_runtime17 = require("react/jsx-runtime");
 function cls6(...parts) {
   return parts.filter(Boolean).join(" ");
@@ -3829,7 +3883,7 @@ function DismissIcon() {
     }
   );
 }
-var Badge = import_react16.default.memo(function Badge2({
+var Badge = import_react17.default.memo(function Badge2({
   children,
   variant = "neutral",
   tone: tone2 = "soft",
@@ -3844,7 +3898,7 @@ var Badge = import_react16.default.memo(function Badge2({
   onClick,
   ...rest
 }) {
-  const handleDismiss = (0, import_react16.useCallback)(
+  const handleDismiss = (0, import_react17.useCallback)(
     (e) => {
       e.preventDefault();
       e.stopPropagation();
@@ -3884,10 +3938,10 @@ var Badge = import_react16.default.memo(function Badge2({
 var Badge_default = Badge;
 
 // src/components/molecules/Combobox/index.tsx
-var import_react20 = __toESM(require("react"));
+var import_react21 = __toESM(require("react"));
 
 // src/components/molecules/Popover/index.tsx
-var import_react19 = __toESM(require("react"));
+var import_react20 = __toESM(require("react"));
 var import_react_dom = require("react-dom");
 
 // src/components/molecules/Popover/popoverPosition.ts
@@ -3938,7 +3992,7 @@ function computePopoverPosition(triggerRect, contentWidth, contentHeight, placem
 }
 
 // src/components/molecules/Popover/layering.ts
-var import_react17 = require("react");
+var import_react18 = require("react");
 var DEFAULT_POPOVER_Z = 450;
 function getAncestorZIndex(el) {
   if (!el || typeof window === "undefined" || typeof window.getComputedStyle !== "function")
@@ -3983,7 +4037,7 @@ function resolveLayerZIndex(anchor, explicit, tokenName = "--z-popover", fallbac
   return ancestorZ + 1 > tokenZ ? ancestorZ + 1 : tokenValue;
 }
 var floatingStack = [];
-var FloatingLayerContext = (0, import_react17.createContext)(null);
+var FloatingLayerContext = (0, import_react18.createContext)(null);
 function pushFloatingLayer(id, parent = null) {
   popFloatingLayer(id);
   floatingStack.push({ id, parent });
@@ -4058,9 +4112,9 @@ function handleMenuKeyNavigation(e, selector = MENU_ITEM_SELECTOR) {
 }
 
 // src/components/molecules/Popover/slot.tsx
-var import_react18 = __toESM(require("react"));
+var import_react19 = __toESM(require("react"));
 function getElementRef(element) {
-  const major = parseInt(import_react18.default.version, 10);
+  const major = parseInt(import_react19.default.version, 10);
   if (major >= 19)
     return element.props.ref;
   return element.ref;
@@ -4072,8 +4126,8 @@ function setRef(ref, value) {
     ref.current = value;
 }
 function renderSlot(children, slotProps, ref, component) {
-  const child = import_react18.default.Children.only(children);
-  if (!(0, import_react18.isValidElement)(child)) {
+  const child = import_react19.default.Children.only(children);
+  if (!(0, import_react19.isValidElement)(child)) {
     throw new Error(`${component} with asChild expects a single React element child`);
   }
   const childProps = child.props;
@@ -4103,7 +4157,7 @@ function renderSlot(children, slotProps, ref, component) {
     setRef(ref, node);
     setRef(childRef, node);
   };
-  return (0, import_react18.cloneElement)(child, merged);
+  return (0, import_react19.cloneElement)(child, merged);
 }
 
 // src/components/molecules/Popover/index.tsx
@@ -4119,9 +4173,9 @@ function indentStyle(indent, style) {
     ...style
   };
 }
-var PopoverContext = (0, import_react19.createContext)(null);
+var PopoverContext = (0, import_react20.createContext)(null);
 function usePopoverContext(component) {
-  const ctx = (0, import_react19.useContext)(PopoverContext);
+  const ctx = (0, import_react20.useContext)(PopoverContext);
   if (!ctx) {
     throw new Error(`${component} must be used within <Popover>, <DropdownMenu> or <ContextMenu>`);
   }
@@ -4135,7 +4189,7 @@ function restoreFocus(el) {
     return;
   el.focus();
 }
-var Popover = import_react19.default.memo(function Popover2({
+var Popover = import_react20.default.memo(function Popover2({
   children,
   open: openProp,
   defaultOpen = false,
@@ -4143,19 +4197,19 @@ var Popover = import_react19.default.memo(function Popover2({
   placement = "bottom-start",
   anchorRef: anchorRefProp
 }) {
-  const reactId = (0, import_react19.useId)();
+  const reactId = (0, import_react20.useId)();
   const base = reactId.replace(/:/g, "");
   const triggerId = `popover-trigger-${base}`;
   const contentId = `popover-content-${base}`;
-  const triggerRef = (0, import_react19.useRef)(null);
-  const innerAnchorRef = (0, import_react19.useRef)(null);
+  const triggerRef = (0, import_react20.useRef)(null);
+  const innerAnchorRef = (0, import_react20.useRef)(null);
   const anchorRef = anchorRefProp != null ? anchorRefProp : innerAnchorRef;
   const isControlled = openProp !== void 0;
-  const [innerOpen, setInnerOpen] = (0, import_react19.useState)(defaultOpen);
+  const [innerOpen, setInnerOpen] = (0, import_react20.useState)(defaultOpen);
   const open = isControlled ? Boolean(openProp) : innerOpen;
-  const prevOpenRef = (0, import_react19.useRef)(false);
-  const returnFocusRef = (0, import_react19.useRef)(null);
-  const setOpen = (0, import_react19.useCallback)(
+  const prevOpenRef = (0, import_react20.useRef)(false);
+  const returnFocusRef = (0, import_react20.useRef)(null);
+  const setOpen = (0, import_react20.useCallback)(
     (next) => {
       if (!isControlled) {
         setInnerOpen(next);
@@ -4164,12 +4218,12 @@ var Popover = import_react19.default.memo(function Popover2({
     },
     [isControlled, onOpenChange]
   );
-  (0, import_react19.useLayoutEffect)(() => {
+  (0, import_react20.useLayoutEffect)(() => {
     if (!prevOpenRef.current && open && typeof document !== "undefined") {
       returnFocusRef.current = document.activeElement;
     }
   }, [open]);
-  (0, import_react19.useEffect)(() => {
+  (0, import_react20.useEffect)(() => {
     var _a;
     if (prevOpenRef.current && !open) {
       const target = (_a = triggerRef.current) != null ? _a : returnFocusRef.current;
@@ -4177,7 +4231,7 @@ var Popover = import_react19.default.memo(function Popover2({
     }
     prevOpenRef.current = open;
   }, [open]);
-  const ctx = (0, import_react19.useMemo)(
+  const ctx = (0, import_react20.useMemo)(
     () => ({
       open,
       setOpen,
@@ -4191,10 +4245,10 @@ var Popover = import_react19.default.memo(function Popover2({
   );
   return /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(PopoverContext.Provider, { value: ctx, children });
 });
-var PopoverTrigger = (0, import_react19.forwardRef)(function PopoverTrigger2({ children, className, hasPopup = "dialog", type = "button", onClick, asChild = false, ...rest }, ref) {
+var PopoverTrigger = (0, import_react20.forwardRef)(function PopoverTrigger2({ children, className, hasPopup = "dialog", type = "button", onClick, asChild = false, ...rest }, ref) {
   const ctx = usePopoverContext("PopoverTrigger");
   const open = ctx.open;
-  const setRefs = (0, import_react19.useCallback)(
+  const setRefs = (0, import_react20.useCallback)(
     (el) => {
       ctx.triggerRef.current = el;
       if (typeof ref === "function")
@@ -4244,9 +4298,9 @@ var PopoverTrigger = (0, import_react19.forwardRef)(function PopoverTrigger2({ c
     }
   );
 });
-var PopoverAnchor = (0, import_react19.forwardRef)(function PopoverAnchor2({ children, asChild = false, ...rest }, ref) {
+var PopoverAnchor = (0, import_react20.forwardRef)(function PopoverAnchor2({ children, asChild = false, ...rest }, ref) {
   const ctx = usePopoverContext("PopoverAnchor");
-  const setRefs = (0, import_react19.useCallback)(
+  const setRefs = (0, import_react20.useCallback)(
     (el) => {
       ctx.anchorRef.current = el;
       if (typeof ref === "function")
@@ -4261,7 +4315,7 @@ var PopoverAnchor = (0, import_react19.forwardRef)(function PopoverAnchor2({ chi
   return /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("div", { ...rest, ref: setRefs, children });
 });
 var ARROW_EDGE_PAD = 12;
-var PopoverContent = import_react19.default.memo(function PopoverContent2({
+var PopoverContent = import_react20.default.memo(function PopoverContent2({
   children,
   className,
   role: roleProp,
@@ -4274,22 +4328,22 @@ var PopoverContent = import_react19.default.memo(function PopoverContent2({
 }) {
   var _a;
   const ctx = usePopoverContext("PopoverContent");
-  const contentRef = (0, import_react19.useRef)(null);
-  const insideTreeRef = (0, import_react19.useRef)(false);
-  const [layerZ, setLayerZ] = (0, import_react19.useState)("var(--z-popover, 450)");
-  const [pos, setPos] = (0, import_react19.useState)({
+  const contentRef = (0, import_react20.useRef)(null);
+  const insideTreeRef = (0, import_react20.useRef)(false);
+  const [layerZ, setLayerZ] = (0, import_react20.useState)("var(--z-popover, 450)");
+  const [pos, setPos] = (0, import_react20.useState)({
     top: 0,
     left: 0
   });
   const { anchorRef, triggerRef, setOpen } = ctx;
-  const getAnchor = (0, import_react19.useCallback)(
+  const getAnchor = (0, import_react20.useCallback)(
     () => {
       var _a2;
       return (_a2 = anchorRef.current) != null ? _a2 : triggerRef.current;
     },
     [anchorRef, triggerRef]
   );
-  const updatePosition = (0, import_react19.useCallback)(() => {
+  const updatePosition = (0, import_react20.useCallback)(() => {
     var _a2;
     const anchor = getAnchor();
     const panel = contentRef.current;
@@ -4316,19 +4370,19 @@ var PopoverContent = import_react19.default.memo(function PopoverContent2({
       arrowX
     });
   }, [ctx.placement, getAnchor, showPointer]);
-  (0, import_react19.useLayoutEffect)(() => {
+  (0, import_react20.useLayoutEffect)(() => {
     if (!ctx.open || zIndex !== void 0)
       return;
     setLayerZ(resolveLayerZIndex(getAnchor(), void 0));
   }, [ctx.open, zIndex, getAnchor]);
-  (0, import_react19.useLayoutEffect)(() => {
+  (0, import_react20.useLayoutEffect)(() => {
     if (!ctx.open)
       return;
     updatePosition();
     const id = requestAnimationFrame(() => updatePosition());
     return () => cancelAnimationFrame(id);
   }, [ctx.open, updatePosition]);
-  (0, import_react19.useEffect)(() => {
+  (0, import_react20.useEffect)(() => {
     if (!ctx.open)
       return;
     const onResize = () => updatePosition();
@@ -4340,14 +4394,14 @@ var PopoverContent = import_react19.default.memo(function PopoverContent2({
     };
   }, [ctx.open, updatePosition]);
   const layerId = ctx.contentId;
-  const parentLayerId = (0, import_react19.useContext)(FloatingLayerContext);
-  (0, import_react19.useEffect)(() => {
+  const parentLayerId = (0, import_react20.useContext)(FloatingLayerContext);
+  (0, import_react20.useEffect)(() => {
     if (!ctx.open)
       return void 0;
     pushFloatingLayer(layerId, parentLayerId);
     return () => popFloatingLayer(layerId);
   }, [ctx.open, layerId, parentLayerId]);
-  (0, import_react19.useEffect)(() => {
+  (0, import_react20.useEffect)(() => {
     if (!ctx.open)
       return;
     const onDocMouse = (e) => {
@@ -4377,7 +4431,7 @@ var PopoverContent = import_react19.default.memo(function PopoverContent2({
       document.removeEventListener("keydown", onKey, true);
     };
   }, [ctx.open, setOpen, triggerRef, anchorRef, layerId]);
-  (0, import_react19.useEffect)(() => {
+  (0, import_react20.useEffect)(() => {
     if (!ctx.open || !contentRef.current)
       return;
     const el = contentRef.current.querySelector(
@@ -4435,19 +4489,19 @@ var PopoverContent = import_react19.default.memo(function PopoverContent2({
     return null;
   return (0, import_react_dom.createPortal)(content, document.body);
 });
-var DropdownMenuTrigger = (0, import_react19.forwardRef)(
+var DropdownMenuTrigger = (0, import_react20.forwardRef)(
   function DropdownMenuTrigger2(props, ref) {
     return /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(PopoverTrigger, { ...props, ref, hasPopup: "menu" });
   }
 );
-var DropdownMenuContent = import_react19.default.memo(function DropdownMenuContent2({
+var DropdownMenuContent = import_react20.default.memo(function DropdownMenuContent2({
   children,
   className,
   showPointer = false,
   onKeyDown,
   ...rest
 }) {
-  const handleMenuKeyDown = (0, import_react19.useCallback)(
+  const handleMenuKeyDown = (0, import_react20.useCallback)(
     (e) => {
       onKeyDown == null ? void 0 : onKeyDown(e);
       if (e.defaultPrevented)
@@ -4469,7 +4523,7 @@ var DropdownMenuContent = import_react19.default.memo(function DropdownMenuConte
     }
   );
 });
-var MenuRow = (0, import_react19.forwardRef)(function MenuRow2({
+var MenuRow = (0, import_react20.forwardRef)(function MenuRow2({
   children,
   className,
   variant = "default",
@@ -4547,8 +4601,8 @@ var CheckIndicator = /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("svg", { view
   }
 ) });
 var RadioIndicator = /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("svg", { viewBox: "0 0 16 16", width: "14", height: "14", focusable: "false", children: /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("circle", { cx: "8", cy: "8", r: "3.5", fill: "currentColor" }) });
-var DropdownMenuItem = import_react19.default.memo(
-  (0, import_react19.forwardRef)(function DropdownMenuItem2({ onSelect, closeOnSelect = true, ...rest }, ref) {
+var DropdownMenuItem = import_react20.default.memo(
+  (0, import_react20.forwardRef)(function DropdownMenuItem2({ onSelect, closeOnSelect = true, ...rest }, ref) {
     const ctx = usePopoverContext("DropdownMenuItem");
     return /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(
       MenuRow,
@@ -4565,8 +4619,8 @@ var DropdownMenuItem = import_react19.default.memo(
     );
   })
 );
-var DropdownMenuCheckboxItem = import_react19.default.memo(
-  (0, import_react19.forwardRef)(function DropdownMenuCheckboxItem2({
+var DropdownMenuCheckboxItem = import_react20.default.memo(
+  (0, import_react20.forwardRef)(function DropdownMenuCheckboxItem2({
     checked: checkedProp,
     defaultChecked = false,
     onCheckedChange,
@@ -4576,7 +4630,7 @@ var DropdownMenuCheckboxItem = import_react19.default.memo(
   }, ref) {
     const ctx = usePopoverContext("DropdownMenuCheckboxItem");
     const isControlled = checkedProp !== void 0;
-    const [inner, setInner] = (0, import_react19.useState)(defaultChecked);
+    const [inner, setInner] = (0, import_react20.useState)(defaultChecked);
     const checked = isControlled ? Boolean(checkedProp) : inner;
     return /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(
       MenuRow,
@@ -4599,9 +4653,9 @@ var DropdownMenuCheckboxItem = import_react19.default.memo(
     );
   })
 );
-var DropdownRadioGroupContext = (0, import_react19.createContext)(null);
-var DropdownMenuGroup = (0, import_react19.forwardRef)(function DropdownMenuGroup2({ children, label, className, ...rest }, ref) {
-  const labelId = `ds-menu-group-${(0, import_react19.useId)().replace(/:/g, "")}`;
+var DropdownRadioGroupContext = (0, import_react20.createContext)(null);
+var DropdownMenuGroup = (0, import_react20.forwardRef)(function DropdownMenuGroup2({ children, label, className, ...rest }, ref) {
+  const labelId = `ds-menu-group-${(0, import_react20.useId)().replace(/:/g, "")}`;
   return /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)(
     "div",
     {
@@ -4617,12 +4671,12 @@ var DropdownMenuGroup = (0, import_react19.forwardRef)(function DropdownMenuGrou
     }
   );
 });
-var DropdownMenuRadioGroup = (0, import_react19.forwardRef)(
+var DropdownMenuRadioGroup = (0, import_react20.forwardRef)(
   function DropdownMenuRadioGroup2({ children, value: valueProp, defaultValue, onValueChange, label, ...rest }, ref) {
     const isControlled = valueProp !== void 0;
-    const [inner, setInner] = (0, import_react19.useState)(defaultValue);
+    const [inner, setInner] = (0, import_react20.useState)(defaultValue);
     const value = isControlled ? valueProp : inner;
-    const setValue = (0, import_react19.useCallback)(
+    const setValue = (0, import_react20.useCallback)(
       (v) => {
         if (!isControlled)
           setInner(v);
@@ -4630,14 +4684,14 @@ var DropdownMenuRadioGroup = (0, import_react19.forwardRef)(
       },
       [isControlled, onValueChange]
     );
-    const ctxValue = (0, import_react19.useMemo)(() => ({ value, setValue }), [value, setValue]);
+    const ctxValue = (0, import_react20.useMemo)(() => ({ value, setValue }), [value, setValue]);
     return /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(DropdownRadioGroupContext.Provider, { value: ctxValue, children: /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(DropdownMenuGroup, { ...rest, ref, label, children }) });
   }
 );
-var DropdownMenuRadioItem = import_react19.default.memo(
-  (0, import_react19.forwardRef)(function DropdownMenuRadioItem2({ value, onSelect, closeOnSelect = false, ...rest }, ref) {
+var DropdownMenuRadioItem = import_react20.default.memo(
+  (0, import_react20.forwardRef)(function DropdownMenuRadioItem2({ value, onSelect, closeOnSelect = false, ...rest }, ref) {
     const ctx = usePopoverContext("DropdownMenuRadioItem");
-    const group = (0, import_react19.useContext)(DropdownRadioGroupContext);
+    const group = (0, import_react20.useContext)(DropdownRadioGroupContext);
     if (!group)
       throw new Error("DropdownMenuRadioItem must be used within <DropdownMenuRadioGroup>");
     return /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(
@@ -4658,7 +4712,7 @@ var DropdownMenuRadioItem = import_react19.default.memo(
     );
   })
 );
-var DropdownMenuLabel = (0, import_react19.forwardRef)(function DropdownMenuLabel2({ children, className, indent = 0, style, ...rest }, ref) {
+var DropdownMenuLabel = (0, import_react20.forwardRef)(function DropdownMenuLabel2({ children, className, indent = 0, style, ...rest }, ref) {
   return /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(
     "div",
     {
@@ -4670,7 +4724,7 @@ var DropdownMenuLabel = (0, import_react19.forwardRef)(function DropdownMenuLabe
     }
   );
 });
-var DropdownMenuSeparator = (0, import_react19.forwardRef)(
+var DropdownMenuSeparator = (0, import_react20.forwardRef)(
   function DropdownMenuSeparator2({ className, ...rest }, ref) {
     return /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(
       "div",
@@ -4684,9 +4738,9 @@ var DropdownMenuSeparator = (0, import_react19.forwardRef)(
     );
   }
 );
-var Listbox = (0, import_react19.forwardRef)(function Listbox2({ children, className, multiple = false, onKeyDown, onFocus, ...rest }, ref) {
-  const rootRef = (0, import_react19.useRef)(null);
-  (0, import_react19.useLayoutEffect)(() => {
+var Listbox = (0, import_react20.forwardRef)(function Listbox2({ children, className, multiple = false, onKeyDown, onFocus, ...rest }, ref) {
+  const rootRef = (0, import_react20.useRef)(null);
+  (0, import_react20.useLayoutEffect)(() => {
     var _a;
     const root = rootRef.current;
     if (!root)
@@ -4733,7 +4787,7 @@ var Listbox = (0, import_react19.forwardRef)(function Listbox2({ children, class
     }
   );
 });
-var ListboxOption = (0, import_react19.forwardRef)(function ListboxOption2({
+var ListboxOption = (0, import_react20.forwardRef)(function ListboxOption2({
   children,
   className,
   selected = false,
@@ -4810,7 +4864,7 @@ function flattenOptions(options, groups) {
 function ChevronDown() {
   return /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("svg", { className: "ds-combobox__chevron", viewBox: "0 0 20 20", fill: "none", "aria-hidden": true, children: /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("path", { d: "M5 7.5L10 12.5L15 7.5", stroke: "currentColor", strokeWidth: "1.8", strokeLinecap: "round", strokeLinejoin: "round" }) });
 }
-var Combobox = import_react20.default.memo(function Combobox2({
+var Combobox = import_react21.default.memo(function Combobox2({
   label,
   options,
   groups,
@@ -4840,9 +4894,9 @@ var Combobox = import_react20.default.memo(function Combobox2({
     ...restWithoutAria
   } = restProps;
   const rest = field ? restWithoutAria : restProps;
-  const triggerRef = (0, import_react20.useRef)(null);
+  const triggerRef = (0, import_react21.useRef)(null);
   const fieldControlId = field == null ? void 0 : field.id;
-  (0, import_react20.useLayoutEffect)(() => {
+  (0, import_react21.useLayoutEffect)(() => {
     const el = triggerRef.current;
     if (!el || !fieldControlId)
       return;
@@ -4852,27 +4906,27 @@ var Combobox = import_react20.default.memo(function Combobox2({
       el.id = original;
     };
   }, [fieldControlId]);
-  const reactId = (0, import_react20.useId)();
+  const reactId = (0, import_react21.useId)();
   const base = reactId.replace(/:/g, "");
   const listboxId = `ds-combobox-lb-${base}`;
   const searchId = `ds-combobox-search-${base}`;
   const labelId = `ds-combobox-lbl-${base}`;
   const isControlled = valueProp !== void 0;
-  const [open, setOpen] = (0, import_react20.useState)(false);
-  const [search, setSearch] = (0, import_react20.useState)("");
-  (0, import_react20.useEffect)(() => {
+  const [open, setOpen] = (0, import_react21.useState)(false);
+  const [search, setSearch] = (0, import_react21.useState)("");
+  (0, import_react21.useEffect)(() => {
     if (!open)
       setSearch("");
   }, [open]);
-  const [innerValue, setInnerValue] = (0, import_react20.useState)(() => {
+  const [innerValue, setInnerValue] = (0, import_react21.useState)(() => {
     if (defaultValue !== void 0)
       return defaultValue;
     return multiple ? [] : "";
   });
   const selected = isControlled ? valueProp : innerValue;
-  const allOptions = (0, import_react20.useMemo)(() => flattenOptions(options, groups), [options, groups]);
+  const allOptions = (0, import_react21.useMemo)(() => flattenOptions(options, groups), [options, groups]);
   const useGroups = Boolean(groups == null ? void 0 : groups.length);
-  const filteredFlat = (0, import_react20.useMemo)(() => {
+  const filteredFlat = (0, import_react21.useMemo)(() => {
     const base2 = options != null ? options : [];
     const q = search.trim().toLowerCase();
     if (!searchable || !q)
@@ -4881,7 +4935,7 @@ var Combobox = import_react20.default.memo(function Combobox2({
       (o) => o.label.toLowerCase().includes(q) || o.value.toLowerCase().includes(q)
     );
   }, [options, search, searchable]);
-  const filteredGroups = (0, import_react20.useMemo)(() => {
+  const filteredGroups = (0, import_react21.useMemo)(() => {
     if (!(groups == null ? void 0 : groups.length))
       return null;
     const q = search.trim().toLowerCase();
@@ -4894,7 +4948,7 @@ var Combobox = import_react20.default.memo(function Combobox2({
       )
     })).filter((g) => g.options.length > 0);
   }, [groups, search, searchable]);
-  const setValue = (0, import_react20.useCallback)(
+  const setValue = (0, import_react21.useCallback)(
     (next) => {
       if (!isControlled) {
         setInnerValue(next);
@@ -4935,7 +4989,7 @@ var Combobox = import_react20.default.memo(function Combobox2({
       return selected === v;
     return false;
   };
-  const displayTrigger = (0, import_react20.useMemo)(() => {
+  const displayTrigger = (0, import_react21.useMemo)(() => {
     var _a, _b, _c;
     if (multiple && Array.isArray(selected)) {
       if (selected.length === 0)
@@ -4960,7 +5014,7 @@ var Combobox = import_react20.default.memo(function Combobox2({
   const hasList = useGroups && filteredGroups ? filteredGroups.some((g) => g.options.length > 0) : filteredFlat.length > 0;
   const resolvedStatus = error ? "error" : void 0;
   const helperMessage = error != null ? error : helperText;
-  const sizeStyles = (0, import_react20.useMemo)(() => {
+  const sizeStyles = (0, import_react21.useMemo)(() => {
     const map = {
       // padX mirrors Select's paddingX (10 / 12 / 16) so a Combobox and a Select in the same form
       // start their text at the same x.
@@ -5093,7 +5147,7 @@ var Combobox = import_react20.default.memo(function Combobox2({
                     role: "listbox",
                     "aria-multiselectable": multiple,
                     "aria-label": label != null ? label : "Options",
-                    children: filteredGroups.map((g) => /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)(import_react20.default.Fragment, { children: [
+                    children: filteredGroups.map((g) => /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)(import_react21.default.Fragment, { children: [
                       /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("div", { className: "ds-combobox__group-label", role: "presentation", children: g.label }),
                       g.options.map((opt) => renderOptionRow(opt))
                     ] }, g.label))
@@ -5199,8 +5253,8 @@ function cls9(...parts) {
   return parts.filter(Boolean).join(" ");
 }
 function useMediaQuery(query) {
-  const [matches, setMatches] = (0, import_react21.useState)(false);
-  (0, import_react21.useEffect)(() => {
+  const [matches, setMatches] = (0, import_react22.useState)(false);
+  (0, import_react22.useEffect)(() => {
     var _a;
     if (typeof window === "undefined" || typeof window.matchMedia !== "function")
       return;
@@ -5222,7 +5276,7 @@ function useMediaQuery(query) {
 function FilterIcon() {
   return /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("svg", { className: "ds-filter-bar__more-icon", viewBox: "0 0 20 20", fill: "none", "aria-hidden": "true", focusable: "false", children: /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("path", { d: "M3 5h14M6 10h8M8.5 15h3", stroke: "currentColor", strokeWidth: "1.8", strokeLinecap: "round" }) });
 }
-var FilterBar = import_react21.default.forwardRef(function FilterBar2({
+var FilterBar = import_react22.default.forwardRef(function FilterBar2({
   value,
   onChange,
   filters = [],
@@ -5240,27 +5294,27 @@ var FilterBar = import_react21.default.forwardRef(function FilterBar2({
 }, ref) {
   var _a, _b;
   const labels = { ...FILTER_BAR_LABELS, ...labelsProp };
-  const base = (0, import_react21.useId)().replace(/:/g, "");
+  const base = (0, import_react22.useId)().replace(/:/g, "");
   const searchId = `ds-filter-bar-search-${base}`;
-  const rootRef = (0, import_react21.useRef)(null);
-  const chipsRef = (0, import_react21.useRef)(null);
+  const rootRef = (0, import_react22.useRef)(null);
+  const chipsRef = (0, import_react22.useRef)(null);
   const narrow = useMediaQuery(FILTER_BAR_COLLAPSE_QUERY);
-  const [moreOpen, setMoreOpen] = (0, import_react21.useState)(false);
-  const valueRef = (0, import_react21.useRef)(value);
+  const [moreOpen, setMoreOpen] = (0, import_react22.useState)(false);
+  const valueRef = (0, import_react22.useRef)(value);
   valueRef.current = value;
-  const onChangeRef = (0, import_react21.useRef)(onChange);
+  const onChangeRef = (0, import_react22.useRef)(onChange);
   onChangeRef.current = onChange;
-  const [draft, setDraft] = (0, import_react21.useState)((_a = value.search) != null ? _a : "");
-  const lastCommitted = (0, import_react21.useRef)((_b = value.search) != null ? _b : "");
-  const timerRef = (0, import_react21.useRef)(null);
-  const clearTimer = (0, import_react21.useCallback)(() => {
+  const [draft, setDraft] = (0, import_react22.useState)((_a = value.search) != null ? _a : "");
+  const lastCommitted = (0, import_react22.useRef)((_b = value.search) != null ? _b : "");
+  const timerRef = (0, import_react22.useRef)(null);
+  const clearTimer = (0, import_react22.useCallback)(() => {
     if (timerRef.current !== null) {
       clearTimeout(timerRef.current);
       timerRef.current = null;
     }
   }, []);
-  (0, import_react21.useEffect)(() => clearTimer, [clearTimer]);
-  (0, import_react21.useEffect)(() => {
+  (0, import_react22.useEffect)(() => clearTimer, [clearTimer]);
+  (0, import_react22.useEffect)(() => {
     var _a2;
     const external = (_a2 = value.search) != null ? _a2 : "";
     if (external !== lastCommitted.current) {
@@ -5269,7 +5323,7 @@ var FilterBar = import_react21.default.forwardRef(function FilterBar2({
       setDraft(external);
     }
   }, [value.search, clearTimer]);
-  const commitSearch = (0, import_react21.useCallback)(
+  const commitSearch = (0, import_react22.useCallback)(
     (text) => {
       var _a2;
       clearTimer();
@@ -5296,8 +5350,8 @@ var FilterBar = import_react21.default.forwardRef(function FilterBar2({
   };
   const chips = getActiveChips(filters, value);
   const anyActive = hasActiveFilterValue({ ...value, search: draft });
-  const [pendingChipFocus, setPendingChipFocus] = (0, import_react21.useState)(null);
-  (0, import_react21.useLayoutEffect)(() => {
+  const [pendingChipFocus, setPendingChipFocus] = (0, import_react22.useState)(null);
+  (0, import_react22.useLayoutEffect)(() => {
     var _a2, _b2, _c;
     if (pendingChipFocus === null)
       return;
@@ -5330,9 +5384,9 @@ var FilterBar = import_react21.default.forwardRef(function FilterBar2({
     else if (ref)
       ref.current = el;
   };
-  const triggerRef = (0, import_react21.useRef)(null);
-  const lastFocus = (0, import_react21.useRef)(null);
-  const restoreFilterId = (0, import_react21.useRef)(null);
+  const triggerRef = (0, import_react22.useRef)(null);
+  const lastFocus = (0, import_react22.useRef)(null);
+  const restoreFilterId = (0, import_react22.useRef)(null);
   const trackFocus = (e) => {
     var _a2;
     const target = e.target;
@@ -5351,8 +5405,8 @@ var FilterBar = import_react21.default.forwardRef(function FilterBar2({
     if (next && !((_a2 = rootRef.current) == null ? void 0 : _a2.contains(next)))
       lastFocus.current = null;
   };
-  const prevNarrow = (0, import_react21.useRef)(narrow);
-  (0, import_react21.useLayoutEffect)(() => {
+  const prevNarrow = (0, import_react22.useRef)(narrow);
+  (0, import_react22.useLayoutEffect)(() => {
     var _a2, _b2, _c;
     if (prevNarrow.current === narrow)
       return;
@@ -5509,7 +5563,7 @@ FilterBar.displayName = "FilterBar";
 var FilterBar_default = FilterBar;
 
 // src/components/molecules/Pagination/index.tsx
-var import_react22 = __toESM(require("react"));
+var import_react23 = __toESM(require("react"));
 
 // src/components/molecules/Pagination/Pagination.config.ts
 var PAGINATION_DEFAULTS = {
@@ -5656,7 +5710,7 @@ var Chevron = ({ direction, double = false }) => /* @__PURE__ */ (0, import_jsx_
     ] })
   }
 );
-var Pagination = import_react22.default.forwardRef(function Pagination2({
+var Pagination = import_react23.default.forwardRef(function Pagination2({
   page,
   pageCount,
   totalItems,
@@ -5679,7 +5733,7 @@ var Pagination = import_react22.default.forwardRef(function Pagination2({
   ...rest
 }, ref) {
   const labels = { ...PAGINATION_LABELS, ...labelsProp };
-  const sizeSelectId = (0, import_react22.useId)();
+  const sizeSelectId = (0, import_react23.useId)();
   const count = typeof pageCount === "number" && Number.isFinite(pageCount) ? Math.max(0, Math.floor(pageCount)) : getPageCount(totalItems, pageSize);
   const current = clampPage(page, count);
   const items = compact ? [] : getPaginationRange({ page: current, pageCount: count, siblingCount, boundaryCount });
@@ -5782,7 +5836,7 @@ Pagination.displayName = "Pagination";
 var Pagination_default = Pagination;
 
 // src/components/molecules/FeedbackStates/EmptyState.tsx
-var import_react23 = require("react");
+var import_react24 = require("react");
 
 // src/components/molecules/FeedbackStates/feedbackState.classes.ts
 function feedbackCls(...chunks) {
@@ -5808,8 +5862,8 @@ function EmptyState({
   "aria-live": ariaLive = "polite",
   "data-testid": testId
 }) {
-  const titleId = (0, import_react23.useId)();
-  const descId = (0, import_react23.useId)();
+  const titleId = (0, import_react24.useId)();
+  const descId = (0, import_react24.useId)();
   return /* @__PURE__ */ (0, import_jsx_runtime22.jsxs)(
     "section",
     {
@@ -5848,7 +5902,7 @@ function EmptyState({
 }
 
 // src/components/molecules/FeedbackStates/ErrorState.tsx
-var import_react24 = require("react");
+var import_react25 = require("react");
 var import_jsx_runtime23 = require("react/jsx-runtime");
 function DefaultErrorIcon({ tone: tone2 }) {
   if (tone2 === "warning") {
@@ -5908,8 +5962,8 @@ function ErrorState({
 }) {
   const resolvedRole = role != null ? role : details || onRetry ? "alert" : "status";
   const resolvedAriaLive = ariaLive != null ? ariaLive : resolvedRole === "alert" ? "assertive" : "polite";
-  const titleId = (0, import_react24.useId)();
-  const descId = (0, import_react24.useId)();
+  const titleId = (0, import_react25.useId)();
+  const descId = (0, import_react25.useId)();
   const detailBody = details == null ? null : typeof details === "string" || typeof details === "number" || typeof details === "boolean" ? /* @__PURE__ */ (0, import_jsx_runtime23.jsx)("pre", { className: "ds-feedback-detail", children: String(details) }) : details instanceof Error ? /* @__PURE__ */ (0, import_jsx_runtime23.jsx)("pre", { className: "ds-feedback-detail", children: details.message }) : /* @__PURE__ */ (0, import_jsx_runtime23.jsx)("div", { className: "ds-feedback-detail", children: details });
   const resolvedIcon = !hideIcon ? icon != null ? icon : /* @__PURE__ */ (0, import_jsx_runtime23.jsx)(DefaultErrorIcon, { tone: tone2 }) : null;
   return /* @__PURE__ */ (0, import_jsx_runtime23.jsxs)(
@@ -6204,17 +6258,17 @@ function DataTableInner({
 }, ref) {
   var _a, _b, _c, _d, _e, _f, _g;
   const labels = { ...DATA_TABLE_LABELS, ...labelsProp };
-  const base = (0, import_react25.useId)().replace(/:/g, "");
+  const base = (0, import_react26.useId)().replace(/:/g, "");
   const captionId = `ds-data-table-caption-${base}`;
-  const tableHostRef = (0, import_react25.useRef)(null);
+  const tableHostRef = (0, import_react26.useRef)(null);
   const serverMode = typeof pagination === "object" && pagination !== null;
   const paged = pagination !== false;
-  const getKey = (0, import_react25.useCallback)((row2) => resolveRowKey(row2, rowKey), [rowKey]);
-  const [innerFilter, setInnerFilter] = (0, import_react25.useState)((_a = filterBar == null ? void 0 : filterBar.defaultValue) != null ? _a : EMPTY_FILTER_VALUE);
+  const getKey = (0, import_react26.useCallback)((row2) => resolveRowKey(row2, rowKey), [rowKey]);
+  const [innerFilter, setInnerFilter] = (0, import_react26.useState)((_a = filterBar == null ? void 0 : filterBar.defaultValue) != null ? _a : EMPTY_FILTER_VALUE);
   const filterValue = (_b = filterBar == null ? void 0 : filterBar.value) != null ? _b : innerFilter;
   const filtersActive = Boolean(filterBar) && hasActiveFilterValue(filterValue);
-  const [clientPage, setClientPage] = (0, import_react25.useState)(1);
-  const [clientPageSize, setClientPageSize] = (0, import_react25.useState)(defaultPageSize);
+  const [clientPage, setClientPage] = (0, import_react26.useState)(1);
+  const [clientPageSize, setClientPageSize] = (0, import_react26.useState)(defaultPageSize);
   const handleFilterChange = (next) => {
     var _a2;
     if ((filterBar == null ? void 0 : filterBar.value) === void 0)
@@ -6227,8 +6281,8 @@ function DataTableInner({
     setClientPage(1);
   };
   const visibilityControlled = typeof columnVisibility === "object" && columnVisibility !== null;
-  const [innerVisibility, setInnerVisibility] = (0, import_react25.useState)(() => initialVisibility(columns));
-  const visibility = (0, import_react25.useMemo)(() => {
+  const [innerVisibility, setInnerVisibility] = (0, import_react26.useState)(() => initialVisibility(columns));
+  const visibility = (0, import_react26.useMemo)(() => {
     const seeded = initialVisibility(columns);
     const source = visibilityControlled ? columnVisibility : innerVisibility;
     for (const key of Object.keys(seeded))
@@ -6237,21 +6291,21 @@ function DataTableInner({
     return seeded;
   }, [columns, columnVisibility, innerVisibility, visibilityControlled]);
   const isVisible = (c) => c.hideable === false ? true : visibility[c.key] !== false;
-  const tableColumns = (0, import_react25.useMemo)(
+  const tableColumns = (0, import_react26.useMemo)(
     () => columns.map((c) => ({ ...c, hidden: c.hideable === false ? false : visibility[c.key] === false })),
     [columns, visibility]
   );
-  const visibleColumns = (0, import_react25.useMemo)(() => tableColumns.filter((c) => !c.hidden), [tableColumns]);
+  const visibleColumns = (0, import_react26.useMemo)(() => tableColumns.filter((c) => !c.hidden), [tableColumns]);
   const setColumnVisible = (key, visible) => {
     const next = { ...visibility, [key]: visible };
     if (!visibilityControlled)
       setInnerVisibility(next);
     onColumnVisibilityChange == null ? void 0 : onColumnVisibilityChange(next);
   };
-  const [sort, setSort] = (0, import_react25.useState)(NO_SORT);
-  const sortRef = (0, import_react25.useRef)(sort);
+  const [sort, setSort] = (0, import_react26.useState)(NO_SORT);
+  const sortRef = (0, import_react26.useRef)(sort);
   sortRef.current = sort;
-  (0, import_react25.useEffect)(() => {
+  (0, import_react26.useEffect)(() => {
     if (error)
       setSort(NO_SORT);
   }, [error]);
@@ -6278,14 +6332,14 @@ function DataTableInner({
     onSortChange == null ? void 0 : onSortChange(next);
   };
   const hasFilterBar = Boolean(filterBar);
-  const filteredRows = (0, import_react25.useMemo)(() => {
+  const filteredRows = (0, import_react26.useMemo)(() => {
     if (serverMode || !hasFilterBar)
       return data;
     const searchKeys = visibleColumns.map((c) => c.key);
     return data.filter((row2) => filterFn ? filterFn(row2, filterValue) : defaultRowFilter(row2, filterValue, searchKeys));
   }, [serverMode, hasFilterBar, data, filterFn, filterValue, visibleColumns]);
   const sortColumn = visibleColumns.find((c) => c.key === sort.key);
-  const orderedRows = (0, import_react25.useMemo)(
+  const orderedRows = (0, import_react26.useMemo)(
     () => serverMode ? filteredRows : sortRows(filteredRows, sortColumn, sort.direction),
     [serverMode, filteredRows, sortColumn, sort.direction]
   );
@@ -6293,21 +6347,21 @@ function DataTableInner({
   const pageSize = serverMode ? pagination.pageSize : clientPageSize;
   const pageCount = Math.max(1, Math.ceil(total / Math.max(1, pageSize)));
   const page = serverMode ? pagination.page : Math.min(Math.max(1, clientPage), pageCount);
-  (0, import_react25.useEffect)(() => {
+  (0, import_react26.useEffect)(() => {
     if (!serverMode && clientPage !== page)
       setClientPage(page);
   }, [serverMode, clientPage, page]);
-  const pageRows = (0, import_react25.useMemo)(() => {
+  const pageRows = (0, import_react26.useMemo)(() => {
     if (serverMode || !paged)
       return orderedRows;
     const start = (page - 1) * pageSize;
     return orderedRows.slice(start, start + pageSize);
   }, [serverMode, paged, orderedRows, page, pageSize]);
-  const [innerSelection, setInnerSelection] = (0, import_react25.useState)([]);
+  const [innerSelection, setInnerSelection] = (0, import_react26.useState)([]);
   const selection = selectedRowKeys != null ? selectedRowKeys : innerSelection;
-  const [selectionNote, setSelectionNote] = (0, import_react25.useState)("");
-  const noteSeen = (0, import_react25.useRef)(false);
-  const noteConsumed = (0, import_react25.useRef)(false);
+  const [selectionNote, setSelectionNote] = (0, import_react26.useState)("");
+  const noteSeen = (0, import_react26.useRef)(false);
+  const noteConsumed = (0, import_react26.useRef)(false);
   const raiseSelectionNote = (text) => {
     noteSeen.current = false;
     noteConsumed.current = false;
@@ -6326,17 +6380,17 @@ function DataTableInner({
       noteSeen.current = true;
     }
   }
-  (0, import_react25.useEffect)(() => {
+  (0, import_react26.useEffect)(() => {
     if (!loading && noteConsumed.current && selectionNote)
       setSelectionNote("");
   }, [loading, selectionNote]);
-  (0, import_react25.useEffect)(() => {
+  (0, import_react26.useEffect)(() => {
     if (!selectionNote)
       return;
     const t = setTimeout(() => setSelectionNote(""), SELECTION_NOTE_MS);
     return () => clearTimeout(t);
   }, [selectionNote]);
-  const rowCache = (0, import_react25.useRef)(/* @__PURE__ */ new Map());
+  const rowCache = (0, import_react26.useRef)(/* @__PURE__ */ new Map());
   for (const row2 of data)
     rowCache.current.set(getKey(row2), row2);
   if (rowCache.current.size > data.length + selection.length * 2 + 100) {
@@ -6369,8 +6423,8 @@ function DataTableInner({
   };
   const selectedRows = selection.map((k) => rowCache.current.get(k)).filter((r) => r !== void 0);
   const tableOwnsScroll = Boolean((_c = tableRest.scroll) == null ? void 0 : _c.y);
-  const markupWarned = (0, import_react25.useRef)(false);
-  (0, import_react25.useLayoutEffect)(() => {
+  const markupWarned = (0, import_react26.useRef)(false);
+  (0, import_react26.useLayoutEffect)(() => {
     var _a2;
     const host = tableHostRef.current;
     if (!host)
@@ -6427,7 +6481,7 @@ function DataTableInner({
     else
       downloadCsv(csv, filename);
   };
-  const [columnsOpen, setColumnsOpen] = (0, import_react25.useState)(false);
+  const [columnsOpen, setColumnsOpen] = (0, import_react26.useState)(false);
   const columnMenu = columnVisibility ? /* @__PURE__ */ (0, import_jsx_runtime24.jsxs)(Popover, { open: columnsOpen, onOpenChange: setColumnsOpen, placement: "bottom-end", children: [
     /* @__PURE__ */ (0, import_jsx_runtime24.jsxs)(PopoverTrigger, { className: "ds-data-table__tool", children: [
       /* @__PURE__ */ (0, import_jsx_runtime24.jsx)(ColumnsIcon, {}),
@@ -6456,7 +6510,7 @@ function DataTableInner({
   ] }, "columns") : null;
   const exportButton = exportOptions ? /* @__PURE__ */ (0, import_jsx_runtime24.jsx)(Button_default, { type: "button", variant: "outlineSecondary", size: "lg", onClick: handleExport, disabled: loading, children: (_d = exportOptions.label) != null ? _d : labels.exportCsv }, "export") : null;
   const toolItems = [filterBar == null ? void 0 : filterBar.extra, toolbarRight, columnMenu, exportButton].filter(Boolean);
-  const tools = toolItems.length > 0 ? /* @__PURE__ */ (0, import_jsx_runtime24.jsx)(import_jsx_runtime24.Fragment, { children: toolItems.map((n, i) => /* @__PURE__ */ (0, import_jsx_runtime24.jsx)(import_react25.default.Fragment, { children: n }, i)) }) : void 0;
+  const tools = toolItems.length > 0 ? /* @__PURE__ */ (0, import_jsx_runtime24.jsx)(import_jsx_runtime24.Fragment, { children: toolItems.map((n, i) => /* @__PURE__ */ (0, import_jsx_runtime24.jsx)(import_react26.default.Fragment, { children: n }, i)) }) : void 0;
   const clearFilters = () => handleFilterChange({ ...filterValue, search: "", filters: {} });
   const emptyNode = filtersActive ? noResultsState != null ? noResultsState : /* @__PURE__ */ (0, import_jsx_runtime24.jsx)(
     EmptyState,
@@ -6469,7 +6523,7 @@ function DataTableInner({
   ) : emptyState != null ? emptyState : /* @__PURE__ */ (0, import_jsx_runtime24.jsx)(EmptyState, { compact: true, title: labels.emptyTitle, description: labels.emptyDescription });
   const paginationLabel = paginationAriaLabel != null ? paginationAriaLabel : typeof caption === "string" && caption.trim() ? `${caption} pagination` : labels.pagination;
   const showPagination = paged && !error && total > 0;
-  const lastResultCount = (0, import_react25.useRef)(void 0);
+  const lastResultCount = (0, import_react26.useRef)(void 0);
   if (!loading && !error)
     lastResultCount.current = total;
   const setRootRef = (el) => {
@@ -6607,15 +6661,15 @@ function DataTableInner({
     }
   );
 }
-var DataTable = import_react25.default.forwardRef(DataTableInner);
+var DataTable = import_react26.default.forwardRef(DataTableInner);
 DataTable.displayName = "DataTable";
 var DataTable_default = DataTable;
 
 // src/components/molecules/Alert/index.tsx
-var import_react27 = __toESM(require("react"));
+var import_react28 = __toESM(require("react"));
 
 // src/components/molecules/Alert/Alert.config.ts
-var import_react26 = __toESM(require("react"));
+var import_react27 = __toESM(require("react"));
 var ALERT_DEFAULTS = {
   variant: "info",
   appearance: "soft",
@@ -6660,7 +6714,7 @@ var svgProps = {
   "aria-hidden": true,
   focusable: "false"
 };
-var h = import_react26.default.createElement;
+var h = import_react27.default.createElement;
 var ICON_PATHS = {
   info: [h("circle", { key: "c", cx: 10, cy: 10, r: 7.5 }), h("path", { key: "p", d: "M10 9v4.5M10 6.5v.01" })],
   success: [h("circle", { key: "c", cx: 10, cy: 10, r: 7.5 }), h("path", { key: "p", d: "m6.75 10.25 2.25 2.25 4.25-4.75" })],
@@ -6680,7 +6734,7 @@ function getCloseIcon() {
 
 // src/components/molecules/Alert/index.tsx
 var import_jsx_runtime25 = require("react/jsx-runtime");
-var Alert = import_react27.default.forwardRef(function Alert2({
+var Alert = import_react28.default.forwardRef(function Alert2({
   variant = ALERT_DEFAULTS.variant,
   appearance = ALERT_DEFAULTS.appearance,
   title,
@@ -6777,7 +6831,7 @@ function Grid({
 }
 
 // src/components/charts/BarChart.tsx
-var import_react30 = __toESM(require("react"));
+var import_react31 = __toESM(require("react"));
 
 // src/components/charts/Chart.types.ts
 var CHART_THEME_COLORS = {
@@ -6810,12 +6864,12 @@ var CHART_COLORS = [
 ];
 
 // src/components/charts/ChartTooltip.tsx
-var import_react28 = __toESM(require("react"));
+var import_react29 = __toESM(require("react"));
 var import_jsx_runtime27 = require("react/jsx-runtime");
 function cls12(...parts) {
   return parts.filter(Boolean).join(" ");
 }
-var ChartTooltip = import_react28.default.memo(function ChartTooltip2({
+var ChartTooltip = import_react29.default.memo(function ChartTooltip2({
   theme,
   open,
   pointerX,
@@ -6828,10 +6882,10 @@ var ChartTooltip = import_react28.default.memo(function ChartTooltip2({
   followPointer = true
 }) {
   const themeColors = CHART_THEME_COLORS[theme];
-  const ref = (0, import_react28.useRef)(null);
-  const [pos, setPos] = (0, import_react28.useState)({ left: 0, top: 0 });
-  const [enter, setEnter] = (0, import_react28.useState)(false);
-  (0, import_react28.useLayoutEffect)(() => {
+  const ref = (0, import_react29.useRef)(null);
+  const [pos, setPos] = (0, import_react29.useState)({ left: 0, top: 0 });
+  const [enter, setEnter] = (0, import_react29.useState)(false);
+  (0, import_react29.useLayoutEffect)(() => {
     if (!open || !ref.current)
       return;
     const el = ref.current;
@@ -6866,7 +6920,7 @@ var ChartTooltip = import_react28.default.memo(function ChartTooltip2({
     label,
     items.length
   ]);
-  import_react28.default.useEffect(() => {
+  import_react29.default.useEffect(() => {
     if (!open) {
       setEnter(false);
       return;
@@ -6922,7 +6976,7 @@ var ChartTooltip = import_react28.default.memo(function ChartTooltip2({
 });
 
 // src/components/charts/useChartAnimation.ts
-var import_react29 = require("react");
+var import_react30 = require("react");
 var DEFAULT_MS_LINE = 800;
 var DEFAULT_MS_BAR = 650;
 var DEFAULT_MS_PIE = 750;
@@ -6960,8 +7014,8 @@ function chartEase(t, preset) {
   }
 }
 function usePrefersReducedMotion() {
-  const [reduced, setReduced] = (0, import_react29.useState)(false);
-  (0, import_react29.useEffect)(() => {
+  const [reduced, setReduced] = (0, import_react30.useState)(false);
+  (0, import_react30.useEffect)(() => {
     const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
     setReduced(mq.matches);
     const fn = () => setReduced(mq.matches);
@@ -6972,8 +7026,8 @@ function usePrefersReducedMotion() {
 }
 function useChartAnimationProgress(enabled, durationMs, easing, resetKey) {
   const reduced = usePrefersReducedMotion();
-  const [progress, setProgress] = (0, import_react29.useState)(() => !enabled || reduced ? 1 : 0);
-  (0, import_react29.useEffect)(() => {
+  const [progress, setProgress] = (0, import_react30.useState)(() => !enabled || reduced ? 1 : 0);
+  (0, import_react30.useEffect)(() => {
     if (!enabled || reduced) {
       setProgress(1);
       return;
@@ -7557,15 +7611,15 @@ var BarChartComponent = (props) => {
   const axisSeries = horizontal ? series2.map((s) => ({ ...s, yAxis: "left" })) : series2;
   const axes = resolveAxes(props, axisSeries);
   const animCfg = resolveChartAnimation(chartAnimation, "bar");
-  const animKey = (0, import_react30.useMemo)(
+  const animKey = (0, import_react31.useMemo)(
     () => `${data.length}-${series2.map((s) => s.dataKey).join(",")}-${xAxisKey}-${horizontal}-${stacked}`,
     [data.length, series2, xAxisKey, horizontal, stacked]
   );
   const animProgress = useChartAnimationProgress(animCfg.enabled, animCfg.durationMs, animCfg.easing, animKey);
   const themeColors = CHART_THEME_COLORS[theme];
   const gridStroke = gridColor != null ? gridColor : themeColors.gridColor;
-  const containerRef = (0, import_react30.useRef)(null);
-  const [tooltip, setTooltip] = (0, import_react30.useState)(null);
+  const containerRef = (0, import_react31.useRef)(null);
+  const [tooltip, setTooltip] = (0, import_react31.useState)(null);
   const w = typeof width === "number" ? width : 400;
   const h2 = typeof height === "number" ? height : 300;
   const leftTitle = horizontal ? xAxisLabel : yAxisLabel;
@@ -7669,7 +7723,7 @@ var BarChartComponent = (props) => {
       }
     });
   });
-  const categoryLabels = (0, import_react30.useMemo)(
+  const categoryLabels = (0, import_react31.useMemo)(
     () => data.map((d, i) => {
       var _a2;
       return xTickFormatter ? xTickFormatter(d[xAxisKey], i) : String((_a2 = d[xAxisKey]) != null ? _a2 : "");
@@ -7677,7 +7731,7 @@ var BarChartComponent = (props) => {
     [data, xAxisKey, xTickFormatter]
   );
   const { valueFormatter, labelFormat, tooltipFormatter } = axes;
-  const handleMouseMove = (0, import_react30.useCallback)(
+  const handleMouseMove = (0, import_react31.useCallback)(
     (e, idx) => {
       if (!showTooltip || !containerRef.current)
         return;
@@ -7709,10 +7763,10 @@ var BarChartComponent = (props) => {
     },
     [showTooltip, data, series2, xAxisKey, colors, getBarColor, colorKey, valueFormatter, labelFormat, tooltipFormatter, skipMissing]
   );
-  const handleMouseLeave = (0, import_react30.useCallback)(() => setTooltip(null), []);
+  const handleMouseLeave = (0, import_react31.useCallback)(() => setTooltip(null), []);
   const r = Array.isArray(radius) ? radius[0] : radius;
-  const clipUid = `ds-bar-${(0, import_react30.useId)().replace(/[^a-zA-Z0-9_-]/g, "")}`;
-  const clips = (0, import_react30.useMemo)(() => {
+  const clipUid = `ds-bar-${(0, import_react31.useId)().replace(/[^a-zA-Z0-9_-]/g, "")}`;
+  const clips = (0, import_react31.useMemo)(() => {
     if (!(r > 0))
       return [];
     const byGroup = /* @__PURE__ */ new Map();
@@ -7740,7 +7794,7 @@ var BarChartComponent = (props) => {
       return { group, id: `${clipUid}-b${i}`, x: x0, y: y0, w: Math.max(0, x1 - x0), h: Math.max(0, y1 - y0) };
     });
   }, [rects.map((b) => `${b.group}:${b.x},${b.y},${b.w},${b.h}`).join("|"), r, clipUid]);
-  const clipOf = (0, import_react30.useMemo)(() => new Map(clips.map((c) => [c.group, c.id])), [clips]);
+  const clipOf = (0, import_react31.useMemo)(() => new Map(clips.map((c) => [c.group, c.id])), [clips]);
   const bandCenters = data.map((_, i) => (horizontal ? m.top : m.left) + (i + 0.5) * slot);
   const plotBox = { left: m.left, top: m.top, width: innerW, height: innerH };
   const tickIdx = horizontal ? data.map((_, i) => i) : xTickIndices(categoryLabels, xTickInterval, slot, xTickAngle);
@@ -7889,13 +7943,13 @@ var BarChartComponent = (props) => {
     }
   );
 };
-var BarChart_default = import_react30.default.memo(BarChartComponent);
+var BarChart_default = import_react31.default.memo(BarChartComponent);
 
 // src/components/charts/LineChart.tsx
-var import_react32 = __toESM(require("react"));
+var import_react33 = __toESM(require("react"));
 
 // src/components/charts/chartPrimitives.tsx
-var import_react31 = require("react");
+var import_react32 = require("react");
 var import_jsx_runtime31 = require("react/jsx-runtime");
 function AnimatedLineStroke({
   pathD,
@@ -7903,9 +7957,9 @@ function AnimatedLineStroke({
   color,
   strokeWidth
 }) {
-  const ref = (0, import_react31.useRef)(null);
-  const [length, setLength] = (0, import_react31.useState)(0);
-  (0, import_react31.useLayoutEffect)(() => {
+  const ref = (0, import_react32.useRef)(null);
+  const [length, setLength] = (0, import_react32.useState)(0);
+  (0, import_react32.useLayoutEffect)(() => {
     const el = ref.current;
     if (!el || !pathD) {
       setLength(0);
@@ -8099,14 +8153,14 @@ var LineChartComponent = (props) => {
   } = props;
   const axes = resolveAxes(props, series2);
   const animCfg = resolveChartAnimation(chartAnimation, "line");
-  const animKey = (0, import_react32.useMemo)(
+  const animKey = (0, import_react33.useMemo)(
     () => `${data.length}-${series2.map((s) => s.dataKey).join(",")}-${xAxisKey}-${curve}`,
     [data.length, series2, xAxisKey, curve]
   );
   const animProgress = useChartAnimationProgress(animCfg.enabled, animCfg.durationMs, animCfg.easing, animKey);
   const themeColors = CHART_THEME_COLORS[theme];
   const gridStroke = gridColor != null ? gridColor : themeColors.gridColor;
-  const [tooltip, setTooltip] = (0, import_react32.useState)(null);
+  const [tooltip, setTooltip] = (0, import_react33.useState)(null);
   const w = typeof width === "number" ? width : 400;
   const h2 = typeof height === "number" ? height : 300;
   const rightTitle = axes.hasRight ? rightYAxisLabel : void 0;
@@ -8123,7 +8177,7 @@ var LineChartComponent = (props) => {
     var _a2;
     return (_a2 = s.color) != null ? _a2 : colors[i % colors.length];
   };
-  const xLabels = (0, import_react32.useMemo)(
+  const xLabels = (0, import_react33.useMemo)(
     () => data.map((d, i) => {
       var _a2;
       return xTickFormatter ? xTickFormatter(d[xAxisKey], i) : String((_a2 = d[xAxisKey]) != null ? _a2 : "");
@@ -8182,7 +8236,7 @@ var LineChartComponent = (props) => {
     };
   });
   const { valueFormatter, labelFormat, tooltipFormatter } = axes;
-  const handleMouseMove = (0, import_react32.useCallback)(
+  const handleMouseMove = (0, import_react33.useCallback)(
     (e) => {
       if (!showTooltip || data.length === 0)
         return;
@@ -8217,7 +8271,7 @@ var LineChartComponent = (props) => {
     },
     [showTooltip, data, series2, xAxisKey, colors, innerW, m.left, w, valueFormatter, labelFormat, tooltipFormatter, skipMissing]
   );
-  const handleMouseLeave = (0, import_react32.useCallback)(() => setTooltip(null), []);
+  const handleMouseLeave = (0, import_react33.useCallback)(() => setTooltip(null), []);
   const gridYs = axes.showYAxis ? leftAxis.ticks.map((t) => leftAxis.scale(t)) : [0.25, 0.5, 0.75].map((t) => innerH * t);
   const tickIdx = xTickIndices(xLabels, xTickInterval, innerW / Math.max(1, data.length - 1), xTickAngle);
   const grid = gridFlags(gridLines, { horizontal: true, vertical: true });
@@ -8419,10 +8473,10 @@ var LineChartComponent = (props) => {
     }
   );
 };
-var LineChart_default = import_react32.default.memo(LineChartComponent);
+var LineChart_default = import_react33.default.memo(LineChartComponent);
 
 // src/components/charts/PieChart.tsx
-var import_react33 = __toESM(require("react"));
+var import_react34 = __toESM(require("react"));
 var import_jsx_runtime33 = require("react/jsx-runtime");
 var DEFAULT_COLORS3 = [
   "var(--button-primary-default-bg)",
@@ -8473,7 +8527,7 @@ var PieChartComponent = ({
 }) => {
   var _a, _b, _c, _d;
   const animCfg = resolveChartAnimation(chartAnimation, "pie");
-  const animKey = (0, import_react33.useMemo)(() => `${data.map((d) => d.value).join(",")}-${data.length}`, [data]);
+  const animKey = (0, import_react34.useMemo)(() => `${data.map((d) => d.value).join(",")}-${data.length}`, [data]);
   const animProgress = useChartAnimationProgress(
     animCfg.enabled,
     animCfg.durationMs,
@@ -8482,9 +8536,9 @@ var PieChartComponent = ({
   );
   const scaleFactor = 0.08 + animProgress * 0.92;
   const themeColors = CHART_THEME_COLORS[theme];
-  const containerRef = (0, import_react33.useRef)(null);
-  const [hovered, setHovered] = (0, import_react33.useState)(null);
-  const [tooltip, setTooltip] = (0, import_react33.useState)(null);
+  const containerRef = (0, import_react34.useRef)(null);
+  const [hovered, setHovered] = (0, import_react34.useState)(null);
+  const [tooltip, setTooltip] = (0, import_react34.useState)(null);
   const w = typeof width === "number" ? width : 400;
   const h2 = typeof height === "number" ? height : 300;
   const floor = Math.min(200, Math.max(0, minSize));
@@ -8535,8 +8589,8 @@ var PieChartComponent = ({
   const active = controlled ? activeIndex != null ? activeIndex : null : activeOnHover ? hovered : null;
   const interactive = Boolean(onSliceClick || onActiveIndexChange);
   const clickable = Boolean(onSliceClick);
-  const lastNotified = (0, import_react33.useRef)(null);
-  const notify = (0, import_react33.useCallback)(
+  const lastNotified = (0, import_react34.useRef)(null);
+  const notify = (0, import_react34.useCallback)(
     (i) => {
       if (lastNotified.current === i)
         return;
@@ -8556,7 +8610,7 @@ var PieChartComponent = ({
     const rOut = isActive && activeShape === "expand" ? or + activeShapeSize : or;
     return { dx: off.x, dy: off.y, rOut, isActive };
   };
-  const handleSlicePointer = (0, import_react33.useCallback)(
+  const handleSlicePointer = (0, import_react34.useCallback)(
     (e, i) => {
       var _a2, _b2;
       setHovered(i);
@@ -8584,7 +8638,7 @@ var PieChartComponent = ({
     },
     [showTooltip, data, colors, total, valueFormatter, notify]
   );
-  const handleMouseLeave = (0, import_react33.useCallback)(() => {
+  const handleMouseLeave = (0, import_react34.useCallback)(() => {
     setHovered(null);
     setTooltip(null);
     notify(null);
@@ -8781,10 +8835,10 @@ var PieChartComponent = ({
     }
   );
 };
-var PieChart_default = import_react33.default.memo(PieChartComponent);
+var PieChart_default = import_react34.default.memo(PieChartComponent);
 
 // src/components/charts/AreaChart.tsx
-var import_react34 = __toESM(require("react"));
+var import_react35 = __toESM(require("react"));
 var import_jsx_runtime34 = require("react/jsx-runtime");
 var DEFAULT_COLORS4 = [
   "var(--button-primary-default-bg)",
@@ -8840,14 +8894,14 @@ var AreaChartComponent = (props) => {
   const axisSeries = stacked ? series2.map((s) => ({ ...s, yAxis: "left" })) : series2;
   const axes = resolveAxes(props, axisSeries);
   const animCfg = resolveChartAnimation(chartAnimation, "area");
-  const animKey = (0, import_react34.useMemo)(
+  const animKey = (0, import_react35.useMemo)(
     () => `${data.length}-${series2.map((s) => s.dataKey).join(",")}-${xAxisKey}-${stacked}-${curve}`,
     [data.length, series2, xAxisKey, stacked, curve]
   );
   const animProgress = useChartAnimationProgress(animCfg.enabled, animCfg.durationMs, animCfg.easing, animKey);
   const themeColors = CHART_THEME_COLORS[theme];
   const gridStroke = gridColor != null ? gridColor : themeColors.gridColor;
-  const [tooltip, setTooltip] = (0, import_react34.useState)(null);
+  const [tooltip, setTooltip] = (0, import_react35.useState)(null);
   const w = typeof width === "number" ? width : 400;
   const h2 = typeof height === "number" ? height : 300;
   const rightTitle = axes.hasRight ? rightYAxisLabel : void 0;
@@ -8863,7 +8917,7 @@ var AreaChartComponent = (props) => {
     var _a2;
     return (_a2 = s.color) != null ? _a2 : colors[i % colors.length];
   };
-  const xLabels = (0, import_react34.useMemo)(
+  const xLabels = (0, import_react35.useMemo)(
     () => data.map((d, i) => {
       var _a2;
       return xTickFormatter ? xTickFormatter(d[xAxisKey], i) : String((_a2 = d[xAxisKey]) != null ? _a2 : "");
@@ -8937,7 +8991,7 @@ var AreaChartComponent = (props) => {
       format: (v, k) => valueFormatter ? valueFormatter(v, k) : defaultFormatNumber(v)
     })
   );
-  const handleMouseMove = (0, import_react34.useCallback)(
+  const handleMouseMove = (0, import_react35.useCallback)(
     (e) => {
       if (!showTooltip || data.length === 0)
         return;
@@ -8974,7 +9028,7 @@ var AreaChartComponent = (props) => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [showTooltip, data, series2, xAxisKey, colors, innerW, m.left, w, valueFormatter, labelFormat, tooltipFormatter, skipMissing]
   );
-  const handleMouseLeave = (0, import_react34.useCallback)(() => setTooltip(null), []);
+  const handleMouseLeave = (0, import_react35.useCallback)(() => setTooltip(null), []);
   const gridYs = axes.showYAxis ? leftAxis.ticks.map((t) => leftAxis.scale(t)) : [0.25, 0.5, 0.75].map((t) => innerH * t);
   const tickIdx = xTickIndices(xLabels, xTickInterval, innerW / Math.max(1, data.length - 1), xTickAngle);
   const grid = gridFlags(gridLines, { horizontal: true, vertical: false });
@@ -9150,10 +9204,10 @@ var AreaChartComponent = (props) => {
     }
   );
 };
-var AreaChart_default = import_react34.default.memo(AreaChartComponent);
+var AreaChart_default = import_react35.default.memo(AreaChartComponent);
 
 // src/components/charts/RadarChart.tsx
-var import_react35 = __toESM(require("react"));
+var import_react36 = __toESM(require("react"));
 var import_jsx_runtime35 = require("react/jsx-runtime");
 var RadarChartComponent = ({
   data,
@@ -9195,15 +9249,15 @@ var RadarChartComponent = ({
 }) => {
   var _a, _b, _c, _d;
   const animCfg = resolveChartAnimation(chartAnimation, "pie");
-  const animKey = (0, import_react35.useMemo)(
+  const animKey = (0, import_react36.useMemo)(
     () => `${data.length}-${series2.map((s) => s.dataKey).join(",")}-${angleKey}`,
     [data.length, series2, angleKey]
   );
   const progress = useChartAnimationProgress(animCfg.enabled, animCfg.durationMs, animCfg.easing, animKey);
   const themeColors = CHART_THEME_COLORS[theme];
   const gridStroke = gridColor != null ? gridColor : themeColors.gridColor;
-  const containerRef = (0, import_react35.useRef)(null);
-  const [tooltip, setTooltip] = (0, import_react35.useState)(null);
+  const containerRef = (0, import_react36.useRef)(null);
+  const [tooltip, setTooltip] = (0, import_react36.useState)(null);
   const w = typeof width === "number" ? width : 400;
   const h2 = typeof height === "number" ? height : 300;
   const m = {
@@ -9263,14 +9317,14 @@ var RadarChartComponent = ({
       return `${i === 0 ? "M" : "L"} ${p.x} ${p.y}`;
     }).join(" ") + " Z";
   };
-  const angleLabels = (0, import_react35.useMemo)(
+  const angleLabels = (0, import_react36.useMemo)(
     () => data.map((d, i) => {
       var _a2;
       return angleTickFormatter ? angleTickFormatter(d[angleKey], i) : String((_a2 = d[angleKey]) != null ? _a2 : "");
     }),
     [data, angleKey, angleTickFormatter]
   );
-  const handleMove = (0, import_react35.useCallback)(
+  const handleMove = (0, import_react36.useCallback)(
     (e) => {
       if (!showTooltip || data.length === 0)
         return;
@@ -9440,12 +9494,12 @@ var RadarChartComponent = ({
     }
   );
 };
-var RadarChart = import_react35.default.memo(RadarChartComponent);
+var RadarChart = import_react36.default.memo(RadarChartComponent);
 RadarChart.displayName = "RadarChart";
 var RadarChart_default = RadarChart;
 
 // src/components/charts/WaterfallChart.tsx
-var import_react36 = __toESM(require("react"));
+var import_react37 = __toESM(require("react"));
 var import_jsx_runtime36 = require("react/jsx-runtime");
 function toNumber3(v) {
   if (typeof v === "number")
@@ -9549,20 +9603,20 @@ var WaterfallChartComponent = (props) => {
   } = props;
   const horizontal = orientation === "horizontal";
   const axes = resolveAxes({ ...props, tooltipFormatter: void 0 }, []);
-  const steps = (0, import_react36.useMemo)(
+  const steps = (0, import_react37.useMemo)(
     () => computeWaterfallSteps(data, { xAxisKey, valueKey, totalKey, subtotalKey }),
     [data, xAxisKey, valueKey, totalKey, subtotalKey]
   );
   const animCfg = resolveChartAnimation(chartAnimation, "bar");
-  const animKey = (0, import_react36.useMemo)(
+  const animKey = (0, import_react37.useMemo)(
     () => `${steps.length}-${steps.map((s) => `${s.kind}:${s.value}`).join(",")}-${horizontal}`,
     [steps, horizontal]
   );
   const progress = useChartAnimationProgress(animCfg.enabled, animCfg.durationMs, animCfg.easing, animKey);
   const themeColors = CHART_THEME_COLORS[theme];
   const gridStroke = gridColor != null ? gridColor : themeColors.gridColor;
-  const containerRef = (0, import_react36.useRef)(null);
-  const [tooltip, setTooltip] = (0, import_react36.useState)(null);
+  const containerRef = (0, import_react37.useRef)(null);
+  const [tooltip, setTooltip] = (0, import_react37.useState)(null);
   const kindColor = {
     increase: increaseColor != null ? increaseColor : DEFAULT_KIND_COLORS.increase,
     decrease: decreaseColor != null ? decreaseColor : DEFAULT_KIND_COLORS.decrease,
@@ -9622,16 +9676,16 @@ var WaterfallChartComponent = (props) => {
     return { st, i, rect, fill: colorOf(st, i) };
   });
   const centers = steps.map((_, i) => (horizontal ? m.top : m.left) + (i + 0.5) * slot);
-  const categoryLabels = (0, import_react36.useMemo)(
+  const categoryLabels = (0, import_react37.useMemo)(
     () => steps.map((st, i) => xTickFormatter ? xTickFormatter(st.datum[xAxisKey], i) : st.label),
     [steps, xAxisKey, xTickFormatter]
   );
   const { valueFormatter, labelFormat } = axes;
-  const fmtStep = (0, import_react36.useCallback)(
+  const fmtStep = (0, import_react37.useCallback)(
     (st) => tooltipFormatter ? tooltipFormatter(st) : valueFormatter ? valueFormatter(st.value, valueKey) : defaultFormatNumber(st.value),
     [tooltipFormatter, valueFormatter, valueKey]
   );
-  const handleMove = (0, import_react36.useCallback)(
+  const handleMove = (0, import_react37.useCallback)(
     (e, i) => {
       var _a2;
       if (!showTooltip || !containerRef.current)
@@ -9814,12 +9868,12 @@ var WaterfallChartComponent = (props) => {
     }
   );
 };
-var WaterfallChart = import_react36.default.memo(WaterfallChartComponent);
+var WaterfallChart = import_react37.default.memo(WaterfallChartComponent);
 WaterfallChart.displayName = "WaterfallChart";
 var WaterfallChart_default = WaterfallChart;
 
 // src/components/charts/ScatterChart.tsx
-var import_react37 = __toESM(require("react"));
+var import_react38 = __toESM(require("react"));
 var import_jsx_runtime37 = require("react/jsx-runtime");
 var ScatterChartComponent = ({
   series: series2,
@@ -9867,16 +9921,16 @@ var ScatterChartComponent = ({
 }) => {
   var _a, _b, _c, _d;
   const animCfg = resolveChartAnimation(chartAnimation, "pie");
-  const animKey = (0, import_react37.useMemo)(() => series2.map((s) => {
+  const animKey = (0, import_react38.useMemo)(() => series2.map((s) => {
     var _a2;
     return `${(_a2 = s.key) != null ? _a2 : s.name}:${s.data.length}`;
   }).join(","), [series2]);
   const progress = useChartAnimationProgress(animCfg.enabled, animCfg.durationMs, animCfg.easing, animKey);
   const themeColors = CHART_THEME_COLORS[theme];
   const gridStroke = gridColor != null ? gridColor : themeColors.gridColor;
-  const containerRef = (0, import_react37.useRef)(null);
-  const [active, setActive] = (0, import_react37.useState)(null);
-  const [tooltip, setTooltip] = (0, import_react37.useState)(null);
+  const containerRef = (0, import_react38.useRef)(null);
+  const [active, setActive] = (0, import_react38.useState)(null);
+  const [tooltip, setTooltip] = (0, import_react38.useState)(null);
   const w = typeof width === "number" ? width : 400;
   const h2 = typeof height === "number" ? height : 300;
   const m = {
@@ -9938,7 +9992,7 @@ var ScatterChartComponent = ({
     })
   );
   const drawOrder = bubble ? [...markers].sort((a, b) => b.r - a.r) : markers;
-  const showTip = (0, import_react37.useCallback)(
+  const showTip = (0, import_react38.useCallback)(
     (e, mk) => {
       var _a2, _b2, _c2, _d2;
       setActive(mk.id);
@@ -10086,7 +10140,7 @@ var ScatterChartComponent = ({
     }
   );
 };
-var ScatterChart = import_react37.default.memo(ScatterChartComponent);
+var ScatterChart = import_react38.default.memo(ScatterChartComponent);
 ScatterChart.displayName = "ScatterChart";
 var ScatterChart_default = ScatterChart;
 
@@ -10400,7 +10454,7 @@ function gridTrackMin(columns) {
 function renderChildren(children, renderNode) {
   if (!Array.isArray(children))
     return renderNode(children);
-  return children.map((child, i) => /* @__PURE__ */ (0, import_jsx_runtime38.jsx)(import_react38.default.Fragment, { children: renderNode(child) }, i));
+  return children.map((child, i) => /* @__PURE__ */ (0, import_jsx_runtime38.jsx)(import_react39.default.Fragment, { children: renderNode(child) }, i));
 }
 function toNumber4(v) {
   return typeof v === "number" ? v : Number(v.replace(/,/g, "").trim() || NaN);

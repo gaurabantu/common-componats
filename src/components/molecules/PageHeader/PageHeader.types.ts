@@ -4,6 +4,19 @@ import type { IconSource } from "../../atoms/Icon";
 /** Heading level for the title. `h1` by default — one per page. */
 export type PageHeaderTitleAs = "h1" | "h2" | "h3" | "h4" | "h5" | "h6";
 
+/**
+ * Title type size. `sm` = h2 tokens (18px) · `md` = h1 tokens (22px, today's look) ·
+ * `lg` = display step (28px; `--text-display-size` when the theme defines it).
+ * At ≤ 640px `md` and `sm` render at h2, `lg` steps down to h1.
+ */
+export type PageHeaderTitleSize = "sm" | "md" | "lg";
+
+/**
+ * Title weight override. Omit to keep the h1 token weight (`--text-h1-weight`).
+ * `regular` 400 · `medium` 500 · `semibold` 600 · `bold` 700.
+ */
+export type PageHeaderTitleWeight = "regular" | "medium" | "semibold" | "bold";
+
 /** A secondary page action — rendered as an outlined `Button`, or as a menu item when it overflows. */
 export interface PageHeaderAction {
   /** Visible label (also the menu item text). */
@@ -21,6 +34,16 @@ export interface PageHeaderProps extends Omit<HTMLAttributes<HTMLDivElement>, "t
   title: ReactNode;
   /** @default "h1" */
   titleAs?: PageHeaderTitleAs;
+  /**
+   * Visual size of the title (independent of `titleAs`, which sets the heading level).
+   * @default "md"
+   */
+  titleSize?: PageHeaderTitleSize;
+  /**
+   * Visual weight of the title. When omitted the h1 token weight is used (today's look).
+   * @default undefined
+   */
+  titleWeight?: PageHeaderTitleWeight;
   /** One-line summary under the title. */
   description?: ReactNode;
   /** Usually `<Breadcrumb>` — rendered above the title. */
