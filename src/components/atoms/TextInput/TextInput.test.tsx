@@ -22,6 +22,24 @@ describe("TextInput", () => {
     expect(screen.getByDisplayValue("test value")).toBeInTheDocument();
   });
 
+  it("Show value and Clear are reachable by keyboard and carry no inline style that hides the focus ring", async () => {
+    const onChange = vi.fn();
+    render(<TextInput type="password" showToggleIcon allowClear value="secret" onChange={onChange} />);
+    const clear = screen.getByRole("button", { name: "Clear" });
+    const show = screen.getByRole("button", { name: "Show value" });
+    for (const button of [clear, show]) {
+      expect(button).toHaveClass("ucs-field-affix-button");
+      expect(button.getAttribute("style")).not.toMatch(/\ball:|outline/);
+    }
+    await userEvent.tab();
+    await userEvent.tab();
+    expect(clear).toHaveFocus();
+    await userEvent.tab();
+    expect(show).toHaveFocus();
+    await userEvent.keyboard("{Enter}");
+    expect(screen.getByRole("button", { name: "Hide value" })).toHaveFocus();
+  });
+
   it("headerSearch keeps spaces in the value", async () => {
     const handleChange = vi.fn();
     render(<TextInput validation="headerSearch" type="search" value="" onChange={handleChange} />);

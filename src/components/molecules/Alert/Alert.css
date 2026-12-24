@@ -15,14 +15,21 @@
   gap: var(--space-1);
   min-width: 0;
   padding: var(--space-2);
-  border: 1px solid transparent;
-  border-radius: var(--radius-lg);
-  background: var(--ds-feedback-fill);
+  border: 1px solid var(--ds-alert-border, transparent);
+  border-radius: var(--alert-radius, var(--radius-lg));
+  background: var(--alert-bg, var(--ds-feedback-fill));
   color: var(--color-text-primary);
   font-family: var(--font-family);
   font-size: var(--text-body-size);
   line-height: 1.5;
 }
+
+/* Banner border per status, only where the theme sets it (--alert-*-border-color). */
+.ds-alert[data-variant="neutral"] { --ds-alert-border: var(--alert-neutral-border-color); }
+.ds-alert[data-variant="info"] { --ds-alert-border: var(--alert-info-border-color); }
+.ds-alert[data-variant="success"] { --ds-alert-border: var(--alert-success-border-color); }
+.ds-alert[data-variant="warning"] { --ds-alert-border: var(--alert-warning-border-color); }
+.ds-alert[data-variant="danger"] { --ds-alert-border: var(--alert-danger-border-color); }
 
 .ds-alert[data-appearance="outline"] {
   background: var(--color-bg-surface);

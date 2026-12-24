@@ -26,7 +26,8 @@ export interface IconBoxProps extends Omit<HTMLAttributes<HTMLSpanElement>, "chi
   /** Icon element (inline SVG, `<Icon />`, emoji, or initials). */
   children: ReactNode;
   tone?: IconBoxTone;
-  size?: IconBoxSize;
+  /** A preset, or the box size in px (e.g. `40`, `48`); the icon then scales to about 45% of it. */
+  size?: IconBoxSize | number;
   shape?: IconBoxShape;
   /**
    * Draw the 1px structural border. Default `true` (today's look). Set `false` for a

@@ -62,7 +62,7 @@ const Avatar: React.FC<AvatarProps> = ({
           : status === "busy"
             ? "var(--color-state-error)"
             : status === "away"
-              ? "var(--color-state-warning)"
+              ? "var(--color-warning-edge, var(--color-state-warning))"
               : status === "offline"
                 ? "var(--color-text-secondary)"
                 : "transparent"),

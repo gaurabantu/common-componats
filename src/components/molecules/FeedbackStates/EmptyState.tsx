@@ -18,6 +18,7 @@ export default function EmptyState({
   extra,
   className,
   role = "status",
+  appearance = "plain",
   compact = false,
   size = "md",
   align = "center",
@@ -36,6 +37,7 @@ export default function EmptyState({
         compact && "ds-feedback-shell--compact",
         align === "start" && "ds-feedback-shell--align-start",
         tone !== "neutral" && `ds-feedback-shell--tone-${tone}`,
+        appearance === "outlined" && "ds-feedback-shell--outlined",
         className
       )}
       role={role}

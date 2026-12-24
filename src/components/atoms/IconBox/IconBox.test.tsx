@@ -43,3 +43,26 @@ describe("IconBox", () => {
     expect(box).toHaveAttribute("data-tone", "outline");
   });
 });
+
+describe("IconBox numeric size", () => {
+  it.each([
+    [40, "18px"],
+    [48, "22px"],
+  ])("%ipx box has a %s icon and keeps the caller's style", (size, icon) => {
+    const { container } = render(
+      <IconBox size={size} style={{ margin: 4 }}>
+        x
+      </IconBox>,
+    );
+    const box = container.querySelector<HTMLElement>(".ds-icon-box")!;
+    expect(box.style.getPropertyValue("--icon-box-size")).toBe(`${size}px`);
+    expect(box.style.getPropertyValue("--icon-box-icon")).toBe(icon);
+    expect(box.style.margin).toBe("4px");
+    expect(box).toHaveAttribute("data-size", "custom");
+  });
+
+  it("presets set no inline size", () => {
+    const { container } = render(<IconBox size="lg">x</IconBox>);
+    expect(container.querySelector(".ds-icon-box")).not.toHaveAttribute("style");
+  });
+});

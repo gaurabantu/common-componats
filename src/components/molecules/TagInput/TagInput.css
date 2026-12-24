@@ -25,9 +25,9 @@
   display: block;
   margin-bottom: var(--space-0);
   color: var(--color-text-primary);
-  font-size: var(--text-secondary-size);
-  font-weight: 500;
-  line-height: 1.5;
+  font-size: var(--field-label-size, var(--text-secondary-size));
+  font-weight: var(--field-label-weight, 500);
+  line-height: var(--field-label-line-height, 1.5);
 }
 
 .ds-tag-input__required {
@@ -45,20 +45,20 @@
   min-width: 0;
   min-height: var(--ds-tag-input-h);
   padding: var(--space-0) var(--space-1);
-  border: var(--border-width-default) solid var(--color-border-default);
-  border-radius: var(--radius-control);
-  background: var(--color-bg-surface);
+  border: var(--field-border-width, var(--border-width-default)) solid var(--ucs-field-border, var(--field-border-color, var(--color-border-default)));
+  border-radius: var(--field-radius, var(--radius-control));
+  background: var(--ucs-field-bg, var(--field-bg, var(--color-bg-surface)));
   cursor: text;
   transition: border-color var(--duration-instant) var(--easing-default);
 }
 
 .ds-tag-input__field:hover {
-  border-color: var(--color-text-secondary);
+  border-color: var(--ucs-field-border, var(--field-hover-border-color, var(--color-text-secondary)));
 }
 
 /* Ring on the field when the text box has keyboard focus; chip buttons draw their own ring. */
 .ds-tag-input__field:has(.ds-tag-input__input:focus-visible) {
-  outline: 2px solid var(--color-focus-ring);
+  outline: var(--field-focus-outline, 2px solid var(--color-focus-ring));
   outline-offset: 2px;
 }
 
@@ -67,7 +67,7 @@
 }
 
 .ds-tag-input[data-disabled="true"] .ds-tag-input__field {
-  background: var(--color-bg-page);
+  background: var(--field-disabled-bg, var(--color-bg-page));
   cursor: not-allowed;
 }
 

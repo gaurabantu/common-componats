@@ -63,8 +63,8 @@ export const defaultTheme: CalendarTheme = {
   textDisabled: "var(--color-text-disabled)",
   background: "var(--color-bg-surface)",
   border: "var(--color-border-default)",
-  selectBorder: "var(--color-border-default)",
-  focusRing: "color-mix(in srgb, var(--color-focus-ring) 25%, transparent)",
+  selectBorder: "var(--color-control-border, var(--color-border-default))",
+  focusRing: "var(--color-focus-ring)",
   padding: 12,
   gap: 2,
   cellSize: 36,
@@ -125,6 +125,8 @@ export const toCssValue = (v: number | string | undefined): string | undefined =
 export const themeToCssVars = (theme: CalendarTheme): Record<string, string> => {
   const vars: Record<string, string> = {};
   if (theme.primary) vars["--cal-primary"] = theme.primary;
+  // Accent as text, icon or border on the surface; a custom `primary` keeps its own colour there.
+  if (theme.primary === defaultTheme.primary) vars["--cal-accent-fg"] = "var(--color-day-accent-fg, var(--cal-primary))";
   if (theme.primaryHover) vars["--cal-primary-hover"] = theme.primaryHover;
   if (theme.primaryText) vars["--cal-primary-text"] = theme.primaryText;
   if (theme.rangeBackground) vars["--cal-range-bg"] = theme.rangeBackground;

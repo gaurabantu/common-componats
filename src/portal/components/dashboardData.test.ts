@@ -145,10 +145,10 @@ describe("chart data", () => {
     for (const r of rows.slice(0, COMPLIANCE_REVIEWS.length)) expect(r.source).toMatch(/^_fleet\/VERDICT-[\w-]+\.md:\d+$/);
   });
 
-  it("theme coverage lists the 8 non-base themes with their own blocks", () => {
+  it("theme coverage lists the 10 non-base themes with their own blocks", () => {
     const { rows, baseTokens } = themeCoverage(tokensCss);
     expect(rows.map((r) => r.id).sort()).toEqual(
-      ["blue-mist", "custom", "dark", "green", "green-mist", "infinia-dark", "infinia-light", "mist"].sort(),
+      ["atlas-dark", "atlas-light", "blue-mist", "custom", "dark", "green", "green-mist", "infinia-dark", "infinia-light", "mist"].sort(),
     );
     expect(baseTokens).toBeGreaterThan(100);
     for (const r of rows) expect(r["Tokens set"]).toBeGreaterThan(0);

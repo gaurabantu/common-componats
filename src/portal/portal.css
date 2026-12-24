@@ -1164,7 +1164,8 @@
 }
 [data-theme="dark"] .pt-root,
 [data-theme="infinia-dark"] .pt-root,
-.pt-root:is([data-theme="dark"], [data-theme="infinia-dark"]) {
+[data-theme="atlas-dark"] .pt-root,
+.pt-root:is([data-theme="dark"], [data-theme="infinia-dark"], [data-theme="atlas-dark"]) {
   --pt-chart-1: #338ced;
   --pt-chart-2: #e76624;
   --pt-chart-3: #00a888;

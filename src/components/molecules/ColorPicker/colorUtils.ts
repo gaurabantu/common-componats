@@ -41,9 +41,9 @@ export const DEFAULT_COLOR_PICKER_PALETTE: ColorPickerSwatch[] = [
 
   { value: "#ff4d00", label: "Brand orange", token: "--color-brand-secondary" },
   { value: "#002475", label: "Navy", token: "--color-brand-link" },
-  { value: "#28a745", label: "Success green", token: "--color-state-success" },
+  { value: "#1b722f", label: "Success green", token: "--color-state-success" },
   { value: "#ffc107", label: "Warning yellow", token: "--color-state-warning" },
-  { value: "#dc3545", label: "Error red", token: "--color-state-error" },
+  { value: "#c12131", label: "Error red", token: "--color-state-error" },
 
   { value: "#5b36a3", label: "Lavender", token: "--color-accent-lavender-fg" },
   { value: "#1a6bb5", label: "Sky", token: "--color-accent-sky-fg" },

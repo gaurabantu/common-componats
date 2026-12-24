@@ -24,3 +24,6 @@ export const ICON_BOX_TONES: readonly IconBoxTone[] = [
 ] as const;
 
 export const ICON_BOX_SIZES: readonly IconBoxSize[] = ["sm", "md", "lg", "xl"] as const;
+
+/** Icon size for a numeric box: about 45%, on an even px so it centres cleanly (40 → 18, 48 → 22). */
+export const iconSizeFor = (box: number): number => Math.round((box * 0.45) / 2) * 2;

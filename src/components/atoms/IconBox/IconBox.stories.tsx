@@ -75,3 +75,17 @@ export const Borderless: Story = {
     </div>
   ),
 };
+
+/** `size` also takes a px number, e.g. 40 on cards and 48 on form dialogs. The icon scales with it. */
+export const NumericSize: Story = {
+  render: (args) => (
+    <div className="sb-inline">
+      {[40, 48].map((size) => (
+        <div key={size} className="sb-swatch">
+          <IconBox {...args} size={size} />
+          <span className="sb-swatch-label">{size}px</span>
+        </div>
+      ))}
+    </div>
+  ),
+};

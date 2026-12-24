@@ -1,5 +1,6 @@
 import React from "react";
 import { render, screen, within } from "@testing-library/react";
+import axe from "axe-core";
 import { List, ListItem, isSafeHref } from "./index";
 
 describe("List", () => {
@@ -104,5 +105,34 @@ describe("List", () => {
     expect(list).toHaveAttribute("data-bordered", "false");
     expect(list).toHaveAttribute("data-divided", "false");
     expect(within(list).getAllByRole("listitem")[0]).toHaveAttribute("aria-current", "true");
+  });
+});
+
+describe("List selectionIndicator", () => {
+  it("is left to the theme when omitted, and set on the list when given", () => {
+    const { rerender } = render(<List aria-label="L"><ListItem title="A" selected /></List>);
+    const list = screen.getByRole("list", { name: "L" });
+    expect(list).not.toHaveAttribute("data-selection-indicator");
+    for (const v of ["check", "none"] as const) {
+      rerender(<List aria-label="L" selectionIndicator={v}><ListItem title="A" selected /></List>);
+      expect(list).toHaveAttribute("data-selection-indicator", v);
+    }
+  });
+
+  it("marks rows that can be selected, and exposes only the selected one", async () => {
+    const { container } = render(
+      <List aria-label="L" selectionIndicator="check">
+        <ListItem title="A" selected />
+        <ListItem title="B" selected={false} />
+        <ListItem title="C" />
+      </List>,
+    );
+    const [a, b, c] = screen.getAllByRole("listitem");
+    expect(a).toHaveAttribute("aria-current", "true");
+    expect(a).toHaveTextContent(/^A$/); // the check adds no text
+    expect(b).toHaveAttribute("data-selectable", "true");
+    expect(b).not.toHaveAttribute("aria-current");
+    expect(c).not.toHaveAttribute("data-selectable");
+    expect((await axe.run(container)).violations).toEqual([]);
   });
 });

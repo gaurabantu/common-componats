@@ -28,6 +28,7 @@ export const TableRoot = forwardRef<HTMLTableElement, TableRootProps>(function T
     stickyFirstColumn = false,
     maxHeight,
     flush = false,
+    selectionIndicator,
     children,
     ...rest
   },
@@ -42,6 +43,7 @@ export const TableRoot = forwardRef<HTMLTableElement, TableRootProps>(function T
         stickyFirstColumn && "table-ui--sticky-first-col",
         className,
       )}
+      data-selection-indicator={selectionIndicator}
       {...rest}
     >
       {children}
@@ -103,6 +105,7 @@ export const TableRow = forwardRef<HTMLTableRowElement, TableRowProps>(function 
       className={cls("table-ui-tr", selected && "table-ui-tr--selected", className)}
       aria-selected={selected === undefined ? undefined : selected}
       data-state={selected ? "selected" : undefined}
+      data-selectable={selected === undefined ? undefined : "true"}
       {...rest}
     />
   );

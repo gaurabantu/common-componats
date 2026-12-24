@@ -20,7 +20,7 @@
   */
   (function () {
     "use strict";
-    var THEMES = ["light", "blue", "dark", "green", "mist", "custom", "blue-mist", "green-mist", "infinia-light", "infinia-dark"];
+    var THEMES = ["light", "blue", "dark", "green", "mist", "custom", "blue-mist", "green-mist", "infinia-light", "infinia-dark", "atlas-light", "atlas-dark"];
     var theme = null;
     try {
       var g = new URLSearchParams(window.location.search).get("globals") || "";
@@ -37,7 +37,7 @@
     }
     if (!theme || theme === "light") return;
     document.documentElement.setAttribute("data-theme", theme);
-    if (theme === "dark" || theme === "infinia-dark") document.documentElement.style.colorScheme = "dark";
+    if (theme === "dark" || theme === "infinia-dark" || theme === "atlas-dark") document.documentElement.style.colorScheme = "dark";
   })();
 </script>
 <meta

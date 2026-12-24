@@ -11,6 +11,18 @@
   max-width: 100%;
 }
 
+/* Title face from the theme; zero specificity, `inherit` (as before) when the hooks are unset. */
+:where(.modal-title) {
+  font-family: var(--modal-title-family, inherit);
+  font-weight: var(--modal-title-weight, inherit);
+  line-height: var(--modal-title-line-height, inherit);
+}
+
+/* Confirm (lg) and cancel (md) share one height where the theme sets it. */
+.modal-footer .btn-size-lg {
+  min-height: var(--modal-action-height, var(--button-height-lg));
+}
+
 .modal-description {
   margin: var(--space-0) 0 0;
   font-size: var(--text-body-size);

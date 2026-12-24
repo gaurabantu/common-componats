@@ -2,6 +2,8 @@ import type { Meta, StoryObj } from "@storybook/react";
 import React, { useEffect, useState } from "react";
 import AppSidebar from "./index";
 import Icon from "../../atoms/Icon";
+import Button from "../../atoms/Button";
+import { Menu, MenuContent, MenuItem, MenuTrigger } from "../Menu";
 import type { AppSidebarNavItem, AppSidebarSection } from "./AppSidebar.types";
 
 const gridIcon = (
@@ -184,7 +186,6 @@ export const Playground: Story = {
     collapsed: false,
     showCollapseToggle: true,
     responsive: true,
-    widthExpanded: 320,
     widthCollapsed: 64,
     navLabel: "Main navigation",
     footerLayout: "profileFirst",
@@ -473,6 +474,68 @@ export const ToggleAtEnd: Story = {
           subtitle: "Workspace",
         }}
         sections={sections}
+      />
+    );
+  },
+};
+
+const dots = (
+  <svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden focusable="false">
+    <circle cx="3" cy="8" r="1.25" />
+    <circle cx="8" cy="8" r="1.25" />
+    <circle cx="13" cy="8" r="1.25" />
+  </svg>
+);
+
+const rowMenu = (name: string) => (
+  <Menu>
+    <MenuTrigger asChild>
+      <Button size="xs" variant="ghost" icon={dots} ariaLabel={`Options for ${name}`} />
+    </MenuTrigger>
+    <MenuContent placement="bottom-end">
+      <MenuItem>Rename</MenuItem>
+      <MenuItem>Pin</MenuItem>
+      <MenuItem variant="danger">Delete</MenuItem>
+    </MenuContent>
+  </Menu>
+);
+
+/**
+ * `chevronPosition="start"`, row `actions` (a sibling of the row button: hover, Tab to it, or touch) and an empty
+ * group (`children: []` + `emptyLabel`).
+ */
+export const ProjectsWithRowActions: Story = {
+  render: function Render() {
+    const [active, setActive] = useState("budget");
+    return (
+      <AppSidebar
+        fixed={false}
+        density="compact"
+        chevronPosition="start"
+        activeItemId={active}
+        onItemSelect={(id) => setActive(id)}
+        header={{ title: "Workspace" }}
+        sections={[
+          {
+            id: "projects",
+            tier: "primary",
+            grouping: "label",
+            label: "Projects",
+            items: [
+              {
+                id: "launch",
+                label: "Launch plan",
+                defaultExpanded: true,
+                actions: rowMenu("Launch plan"),
+                children: [
+                  { id: "budget", label: "Budget questions for the second quarter", actions: rowMenu("Budget questions") },
+                  { id: "copy", label: "Website copy", actions: rowMenu("Website copy") },
+                ],
+              },
+              { id: "research", label: "Research", defaultExpanded: true, children: [], emptyLabel: "No chats yet", actions: rowMenu("Research") },
+            ],
+          },
+        ]}
       />
     );
   },

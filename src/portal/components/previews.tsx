@@ -26,6 +26,12 @@ import {
   Button,
   ButtonGroup,
   SplitButton,
+  AttachmentCard,
+  ChatComposer,
+  ChatMessage,
+  PresenceCursor,
+  RunSteps,
+  SectionLock,
   Calendar,
   Card,
   CardContent,
@@ -156,6 +162,49 @@ export const PREVIEWS: Record<string, Preview> = {
         Month
       </Button>
     </ButtonGroup>
+  )),
+  ChatComposer: live(() => (
+    <div style={{ width: 220 }}>
+      <ChatComposer placeholder="Ask anything" />
+    </div>
+  )),
+  ChatMessage: live(() => (
+    <div style={{ width: 220, display: "grid", gap: "var(--space-1)" }}>
+      <ChatMessage from="user" text="Summarise Q3" />
+      <ChatMessage from="assistant" text="Revenue grew 12%." />
+    </div>
+  )),
+  AttachmentCard: live(() => (
+    <div style={{ width: 220 }}>
+      <AttachmentCard name="Q3 report.pdf" kind="pdf" meta="PDF · 1.2 MB" />
+    </div>
+  )),
+  RunSteps: live(() => (
+    <RunSteps
+      announce={false}
+      steps={[
+        { id: "1", label: "Read files", status: "done" },
+        { id: "2", label: "Draft summary", status: "running" },
+        { id: "3", label: "Review", status: "pending" },
+      ]}
+    />
+  )),
+  Presence: live(() => (
+    <div style={{ display: "grid", gap: "var(--space-2)", paddingTop: "var(--space-3)" }}>
+      <span style={{ position: "relative", color: "var(--color-text-primary)" }}>
+        Shared draft
+        <PresenceCursor name="Maya" color="var(--color-avatar-2)" />
+      </span>
+      <SectionLock actor="Maya" />
+    </div>
+  )),
+  SidePanel: schematic(() => (
+    <div style={{ display: "flex", width: 220, height: 96, border: "1px solid var(--color-border-subtle)", borderRadius: "var(--radius-md)", overflow: "hidden" }}>
+      <span style={{ flex: 1, background: "var(--color-bg-page)" }} />
+      <span style={{ width: 84, padding: "var(--space-1)", borderInlineStart: "1px solid var(--color-border-subtle)", background: "var(--color-bg-surface)" }}>
+        <TextView variant="small">Details</TextView>
+      </span>
+    </div>
   )),
   SplitButton: live(() => (
     <SplitButton

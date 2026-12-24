@@ -21,6 +21,9 @@
   --app-topbar-pad-x: var(--space-2, 16px);
   --app-topbar-gap-actions: 10px;
   --app-topbar-search-shell: var(--app-shell-topbar-search-shell, var(--app-topbar-bg-elevated));
+  /* The bar hairline is too light for a field edge; the search uses the theme's field border. */
+  --app-topbar-search-border: var(--field-border-color, var(--color-border-default));
+  --app-topbar-search-placeholder: var(--field-placeholder-fg, var(--app-topbar-text-muted));
 
   box-sizing: border-box;
   width: 100%;
@@ -47,13 +50,24 @@
   --app-topbar-bg: var(--color-noir-100);
   --app-topbar-bg-elevated: var(--color-noir-80);
   --app-topbar-text: var(--color-on-noir, var(--color-text-on-primary));
-  --app-topbar-text-muted: var(--color-noir-20);
+  --app-topbar-text-muted: var(--on-dark-text-muted, var(--color-noir-20));
   --app-topbar-border: rgba(255, 255, 255, 0.08);
   --app-topbar-hover: rgba(255, 255, 255, 0.06);
   --app-topbar-active-bg: rgba(255, 255, 255, 0.1);
   --app-topbar-shadow: 0 1px 0 var(--app-topbar-border);
   --app-topbar-search-shell: var(--color-noir-80);
-  --app-topbar-focus-ring: var(--color-focus-ring);
+  --app-topbar-focus-ring: var(--on-dark-focus-ring, var(--color-focus-ring));
+  --app-topbar-search-border: var(--on-dark-field-border-color, color-mix(in srgb, var(--app-topbar-text) 45%, transparent));
+  --app-topbar-search-placeholder: var(--app-topbar-text-muted);
+  /* Outline actions: the theme's ink outline is invisible on this bar */
+  --button-outline-primary-border: var(--app-topbar-text);
+  --button-outline-primary-text: var(--app-topbar-text);
+  --button-outline-primary-hover-bg: var(--app-topbar-hover);
+  --button-outline-primary-active-bg: var(--app-topbar-active-bg);
+  --button-outline-secondary-border: var(--app-topbar-text-muted);
+  --button-outline-secondary-text: var(--app-topbar-text);
+  --button-outline-secondary-hover-bg: var(--app-topbar-hover);
+  --button-outline-secondary-active-bg: var(--app-topbar-active-bg);
 }
 
 .app-topbar__inner {
@@ -101,7 +115,7 @@
   font-size: var(--text-h3-size, 1.125rem);
   line-height: var(--text-h3-line, 1.35);
   font-weight: 600;
-  color: var(--app-shell-topbar-text, var(--app-topbar-text, var(--color-text-primary)));
+  color: var(--app-topbar-text, var(--color-text-primary));
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -143,6 +157,21 @@
   --color-bg-surface: var(--app-topbar-search-shell);
   --color-border-default: var(--app-topbar-border);
   --button-primary-focus-ring: var(--app-topbar-focus-ring);
+  --field-border-color: var(--app-topbar-search-border);
+  --field-placeholder-fg: var(--app-topbar-search-placeholder);
+}
+
+/* A field reads the theme's --field-* hooks before --color-bg-surface, so a theme that sets them must
+   also say how a field looks on the always-dark bar. Hook unset = the re-scoped surface above applies. */
+.app-topbar--dark .app-topbar__search {
+  --field-bg: var(--on-dark-field-bg);
+  --field-hover-bg: var(--on-dark-field-hover-bg);
+  --field-focus-bg: var(--on-dark-field-hover-bg);
+  --field-disabled-bg: var(--on-dark-field-hover-bg);
+  --field-hover-border-color: var(--on-dark-field-hover-border-color);
+  --field-focus-border-color: var(--on-dark-focus-ring);
+  --field-disabled-fg: var(--on-dark-field-border-color);
+  --shadow-field-focus: var(--on-dark-shadow-field-focus);
 }
 
 .app-topbar__mobile-search {

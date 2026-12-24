@@ -342,3 +342,9 @@ export const DrawerWithHandle: Story = {
   render: (args) => <WithTrigger {...args} label="Open bottom drawer" />,
   args: { side: "bottom", handle: true, title: "Bottom drawer", size: "md" },
 };
+
+/** `width` sets an exact panel width (px number or CSS length) instead of a `size` preset. For a docked panel use `SidePanel`. */
+export const CustomWidth: Story = {
+  render: (args) => <WithTrigger {...args} label="Open 360px drawer" />,
+  args: { title: "Details", width: 360 },
+};

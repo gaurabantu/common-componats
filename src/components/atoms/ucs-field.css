@@ -1,0 +1,80 @@
+/* Field state hooks — shared by every field shell (`.ucs-field` on Input / Select / TextArea / DatePicker;
+   the CSS-drawn fields by class). Each state only fills a private --ucs-field-* variable from its theme
+   hook; with the hook unset the variable is invalid and the component's own value applies. */
+:is(.ucs-field, .ds-combobox__trigger, .ds-number-input__field, .ds-time-picker__field, .ds-tag-input__field):hover {
+  --ucs-field-bg: var(--field-hover-bg);
+}
+/* CSS-drawn fields have their own :hover rule for this hook. A success / warning border stays. */
+.ucs-field:hover:not([data-invalid="true"], [data-status], [data-disabled="true"], :disabled) {
+  --ucs-field-border: var(--field-hover-border-color);
+}
+:is(.ucs-field, .ds-combobox__trigger, .ds-number-input__field, .ds-time-picker__field, .ds-tag-input__field):focus-within {
+  --ucs-field-bg: var(--field-focus-bg);
+}
+:is(.ucs-field, .ds-combobox__trigger, .ds-number-input__field, .ds-time-picker__field, .ds-tag-input__field):focus-within:not([data-invalid="true"], [data-status]) {
+  --ucs-field-border: var(--field-focus-border-color);
+}
+:is(
+  .ucs-field:is([data-disabled="true"], :disabled),
+  .ds-combobox__trigger:disabled,
+  .ds-number-input[data-disabled="true"] .ds-number-input__field,
+  .ds-time-picker[data-disabled="true"] .ds-time-picker__field,
+  .ds-tag-input[data-disabled="true"] .ds-tag-input__field
+) {
+  --ucs-field-border: var(--field-disabled-border-color);
+}
+.ucs-field.ucs-field[data-invalid="true"] {
+  --ucs-field-border: var(--field-error-border-color);
+}
+.ucs-field[data-disabled="true"] {
+  --ucs-field-bg: var(--field-disabled-bg);
+}
+/* Halo — zero specificity; with the hook unset `revert-layer` keeps a host's `@layer` shadow. */
+:where(.ucs-field, .ds-combobox__trigger, .ds-number-input__field, .ds-time-picker__field, .ds-tag-input__field, .otp-box-input, .otp-box-cell):where(:focus-within) {
+  box-shadow: var(--shadow-field-focus, revert-layer);
+}
+:where(
+  .ucs-field[data-invalid="true"],
+  .ds-input-search--filled.ds-input-search--invalid .ds-input-search__field,
+  .ds-combobox[data-status="error"] .ds-combobox__trigger,
+  .ds-number-input[data-invalid="true"] .ds-number-input__field,
+  .ds-time-picker[data-invalid="true"] .ds-time-picker__field,
+  .ds-tag-input[data-invalid="true"] .ds-tag-input__field,
+  .otp-box--error .otp-box-input,
+  .otp-box--error .otp-box-cell
+) {
+  box-shadow: var(--shadow-field-error, revert-layer);
+}
+
+/* Placeholder. Without a colour the browser grey #757575 applies: 3.19:1 on the dark field, 3.49:1 on the
+   classic page. The theme hook wins, then the readable de-emphasised text colour. */
+:is(.ucs-field input, .ucs-field-input, .ds-input-search__field input, textarea.ucs-field)::placeholder {
+  color: var(--field-placeholder-fg, var(--color-text-tertiary));
+  opacity: 1;
+}
+
+/* Icon button inside a field (DatePicker calendar toggle) */
+.ucs-field-button:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 0;
+}
+
+/* Clear and Show value buttons inside Input. The reset lives here and not inline: an inline `all: unset`
+   also removes the focus outline, and no stylesheet rule can bring it back. The ring is drawn inside the
+   button, as the field clips what overflows. */
+.ucs-field-affix-button {
+  all: unset;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  box-sizing: border-box;
+  height: 100%;
+  cursor: pointer;
+  color: inherit;
+}
+.ucs-field-affix-button:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: -2px;
+  border-radius: var(--radius-sm);
+}

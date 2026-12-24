@@ -1,0 +1,51 @@
+DIFF design-system-molecules-attachmentcard--playground 41 
+   motion count 2/12
+   rest:classic count 2/12
+   rest:blue count 2/12
+   rest:dark count 2/12
+DIFF design-system-molecules-attachmentcard--row 41 
+   motion count 2/52
+   rest:classic count 2/52
+   rest:blue count 2/52
+   rest:dark count 2/52
+DIFF design-system-molecules-attachmentcard--compact 41 
+   motion count 2/38
+   rest:classic count 2/38
+   rest:blue count 2/38
+   rest:dark count 2/38
+DIFF design-system-molecules-attachmentcard--image-sizes 41 
+   motion count 2/12
+   rest:classic count 2/12
+   rest:blue count 2/12
+   rest:dark count 2/12
+DIFF design-system-molecules-attachmentcard--interactive-and-removable 41 
+   motion count 2/65
+   rest:classic count 2/65
+   rest:blue count 2/65
+   rest:dark count 2/65
+DIFF design-system-molecules-attachmentcard--broken-image 41 
+   motion count 2/12
+   rest:classic count 2/12
+   rest:blue count 2/12
+   rest:dark count 2/12
+DIFF design-system-molecules-card--selected-variants 41 
+   motion count 2/22
+   rest:classic count 2/22
+   rest:blue count 2/22
+   rest:dark count 2/22
+DIFF design-system-molecules-table--selection-check 41 
+   motion count 2/33
+   rest:classic count 2/33
+   rest:blue count 2/33
+   rest:dark count 2/33
+DIFF design-system-molecules-table--selection-with-checkbox 41 
+   motion count 2/45
+   rest:classic count 2/45
+   rest:blue count 2/45
+   rest:dark count 2/45
+DIFF design-system-molecules-table--opened-row 41 
+   motion count 2/52
+   rest:classic count 2/52
+   rest:blue count 2/52
+   rest:dark count 2/52
+DONE shard 0 stories 55 with diffs 10 snapshots 2255

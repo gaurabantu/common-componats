@@ -39,6 +39,8 @@ export const BUILT_IN_THEMES: readonly ThemeDefinition[] = [
   { id: "green-mist", label: "Green + mist", mode: "light", dataTheme: "green-mist", pair: "dark", family: "Governance" },
   { id: "infinia-light", label: "Infinia light", mode: "light", dataTheme: "infinia-light", pair: "infinia-dark", family: "Infinia", description: "Xalion Forma UI v1.1.0 — white, black, #FFD400" },
   { id: "infinia-dark", label: "Infinia dark", mode: "dark", dataTheme: "infinia-dark", pair: "infinia-light", family: "Infinia", description: "Xalion Forma UI v1.1.0 — dark" },
+  { id: "atlas-light", label: "Atlas light", mode: "light", dataTheme: "atlas-light", pair: "atlas-dark", family: "Atlas", description: "Atlas Design System, Light v0.1 — indigo brand on warm mist" },
+  { id: "atlas-dark", label: "Atlas dark", mode: "dark", dataTheme: "atlas-dark", pair: "atlas-light", family: "Atlas", description: "Atlas Design System — indigo brand on warm near-black" },
 ];
 
 /** Preference value that follows the OS light/dark setting. */

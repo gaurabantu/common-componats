@@ -1,0 +1,8 @@
+w 1280 existing-theme contexts 121 tokens changed value (had value before): []
+new tokens with a value in old themes: --space-1-5 --radius-2xl --radius-3xl --font-family-title --easing-in-out --color-icon-primary --color-icon-secondary --color-icon-disabled --color-icon-inverse --color-icon-brand --color-icon-danger --color-icon-success --color-icon-warning --color-text-inverse-secondary --color-text-link-inverse --color-border-brand --color-bg-brand-subtle
+nested leaks 0 []
+atlas-dark same as classic colour: --button-group-divider=color-mix(in srgb, currentColor 35%, transparent)
+atlas-light same as classic colour: --button-group-divider=color-mix(in srgb, currentColor 35%, transparent)
+w 375 existing-theme contexts 121 tokens changed value (had value before): []
+new tokens with a value in old themes: --space-1-5 --radius-2xl --radius-3xl --font-family-title --easing-in-out --color-icon-primary --color-icon-secondary --color-icon-disabled --color-icon-inverse --color-icon-brand --color-icon-danger --color-icon-success --color-icon-warning --color-text-inverse-secondary --color-text-link-inverse --color-border-brand --color-bg-brand-subtle
+nested leaks 0 []

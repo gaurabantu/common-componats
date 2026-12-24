@@ -5,6 +5,14 @@ export function getDefaultMaxLength(validation: ValidationType): number {
   return defaultMaxLength[validation] ?? 255;
 }
 
+/** Shell corner: an explicit `rounded` wins; omitted = the theme's field corner, else `fallback`. */
+export function fieldCorner(
+  rounded: TextInputProps["rounded"] | undefined,
+  fallback: NonNullable<TextInputProps["rounded"]>,
+): string | 0 {
+  return rounded === undefined ? `var(--field-radius, ${roundedToCssCorner(fallback)})` : roundedToCssCorner(rounded);
+}
+
 /** Same resolver as field shell — use so trailing rails (e.g. search action) match `TextInput rounded`. */
 export function roundedToCssCorner(
   rounded: TextInputProps["rounded"] | undefined,

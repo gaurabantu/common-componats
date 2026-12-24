@@ -216,9 +216,9 @@ const ButtonImpl = React.forwardRef<ButtonElement, ButtonProps>(function Button(
   const finalIconHeight = iconHeight ?? iconSizeDefaults.height;
 
   if (isExpandable) {
-    // Collapsed: square at the tier height (1.5px border each side); open: the tier's normal padding.
+    // Collapsed: square at the tier height (border on each side); open: the tier's normal padding.
     const iconW = typeof finalIconWidth === "number" ? `${finalIconWidth}px` : finalIconWidth;
-    styleOverrides["--btn-expand-pad"] = `calc((var(--button-height-${sizeKey}) - ${iconW}) / 2 - 1.5px)`;
+    styleOverrides["--btn-expand-pad"] = `calc((var(--button-height-${sizeKey}) - ${iconW}) / 2 - var(--button-border-width, 1.5px))`;
     styleOverrides["--btn-expand-pad-open"] = `var(--button-padding-x-${sizeKey})`;
   }
 

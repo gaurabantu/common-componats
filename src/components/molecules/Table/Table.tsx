@@ -59,6 +59,7 @@ function TableInner<T extends Record<string, unknown>>({
   selectionMode = "none",
   selectedRowKeys,
   selectedRow,
+  selectionIndicator,
   onSelectionChange,
   onRowSelect,
   onRowClick,
@@ -249,6 +250,8 @@ function TableInner<T extends Record<string, unknown>>({
   const shouldUseSkeleton = loading && loadingVariant === "skeleton";
   const showLoadingOverlay = loading && loadingVariant !== "skeleton";
   const extraColumnsCount = (expandable ? 1 : 0) + (selectionMode !== "none" ? 1 : 0);
+  /** Rows are marked by the app (`selectedRowKeys`) and there is no checkbox or radio to show it. */
+  const marksRows = selectionMode === "none" && (selectedRowKeys !== undefined || selectedRow !== undefined);
   const tableInlineStyle: React.CSSProperties | undefined = scroll?.x
     ? { minWidth: typeof scroll.x === "number" ? `${scroll.x}px` : scroll.x }
     : undefined;
@@ -270,6 +273,8 @@ function TableInner<T extends Record<string, unknown>>({
         className
       )}
       style={tableInlineStyle}
+      data-selection-indicator={selectionIndicator}
+      data-check-column={marksRows ? (expandable ? "2" : "1") : undefined}
     >
       <TableHeader
         expandable={Boolean(expandable)}
@@ -302,6 +307,7 @@ function TableInner<T extends Record<string, unknown>>({
                   rowKeyValue={rk}
                   selectionMode={selectionMode}
                   selected={selectedSet.has(rk)}
+                  exposeSelected={marksRows}
                   expandable={expandable}
                   isExpanded={expandedSet.has(rk)}
                   visibleColumns={visibleColumns}

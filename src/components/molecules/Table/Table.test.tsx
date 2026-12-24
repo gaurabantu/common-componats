@@ -291,3 +291,57 @@ describe("Table — accessibility regressions (Sprint 8 H-TABLE-1/2)", () => {
     expect(th.querySelector(".visually-hidden")).not.toBeNull();
   });
 });
+
+describe("selectionIndicator", () => {
+  const rows = (selected?: boolean) => (
+    <TableBody>
+      <TableRow selected={selected}><TableCell>A</TableCell></TableRow>
+      <TableRow selected={selected === undefined ? undefined : false}><TableCell>B</TableCell></TableRow>
+    </TableBody>
+  );
+
+  it("is left to the theme when omitted, and set on the table when given", () => {
+    const { rerender } = render(<TableRoot>{rows(true)}</TableRoot>);
+    expect(screen.getByRole("table")).not.toHaveAttribute("data-selection-indicator");
+    for (const v of ["check", "none"] as const) {
+      rerender(<TableRoot selectionIndicator={v}>{rows(true)}</TableRoot>);
+      expect(screen.getByRole("table")).toHaveAttribute("data-selection-indicator", v);
+    }
+  });
+
+  it("marks rows that can be selected, adds no text and keeps aria-selected", () => {
+    const { rerender } = render(<TableRoot selectionIndicator="check">{rows(true)}</TableRoot>);
+    const [a, b] = screen.getAllByRole("row");
+    expect(a).toHaveAttribute("aria-selected", "true");
+    expect(b).toHaveAttribute("aria-selected", "false");
+    for (const r of [a, b]) expect(r).toHaveAttribute("data-selectable", "true");
+    expect(a).toHaveTextContent(/^A$/);
+    rerender(<TableRoot>{rows()}</TableRoot>);
+    for (const r of screen.getAllByRole("row")) expect(r).not.toHaveAttribute("data-selectable");
+  });
+
+  it("data Table: rows marked by the app expose aria-selected and name the column for the mark", () => {
+    const base = { columns, data, searchable: false, pagination: false as const };
+    const { rerender, container } = render(<Table {...base} selectedRowKeys={["1"]} selectionIndicator="check" />);
+    const table = () => screen.getByRole("table");
+    expect(table()).toHaveAttribute("data-check-column", "1");
+    expect(table()).toHaveAttribute("data-selection-indicator", "check");
+    expect([...container.querySelectorAll("tbody tr")].map((r) => r.getAttribute("aria-selected"))).toEqual(["true", "false"]);
+    rerender(<Table {...base} selectedRowKeys={[]} expandable={{ expandedRowRender: () => "x" }} />);
+    expect(table()).toHaveAttribute("data-check-column", "2");
+  });
+
+  it("data Table: no mark next to built-in checkboxes or radios, or without selected keys", () => {
+    const base = { columns, data, searchable: false, pagination: false as const };
+    const { rerender, container } = render(<Table {...base} />);
+    const none = () => {
+      expect(screen.getByRole("table")).not.toHaveAttribute("data-check-column");
+      expect(container.querySelector("tbody tr[aria-selected]")).toBeNull();
+    };
+    none();
+    for (const selectionMode of ["multiple", "single"] as const) {
+      rerender(<Table {...base} selectionMode={selectionMode} selectedRowKeys={["1"]} selectionIndicator="check" />);
+      none();
+    }
+  });
+});

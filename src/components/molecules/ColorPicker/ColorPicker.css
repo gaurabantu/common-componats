@@ -84,12 +84,17 @@
   width: 7.5rem;
   height: var(--button-height-sm, 1.875rem);
   padding: 0 var(--space-1, 8px);
-  border: 1px solid var(--color-border-default);
+  border: 1px solid var(--field-border-color, var(--color-border-default));
   border-radius: var(--radius-control, 6px);
   background: var(--color-bg-surface);
   color: var(--color-text-primary);
   font-family: var(--font-family-mono, ui-monospace, monospace);
   font-size: var(--text-secondary-size, 0.8125rem);
+}
+
+.ucs-color-picker__hex::placeholder {
+  color: var(--field-placeholder-fg, var(--color-text-tertiary));
+  opacity: 1;
 }
 
 .ucs-color-picker__hex:focus-visible {

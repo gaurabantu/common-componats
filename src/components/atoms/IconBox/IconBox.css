@@ -53,7 +53,7 @@
 
 .ds-icon-box[data-tone="primary"] {
   --icon-box-bg: color-mix(in srgb, var(--color-theme-primary) 12%, var(--color-bg-surface));
-  --icon-box-fg: var(--color-theme-primary);
+  --icon-box-fg: var(--color-icon-brand, var(--color-theme-primary));
   --icon-box-border: transparent;
 }
 

@@ -85,11 +85,11 @@ describe("ThemeScope", () => {
 });
 
 describe("ThemeShowcase", () => {
-  it("renders all ten themes as tiles and marks the document theme as active", () => {
+  it("renders all twelve themes as tiles and marks the document theme as active", () => {
     document.documentElement.setAttribute("data-theme", "infinia-dark");
     render(<ThemeShowcase sections={["compare"]} />);
     const tiles = screen.getAllByRole("button", { name: /theme, (light|dark)/ });
-    expect(tiles).toHaveLength(10);
+    expect(tiles).toHaveLength(12);
     expect(SHOWCASE_THEMES.map((t) => t.id)).toEqual([
       "light",
       "blue",
@@ -101,6 +101,8 @@ describe("ThemeShowcase", () => {
       "green-mist",
       "infinia-light",
       "infinia-dark",
+      "atlas-light",
+      "atlas-dark",
     ]);
     const active = tiles.filter((t) => t.getAttribute("aria-pressed") === "true");
     expect(active).toHaveLength(1);

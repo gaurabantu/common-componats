@@ -16,7 +16,7 @@
 .tv-color-primary { color: var(--color-text-primary); }
 .tv-color-secondary { color: var(--color-text-secondary); }
 .tv-color-success { color: var(--color-state-success); }
-.tv-color-warning { color: var(--color-state-warning); }
+.tv-color-warning { color: var(--color-text-warning, var(--color-state-warning)); }
 .tv-color-error { color: var(--color-state-error); }
 
 /* Weight, leading, tracking, alignment, case and decoration — also real CSS since 0.0.17.

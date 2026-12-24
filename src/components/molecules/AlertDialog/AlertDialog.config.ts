@@ -11,7 +11,7 @@ export const alertDialogVariantConfig = {
   },
   warning: {
     icon: "⚠",
-    iconColor: "var(--color-state-warning)",
+    iconColor: "var(--color-warning-edge, var(--color-state-warning))",
     bgColor: "color-mix(in srgb, var(--color-state-warning) 10%, transparent)",
   },
   error: {

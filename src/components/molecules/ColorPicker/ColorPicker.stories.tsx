@@ -29,7 +29,7 @@ export const Playground: Story = {
 
 export const Controlled: Story = {
   render: (args) => {
-    const [hex, setHex] = useState("#28a745");
+    const [hex, setHex] = useState("#1b722f");
     return (
       <div style={{ display: "grid", gap: 8 }}>
         <ColorPicker {...args} label="Fill" value={hex} onChange={setHex} showNativePicker />

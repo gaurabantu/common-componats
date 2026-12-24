@@ -26,6 +26,7 @@
   --sidebar-item-gap: 8px;
   --sidebar-section-gap: 24px;
   --sidebar-pad-x: var(--app-sidebar-pad-x, 16px);
+  --sidebar-item-pad-x: var(--app-sidebar-item-pad-x, var(--sidebar-pad-x));
   --sidebar-radius-item: var(--app-sidebar-radius-item, 6px);
   --sidebar-transition: var(--duration-fast, 200ms) var(--easing-default);
   --sidebar-icon: 24px;
@@ -276,7 +277,7 @@
 }
 
 .app-sidebar__section-label {
-  padding: 0 var(--sidebar-pad-x) 8px;
+  padding: 0 var(--sidebar-item-pad-x) 8px;
   font-size: 0.6875rem;
   font-weight: 600;
   letter-spacing: 0.06em;
@@ -293,7 +294,7 @@
   width: 100%;
   min-height: var(--space-3, 24px);
   margin: 0 0 var(--space-0, 4px);
-  padding: var(--space-0, 4px) var(--sidebar-pad-x);
+  padding: var(--space-0, 4px) var(--sidebar-item-pad-x);
   box-sizing: border-box;
   border: none;
   border-radius: var(--sidebar-radius-item);
@@ -386,15 +387,15 @@
   align-items: center;
   gap: var(--sidebar-item-gap);
   width: 100%;
-  min-height: 44px;
-  padding: 10px var(--sidebar-pad-x);
+  min-height: var(--app-sidebar-item-height, 44px);
+  padding: var(--app-sidebar-item-pad-y, 10px) var(--sidebar-item-pad-x);
   box-sizing: border-box;
   border: none;
   border-radius: var(--sidebar-radius-item);
   background: transparent;
   color: var(--sidebar-text);
   font-family: var(--font-sans, "Inter", system-ui, sans-serif);
-  font-size: 0.9375rem;
+  font-size: var(--app-sidebar-item-font-size, 0.9375rem);
   font-weight: 500;
   text-align: left;
   text-decoration: none;
@@ -483,7 +484,72 @@
   height: var(--sidebar-chevron-size);
 }
 
+/* Row actions (item.actions): beside the control, over the space it reserves on the right. */
+.app-sidebar__row {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+/* .app-sidebar prefix: must beat the compact density padding below. */
+.app-sidebar .app-sidebar__row > .app-sidebar__link,
+.app-sidebar .app-sidebar__row > .app-sidebar__parent {
+  padding-inline-end: calc(var(--app-sidebar-row-actions-width, 32px) + 8px);
+}
+
+.app-sidebar__row-actions {
+  position: absolute;
+  inset-inline-end: 4px;
+  display: inline-flex;
+  align-items: center;
+  /* Opacity only: the buttons stay in the tab order, and focus reveals them. */
+  opacity: 0;
+  transition: opacity var(--duration-instant, 100ms) var(--easing-default);
+}
+
+.app-sidebar__row:hover > .app-sidebar__row-actions,
+.app-sidebar__row:focus-within > .app-sidebar__row-actions,
+.app-sidebar__row-actions:has([aria-expanded="true"]) {
+  opacity: 1;
+}
+
+.app-sidebar__row:hover > .app-sidebar__link:not(:disabled, .app-sidebar__link--active),
+.app-sidebar__row:hover > .app-sidebar__parent:not(:disabled, .app-sidebar__parent--active) {
+  background: var(--sidebar-hover);
+}
+
+/* On a dark rail the page's ink ghost button is invisible (1.12:1) */
+.app-sidebar__row-actions :is(button, a).btn-ghost:not(:disabled) {
+  color: var(--app-sidebar-row-action-fg, var(--color-text-primary));
+}
+
+.app-sidebar__row-actions :is(button, a).btn-ghost:hover:not(:disabled) {
+  background-color: var(--app-sidebar-row-action-hover-bg, var(--color-theme-surface-hover));
+}
+
+.app-sidebar__row-actions :is(button, a).btn-ghost:active:not(:disabled) {
+  background-color: var(--app-sidebar-row-action-hover-bg, var(--button-ghost-active-bg, var(--color-mist-40)));
+}
+
+.app-sidebar__row-actions :is(button, a).btn-base:focus-visible {
+  outline-color: var(--sidebar-focus);
+}
+
+@media (hover: none) {
+  .app-sidebar__row-actions {
+    opacity: 1;
+  }
+}
+
+.app-sidebar__empty {
+  padding: var(--app-sidebar-item-pad-y, 10px) var(--sidebar-item-pad-x);
+  color: var(--sidebar-text-muted);
+  font-size: 0.8125rem;
+  line-height: 1.4;
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .app-sidebar__row-actions,
   .app-sidebar__chevron,
   .app-sidebar__section-chevron {
     transition: none;
@@ -504,7 +570,7 @@
   align-items: center;
   gap: var(--sidebar-item-gap);
   margin-top: var(--sidebar-item-gap);
-  padding: 8px var(--sidebar-pad-x);
+  padding: 8px var(--sidebar-item-pad-x);
   min-height: 40px;
   border: 1px dashed var(--sidebar-create-dash);
   border-radius: var(--sidebar-radius-item);
@@ -860,7 +926,7 @@
 .app-sidebar--compact .app-sidebar__parent {
   gap: 12px;
   min-height: var(--app-sidebar-compact-row-height, 32px);
-  padding: var(--app-sidebar-compact-row-pad-y, 6px) var(--sidebar-pad-x);
+  padding: var(--app-sidebar-compact-row-pad-y, 6px) var(--sidebar-item-pad-x);
   font-size: var(--app-sidebar-compact-font-size, 0.875rem);
   font-weight: var(--app-sidebar-compact-font-weight, 400);
   color: var(--sidebar-text);

@@ -28,7 +28,7 @@ function luminance(hex: string): number {
 
 const FILLS = ["--color-mist-20", "--color-mist-40", "--color-mist-60", "--color-mist-80", "--color-mist-100"];
 
-describe.each(["dark", "infinia-dark"])("%s theme neutral fills", (id) => {
+describe.each(["dark", "infinia-dark", "atlas-dark"])("%s theme neutral fills", (id) => {
   const decls = block(id);
   it.each(FILLS)("%s is defined and dark", (token) => {
     const value = decls[token];

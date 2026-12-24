@@ -15,6 +15,11 @@ export interface DrawerProps {
   side?: DrawerSide;
   /** Panel width (left/right) or height (top/bottom). At ≤ 480px left/right drawers are always full width. @default "md" */
   size?: DrawerSize;
+  /**
+   * Panel width instead of the `size` preset (`left` / `right` only): a number is px (`360`), a string any
+   * CSS length. Never wider than the viewport, and full width at ≤ 480px like the presets.
+   */
+  width?: number | string;
   /** Heading rendered as the dialog's accessible name (`aria-labelledby`). Rendered as text, never parsed as HTML. */
   title: ReactNode;
   /** Supporting content under the title (block `<div>`, so rich content is fine), wired to `aria-describedby`. */

@@ -115,7 +115,7 @@ const OPENUI_FRIENDLY: Record<string, string> = {
 
 const splitName = (name: string) => name.replace(/([a-z])([A-Z])/g, "$1 $2");
 const firstSentence = (text: string) => text.split(/(?<=\.)\s|:\s/)[0].replace(/\.$/, "");
-const DARK = new Set(["dark", "infinia-dark"]);
+const DARK = new Set(["dark", "infinia-dark", "atlas-dark"]);
 
 const CHANGE_LABEL = { added: "Added", changed: "Changed", fixed: "Fixed", docs: "Docs" } as const;
 

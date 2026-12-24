@@ -129,13 +129,25 @@
   }
 }
 
+/* Theme fill per state (--card-hover-bg / --card-selected-bg); unset = --color-bg-surface. Reset on every
+   card so a nested card never inherits the outer card's state. */
+[data-card-variant] {
+  --ucs-card-bg: initial;
+}
+[data-card-hover="true"]:hover {
+  --ucs-card-bg: var(--card-hover-bg);
+}
+[data-card-selected="true"] {
+  --ucs-card-bg: var(--card-selected-bg);
+}
+
 /* Interactive tile (`interactive`) — hover + focus ring; selected outline is set inline. */
 [data-card-interactive="true"] {
   cursor: pointer;
 }
 
 [data-card-interactive="true"][data-card-variant="bordered"]:not([data-card-selected="true"]):hover {
-  border-color: var(--color-border-strong) !important;
+  border-color: var(--card-hover-border-color, var(--color-border-strong)) !important;
 }
 
 [data-card-interactive="true"]:focus-visible {
@@ -148,5 +160,10 @@
   [data-card-selected="true"] {
     outline: 3px solid Highlight;
     outline-offset: -3px;
+  }
+  /* The focus ring replaces that outline. Two lines keep both cues: the outer is focus, the inner selection. */
+  [data-card-selected="true"]:focus-visible {
+    outline: 6px double Highlight;
+    outline-offset: -2px;
   }
 }

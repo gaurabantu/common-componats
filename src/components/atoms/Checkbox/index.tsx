@@ -127,7 +127,7 @@ const CheckboxBase = React.forwardRef<HTMLInputElement, CheckboxProps>(function 
         : "transparent",
     boxShadow: shape === "box" && withShadow && !disabled ? colors.shadow : "none",
     cursor: disabled ? "not-allowed" : "pointer",
-    opacity: disabled ? 0.6 : 1,
+    opacity: disabled ? "var(--control-disabled-opacity, 0.6)" : 1,
     userSelect: "none",
     pointerEvents: disabled ? "none" : "auto",
     ...(shape === "box"

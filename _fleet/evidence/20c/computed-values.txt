@@ -1,0 +1,86 @@
+## dark top bar search
+atlas-light playground rest {"dark":true,"text":"#fcfcfa","fill":"#2a2522","cr":14.75,"ph":6.11,"border":"#7b756e","bcr":3.33}
+atlas-light playground hover {"dark":true,"text":"#fcfcfa","fill":"#3c3733","cr":11.44,"ph":4.74,"border":"#8f8c88","bcr":3.51}
+atlas-light playground focus-within {"dark":true,"text":"#fcfcfa","fill":"#3c3733","cr":11.44,"ph":4.74,"border":"#919cf5","bcr":4.63}
+atlas-light dark-full rest {"dark":true,"text":"#fcfcfa","fill":"#2a2522","cr":14.75,"ph":6.11,"border":"#7b756e","bcr":3.33}
+atlas-light dark-full hover {"dark":true,"text":"#fcfcfa","fill":"#3c3733","cr":11.44,"ph":4.74,"border":"#8f8c88","bcr":3.51}
+atlas-light dark-full focus-within {"dark":true,"text":"#fcfcfa","fill":"#3c3733","cr":11.44,"ph":4.74,"border":"#919cf5","bcr":4.63}
+atlas-dark playground rest {"dark":true,"text":"#fcfcfa","fill":"#2a2522","cr":14.75,"ph":6.11,"border":"#7b756e","bcr":3.33}
+atlas-dark playground hover {"dark":true,"text":"#fcfcfa","fill":"#3c3733","cr":11.44,"ph":4.74,"border":"#8f8c88","bcr":3.51}
+atlas-dark playground focus-within {"dark":true,"text":"#fcfcfa","fill":"#3c3733","cr":11.44,"ph":4.74,"border":"#919cf5","bcr":4.63}
+atlas-dark dark-full rest {"dark":true,"text":"#fcfcfa","fill":"#2a2522","cr":14.75,"ph":6.11,"border":"#7b756e","bcr":3.33}
+atlas-dark dark-full hover {"dark":true,"text":"#fcfcfa","fill":"#3c3733","cr":11.44,"ph":4.74,"border":"#8f8c88","bcr":3.51}
+atlas-dark dark-full focus-within {"dark":true,"text":"#fcfcfa","fill":"#3c3733","cr":11.44,"ph":4.74,"border":"#919cf5","bcr":4.63}
+infinia-light playground rest {"dark":true,"text":"#ffffff","fill":"#262626","cr":15.13,"ph":3.28,"border":"#ffffff","bcr":15.13}
+infinia-light playground hover {"dark":true,"text":"#ffffff","fill":"#262626","cr":15.13,"ph":3.28,"border":"#ffffff","bcr":15.13}
+infinia-light playground focus-within {"dark":true,"text":"#ffffff","fill":"#262626","cr":15.13,"ph":3.28,"border":"#ffffff","bcr":15.13}
+infinia-light dark-full rest {"dark":true,"text":"#ffffff","fill":"#262626","cr":15.13,"ph":3.28,"border":"#ffffff","bcr":15.13}
+infinia-light dark-full hover {"dark":true,"text":"#ffffff","fill":"#262626","cr":15.13,"ph":3.28,"border":"#ffffff","bcr":15.13}
+infinia-light dark-full focus-within {"dark":true,"text":"#ffffff","fill":"#262626","cr":15.13,"ph":3.28,"border":"#ffffff","bcr":15.13}
+## code block
+atlas-light [["ds-code__lang","#a7a4a1",7.16],["ds-code__copy","#a7a4a1",7.16]]
+atlas-dark [["ds-code__lang","#a7a4a1",7.16],["ds-code__copy","#a7a4a1",7.16]]
+infinia-light [["ds-code__lang","#a3a3a3",6],["ds-code__copy","#a3a3a3",6]]
+## layered host css
+infinia-light #hb boxShadow rgb(1, 2, 3) 0px 0px 0px 2px
+infinia-light #hc scale 0.5
+infinia-light #hd boxShadow rgb(4, 5, 6) 0px 0px 0px 4px
+atlas-light #hb boxShadow rgba(65, 76, 165, 0.15) 0px 0px 0px 3px
+atlas-light #hc scale 0.97
+atlas-light #hd boxShadow rgba(65, 76, 165, 0.15) 0px 0px 0px 3px, rgb(65, 76, 165) 0px 0px 0px 0.5px inset
+reduced motion scale none
+## fields
+atlas-light Input | #8f8c88 1px on #f6f6f4 3.09 h44 op1 | #7b756e 1px on #f0efed 3.96 h44 op1 | #414ca5 1px on #f0efed 6.52 h44 op1
+atlas-light Input error | #b9423f 1px on #f6f6f4 4.96 h44 op1 | #b9423f 1px on #f0efed 4.67 h44 op1 | #b9423f 1px on #f0efed 4.67 h44 op1
+atlas-light Input disabled | transparent 1px on #f0efed - h44 op1 | transparent 1px on #f0efed - h44 op1 | transparent 1px on #f0efed - h44 op1
+atlas-light InputSearch | #8f8c88 1px on #f6f6f4 3.09 h28 op1 | #7b756e 1px on #f0efed 3.96 h28 op1 | #414ca5 1px on #f0efed 6.52 h28 op1
+atlas-light Search filled | transparent 1px on #f6f6f4 - h44 op1 | transparent 1px on #f0efed - h44 op1 | #414ca5 1px on #f0efed 6.52 h44 op1
+atlas-light Select | #8f8c88 1px on #f6f6f4 3.09 h44 op1 | #7b756e 1px on #f0efed 3.96 h44 op1 | #414ca5 1px on #f0efed 6.52 h44 op1
+atlas-light Select disabled | transparent 1px on #f0efed - h44 op1 | transparent 1px on #f0efed - h44 op1 | transparent 1px on #f0efed - h44 op1
+atlas-light TextArea | #8f8c88 1px on #f6f6f4 3.09 h112 op1 | #7b756e 1px on #f0efed 3.96 h112 op1 | #414ca5 1px on #f0efed 6.52 h112 op1
+atlas-light Combobox | #8f8c88 1px on #f6f6f4 3.09 h44 op1 | #7b756e 1px on #f0efed 3.96 h44 op1 | #414ca5 1px on #f0efed 6.52 h44 op1
+atlas-light NumberInput | #8f8c88 1px on #f6f6f4 3.09 h44 op1 | #7b756e 1px on #f0efed 3.96 h44 op1 | #414ca5 1px on #f0efed 6.52 h44 op1
+atlas-light DatePicker | #8f8c88 1px on #f6f6f4 3.09 h44 op1 | #7b756e 1px on #f0efed 3.96 h44 op1 | #414ca5 1px on #f0efed 6.52 h44 op1
+atlas-light TimePicker | #8f8c88 1px on #f6f6f4 3.09 h44 op1 | #7b756e 1px on #f0efed 3.96 h44 op1 | #414ca5 1px on #f0efed 6.52 h44 op1
+atlas-light TagInput | #8f8c88 1px on #f6f6f4 3.09 h46 op1 | #7b756e 1px on #f0efed 3.96 h46 op1 | #414ca5 1px on #f0efed 6.52 h46 op1
+atlas-light OtpBox | #8f8c88 1px on #fcfcfa 3.26 h44 op1 | #7b756e 1px on #fcfcfa 4.43 h44 op1 | #8f8c88 1px on #fcfcfa 3.26 h44 op1
+atlas-light Composer | #8f8c88 1px on #ffffff 3.35 h124 op1 | #8f8c88 1px on #ffffff 3.35 h124 op1 | #8f8c88 1px on #ffffff 3.35 h124 op1
+atlas-dark Input | #7b756e 1px on #2a2522 3.33 h44 op1 | #8f8c88 1px on #3c3733 3.51 h44 op1 | #919cf5 1px on #3c3733 4.63 h44 op1
+atlas-dark Input error | #ee716b 1px on #2a2522 5.2 h44 op1 | #ee716b 1px on #3c3733 4.04 h44 op1 | #ee716b 1px on #3c3733 4.04 h44 op1
+atlas-dark Input disabled | transparent 1px on #2a2522 - h44 op1 | transparent 1px on #2a2522 - h44 op1 | transparent 1px on #2a2522 - h44 op1
+atlas-dark InputSearch | #7b756e 1px on #2a2522 3.33 h28 op1 | #8f8c88 1px on #3c3733 3.51 h28 op1 | #919cf5 1px on #3c3733 4.63 h28 op1
+atlas-dark Search filled | transparent 1px on #2a2522 - h44 op1 | transparent 1px on #3c3733 - h44 op1 | #919cf5 1px on #3c3733 4.63 h44 op1
+atlas-dark Select | #7b756e 1px on #2a2522 3.33 h44 op1 | #8f8c88 1px on #3c3733 3.51 h44 op1 | #919cf5 1px on #3c3733 4.63 h44 op1
+atlas-dark Select disabled | transparent 1px on #2a2522 - h44 op1 | transparent 1px on #2a2522 - h44 op1 | transparent 1px on #2a2522 - h44 op1
+atlas-dark TextArea | #7b756e 1px on #2a2522 3.33 h112 op1 | #8f8c88 1px on #3c3733 3.51 h112 op1 | #919cf5 1px on #3c3733 4.63 h112 op1
+atlas-dark Combobox | #7b756e 1px on #2a2522 3.33 h44 op1 | #8f8c88 1px on #3c3733 3.51 h44 op1 | #919cf5 1px on #3c3733 4.63 h44 op1
+atlas-dark NumberInput | #7b756e 1px on #2a2522 3.33 h44 op1 | #8f8c88 1px on #3c3733 3.51 h44 op1 | #919cf5 1px on #3c3733 4.63 h44 op1
+atlas-dark DatePicker | #7b756e 1px on #2a2522 3.33 h44 op1 | #8f8c88 1px on #3c3733 3.51 h44 op1 | #919cf5 1px on #3c3733 4.63 h44 op1
+atlas-dark TimePicker | #7b756e 1px on #2a2522 3.33 h44 op1 | #8f8c88 1px on #3c3733 3.51 h44 op1 | #919cf5 1px on #3c3733 4.63 h44 op1
+atlas-dark TagInput | #7b756e 1px on #2a2522 3.33 h46 op1 | #8f8c88 1px on #3c3733 3.51 h46 op1 | #919cf5 1px on #3c3733 4.63 h46 op1
+atlas-dark OtpBox | #7b756e 1px on #1c1714 3.9 h44 op1 | #8f8c88 1px on #1c1714 5.31 h44 op1 | #7b756e 1px on #1c1714 3.9 h44 op1
+atlas-dark Composer | #7b756e 1px on #1c1714 3.9 h124 op1 | #7b756e 1px on #1c1714 3.9 h124 op1 | #7b756e 1px on #1c1714 3.9 h124 op1
+## rows
+atlas-light row hover row #f0efed, btn #e5e4e3, badge #e5e4e3, edge none
+atlas-light selected rest row #e5e4e3, btn #f0efed, badge #f0efed, edge none
+atlas-light selected hover row #e5e4e3, btn #f0efed, badge #f0efed, edge none
+atlas-light tab hover transparent
+atlas-dark row hover row #2a2522, btn #3c3733, badge #3c3733, edge none
+atlas-dark selected rest row #3c3733, btn #2a2522, badge #2a2522, edge none
+atlas-dark selected hover row #3c3733, btn #2a2522, badge #2a2522, edge none
+atlas-dark tab hover transparent
+infinia-light row hover row #f5f5f5, btn #f5f5f5, badge #e8e8e8, edge none
+infinia-light selected rest row #fffbe5, btn #f5f5f5, badge #e8e8e8, edge rgb(255, 212, 0) 3px 0px 0px 0
+infinia-light selected hover row #f5f5f5, btn #f5f5f5, badge #e8e8e8, edge rgb(255, 212, 0) 3px 0px 0px 0
+infinia-light tab hover #f5f5f5
+## sidebar / panel / modal
+atlas-light {"rest":"0","btn":[26,26],"labelEnd":217,"actStart":227,"actEnd":253,"rowEnd":257,"chev":true}
+ hover opacity 1
+ focus opacity 1
+ menu open true 1
+ panel [360,920,1280]
+atlas-dark {"rest":"0","btn":[26,26],"labelEnd":217,"actStart":227,"actEnd":253,"rowEnd":257,"chev":true}
+ hover opacity 1
+ focus opacity 1
+ menu open true 1
+ panel [360,920,1280]

@@ -1,7 +1,7 @@
 "use client";
 import React from "react";
 import { ProgressBarProps } from "./ProgresBar.types";
-import { DEFAULT_COLOR, DEFAULT_HEIGHT, DEFAULT_WIDTH, DEFAULT_ARIA_LABEL, DEFAULT_TYPE, DEFAULT_SIZE, SIZE_DIMENSIONS } from "./ProgressBar.config";
+import { DEFAULT_COLOR, DEFAULT_HEIGHT, DEFAULT_TRACK_COLOR, DEFAULT_WIDTH, DEFAULT_ARIA_LABEL, DEFAULT_TYPE, DEFAULT_SIZE, LINE_HEIGHTS, SIZE_DIMENSIONS } from "./ProgressBar.config";
 import { computePercentage, clamp, calculateCircumference } from "./ProgressBar.utils";
 const ProgressBar: React.FC<ProgressBarProps> = ({
   value,
@@ -14,9 +14,9 @@ const ProgressBar: React.FC<ProgressBarProps> = ({
   animation = "smooth",
   showLabel = true,
   label,
-  size = DEFAULT_SIZE,
+  size: sizeProp,
   className = "",
-  height = DEFAULT_HEIGHT,
+  height: heightProp,
   width = DEFAULT_WIDTH,
   ariaLabel = DEFAULT_ARIA_LABEL,
   stepCount,
@@ -28,7 +28,10 @@ const ProgressBar: React.FC<ProgressBarProps> = ({
   const computedPct = computePercentage({ value, stepCount, formCount });
   const pct = clamp(computedPct);
   const visualFill = gradient || customColor;
-  const trackFill = trackColor || "var(--color-bg-page)";
+  const trackFill = trackColor || DEFAULT_TRACK_COLOR;
+  // Circle diameter defaults to lg; a line bar takes its thickness from `height`, else `size`, else md.
+  const size = sizeProp ?? DEFAULT_SIZE;
+  const height = heightProp ?? (sizeProp ? LINE_HEIGHTS[sizeProp] : DEFAULT_HEIGHT);
   const resolvedAnimation =
     animation !== "smooth"
       ? animation

@@ -6,7 +6,7 @@ import SearchIcon from "../../../assets/search.svg";
 import type { ButtonProps } from "../Button/Button.types";
 import type { InputVariant, TextInputProps } from "../TextInput/TextInput.types";
 import { HEADER_SEARCH_LAYOUT } from "../TextInput/TextInput.config";
-import { roundedToCssCorner } from "../TextInput/TextInput.utils";
+import { fieldCorner } from "../TextInput/TextInput.utils";
 import { railButtonSize } from "./TextInputSearch.utils";
 import "./TextInputSearch.css";
 
@@ -157,7 +157,7 @@ const TextInputSearch = React.forwardRef<HTMLInputElement, TextInputSearchProps>
   autoCorrection = false,
   autoComplete = "off",
   fieldVariant = "outlined",
-  fieldRounded = SEARCH_SHELL_ROUNDED,
+  fieldRounded,
 }, ref) {
   /** Default id is unique per instance (useId) so multiple searches on one page never share label/input ids; an explicit `id` still wins. */
   const autoId = React.useId();
@@ -219,8 +219,8 @@ const TextInputSearch = React.forwardRef<HTMLInputElement, TextInputSearchProps>
       : undefined;
 
   /** Underlined shells are square (TextInput forces radius 0), so the rail corner must be square too. */
-  const shellRounded: SearchFieldRounded = fieldVariant === "underlined" ? "0" : fieldRounded;
-  const trailingCorner = roundedToCssCorner(shellRounded);
+  const shellRounded: SearchFieldRounded | undefined = fieldVariant === "underlined" ? "0" : fieldRounded;
+  const trailingCorner = fieldCorner(shellRounded, SEARCH_SHELL_ROUNDED);
 
   const mergedActionStyle: React.CSSProperties = useIntegratedRail
     ? {

@@ -30,6 +30,10 @@
   margin-block-start: var(--space-1, 8px);
 }
 
+/* An icon-only segment is as tall as its text neighbours, even when the theme draws standalone
+   icon buttons smaller (--button-icon-only-md). */
+.ds-button-group { --ucs-segment-icon-md: var(--button-height-md); }
+
 /* Outer-corner radius of a joined segment = the segment's own `rounded` (Button `btn-rounded-*`
    class, set directly or cascaded from the group's `rounded`). Inner corners are always 0.
    Default (`btn-rounded-md`) keeps the previous --radius-md. `circle` (50%) would distort a
@@ -40,6 +44,11 @@
 .ds-button-group > .ds-button-group__segment.btn-rounded-2 { --ds-segment-radius: var(--radius-sm); }
 .ds-button-group > .ds-button-group__segment.btn-rounded-3 { --ds-segment-radius: var(--radius-base); }
 .ds-button-group > .ds-button-group__segment:is(.btn-rounded-md, .btn-rounded-4) { --ds-segment-radius: var(--radius-md); }
+/* No `rounded` anywhere: follow the theme's Button corner. */
+.ds-button-group > .ds-button-group__segment.btn-rounded-default { --ds-segment-radius: var(--button-radius, var(--radius-md)); }
+.ds-button-group > .ds-button-group__segment.btn-rounded-default:where(.btn-size-xxs, .btn-size-xs, .btn-size-sm, .btn-icon-only-xxs, .btn-icon-only-xs, .btn-icon-only-sm) {
+  --ds-segment-radius: var(--button-radius-sm, var(--radius-md));
+}
 .ds-button-group > .ds-button-group__segment.btn-rounded-5 { --ds-segment-radius: var(--radius-lg); }
 .ds-button-group > .ds-button-group__segment:is(.btn-rounded-6, .btn-rounded-xl) { --ds-segment-radius: var(--radius-xl, 12px); }
 .ds-button-group > .ds-button-group__segment:is(.btn-rounded-pill, .btn-rounded-circle) { --ds-segment-radius: 9999px; }
@@ -52,7 +61,7 @@
 }
 
 .ds-button-group[data-attached="true"][data-orientation="horizontal"] > .ds-button-group__segment + .ds-button-group__segment {
-  margin-inline-start: -1.5px;
+  margin-inline-start: calc(-1 * var(--button-border-width, 1.5px));
 }
 
 .ds-button-group[data-attached="true"][data-orientation="horizontal"] > .ds-button-group__segment:first-of-type {
@@ -77,7 +86,7 @@
 }
 
 .ds-button-group[data-attached="true"][data-orientation="vertical"] > .ds-button-group__segment + .ds-button-group__segment {
-  margin-block-start: -1.5px;
+  margin-block-start: calc(-1 * var(--button-border-width, 1.5px));
 }
 
 .ds-button-group[data-attached="true"][data-orientation="vertical"] > .ds-button-group__segment:first-of-type {

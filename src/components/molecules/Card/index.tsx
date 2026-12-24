@@ -116,7 +116,7 @@ const CardRoot = forwardRef<HTMLDivElement, CardProps>(function Card(
     selected: selectedProp,
     interactive = false,
     padding: paddingProp,
-    radius = "var(--radius-lg)",
+    radius = "var(--card-radius, var(--radius-lg))",
     size = "default",
     style,
     children,
@@ -141,8 +141,8 @@ const CardRoot = forwardRef<HTMLDivElement, CardProps>(function Card(
     paddingProp !== undefined
       ? toCssSize(paddingProp, "24px")
       : size === "sm"
-        ? "var(--space-2)"
-        : "var(--space-3)";
+        ? "var(--card-inset-sm, var(--space-2))"
+        : "var(--card-inset, var(--space-3))";
 
   const resolvedRadius = toCssSize(radius, "8px");
 
@@ -160,10 +160,12 @@ const CardRoot = forwardRef<HTMLDivElement, CardProps>(function Card(
       : "var(--shadow-none)";
 
   const borderSpec: React.CSSProperties["border"] = showSelectedOutline
-    ? "1px solid var(--color-text-primary)"
+    ? "1px solid var(--card-selected-border-color, var(--color-text-primary))"
     : showBorder
-      ? "1px solid var(--color-border-default)"
-      : "1px solid transparent";
+      ? "1px solid var(--card-border-color, var(--color-border-default))"
+      : selected
+        ? "1px solid var(--card-selected-border-color, transparent)"
+        : "1px solid transparent";
 
   const compound = hasCompoundStructure(children);
 
@@ -184,9 +186,9 @@ const CardRoot = forwardRef<HTMLDivElement, CardProps>(function Card(
     overflow: "hidden",
     borderRadius: resolvedRadius,
     border: borderSpec,
-    background: "var(--color-bg-surface)",
+    background: "var(--ucs-card-bg, var(--color-bg-surface))",
     boxShadow: showSelectedOutline
-      ? "inset 0 0 0 1px var(--color-text-primary)"
+      ? "var(--card-selected-shadow, inset 0 0 0 1px var(--card-selected-border-color, var(--color-text-primary)))"
       : boxShadowResolved,
     transition:
       "box-shadow var(--duration-fast) var(--easing-default), transform var(--duration-fast) var(--easing-default)",
@@ -323,6 +325,7 @@ const CardRoot = forwardRef<HTMLDivElement, CardProps>(function Card(
       data-card-size={compound ? size : undefined}
       data-selected={showIndicator ? "true" : undefined}
       data-card-hoverable={Boolean(hoverable && isElevated) ? "true" : undefined}
+      data-card-hover={hoverable || interactive ? "true" : undefined}
       data-card-interactive={interactive ? "true" : undefined}
       data-card-selected={selected ? "true" : undefined}
       role={actsAsButton ? "button" : roleProp}

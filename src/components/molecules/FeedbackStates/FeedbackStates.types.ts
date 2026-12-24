@@ -9,6 +9,8 @@ export type FeedbackSize = "sm" | "md" | "lg";
 
 // ─── EmptyState ───────────────────────────────────────────────────────────────
 
+export type EmptyStateAppearance = "plain" | "outlined";
+
 export interface EmptyStateProps {
   /** Primary heading ("No results", "Nothing here yet") */
   title: ReactNode;
@@ -35,6 +37,11 @@ export interface EmptyStateProps {
   role?: "status" | "region";
   /** @default "polite" */
   "aria-live"?: "off" | "polite";
+  /**
+   * `plain`: tinted panel with a thin border. `outlined`: dashed outline, no fill (a place where something
+   * can be added). @default "plain"
+   */
+  appearance?: EmptyStateAppearance;
   /** Visually subdued treatment for dense layouts */
   compact?: boolean;
   /** @default "md" */

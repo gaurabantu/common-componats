@@ -145,7 +145,7 @@ describe("BarChart", () => {
     );
     const fills = bars(container).map((r) => r.getAttribute("fill"));
     expect(fills[1]).toBe("var(--color-state-success)");
-    expect(fills[0]).toBe("var(--button-primary-default-bg)");
+    expect(fills[0]).toBe("var(--color-chart-1)");
   });
 
   it("colorKey reads a colour field on each datum", () => {

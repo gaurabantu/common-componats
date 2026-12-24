@@ -19,6 +19,7 @@ import {
   getInitialExpandedSet,
   getInitialCollapsedSectionSet,
   isCollapsibleSection,
+  isGroupItem,
   sectionContainsItem,
 } from "./AppSidebar.tree";
 import AppSidebarTooltipHost from "./AppSidebarTooltipHost";
@@ -161,7 +162,8 @@ export default function AppSidebar({
   showCollapseToggle = true,
   collapseToggleLabel = "Toggle sidebar",
   collapseTogglePosition = "start",
-  widthExpanded = 320,
+  widthExpanded,
+  chevronPosition = "end",
   density = "comfortable",
   widthCollapsed = 64,
   fixed = false,
@@ -240,7 +242,12 @@ export default function AppSidebar({
    */
   const useViewportFixedChrome = Boolean(fixed);
 
-  const sidebarWidthPx = collapsed ? widthCollapsed : widthExpanded;
+  /** CSS length. Without `widthExpanded` the theme may set the rail width (`--app-sidebar-width`). */
+  const sidebarWidth = collapsed
+    ? `${widthCollapsed}px`
+    : widthExpanded !== undefined
+      ? `${widthExpanded}px`
+      : "var(--app-sidebar-width, 320px)";
 
   useLayoutEffect(() => {
     if (typeof document === "undefined") return;
@@ -249,18 +256,18 @@ export default function AppSidebar({
       root.style.removeProperty("--app-sidebar-offset");
       return;
     }
-    let offsetPx = 0;
+    let offset = "0px";
     if (fixed) {
       if (!isNarrow) {
-        offsetPx = sidebarWidthPx;
+        offset = sidebarWidth;
       } else if (isMobileDrawerViewport) {
-        offsetPx = collapsed ? widthCollapsed : 0;
+        offset = collapsed ? sidebarWidth : "0px";
       } else {
         /** Tablet (768–1023px): fixed rail — same offset idea as desktop so `DashboardShell` main column clears the rail. */
-        offsetPx = sidebarWidthPx;
+        offset = sidebarWidth;
       }
     }
-    root.style.setProperty("--app-sidebar-offset", `${offsetPx}px`);
+    root.style.setProperty("--app-sidebar-offset", offset);
     return () => {
       root.style.removeProperty("--app-sidebar-offset");
     };
@@ -270,8 +277,7 @@ export default function AppSidebar({
     isNarrow,
     isMobileDrawerViewport,
     collapsed,
-    sidebarWidthPx,
-    widthCollapsed,
+    sidebarWidth,
   ]);
 
   useLayoutEffect(() => {
@@ -530,8 +536,19 @@ export default function AppSidebar({
     [activeItemIdProp, onItemSelect, closeOnNavigateWhenNarrow, showDrawerOverlay, setCollapsed]
   );
 
-  const width = sidebarWidthPx;
+  const width = sidebarWidth;
   const chevronSize = density === "compact" ? CHEVRON_SIZE.compact : CHEVRON_SIZE.comfortable;
+
+  /** Row actions sit next to the link / button (no nested interactive content). */
+  const withActions = (item: AppSidebarNavItem, control: React.ReactNode): React.ReactNode =>
+    item.actions != null && item.actions !== false && !collapsed ? (
+      <div className="app-sidebar__row">
+        {control}
+        <span className="app-sidebar__row-actions">{item.actions}</span>
+      </div>
+    ) : (
+      control
+    );
 
   const renderLeaf = (
     item: AppSidebarNavItem,
@@ -591,7 +608,8 @@ export default function AppSidebar({
         </button>
       );
 
-    return (
+    return withActions(
+      item,
       <AppSidebarTooltipHost collapsed={collapsed} label={item.label}>
         {control as React.ReactElement}
       </AppSidebarTooltipHost>
@@ -599,7 +617,7 @@ export default function AppSidebar({
   };
 
   const renderBranch = (item: AppSidebarNavItem, level: number): React.ReactNode => {
-    const hasChildren = !!(item.children && item.children.length > 0);
+    const hasChildren = isGroupItem(item);
     const submenuId = `sb-${baseId}-sub-${item.id}`;
     const isOpen = expandedSet.has(item.id);
     const submenuShown = isOpen && !collapsed;
@@ -610,16 +628,17 @@ export default function AppSidebar({
     }
 
     const trailing = renderTrailingIcon(item.trailing, TRAIL_ICON);
+    const chevron = (
+      <span className={cls("app-sidebar__chevron", isOpen && "app-sidebar__chevron--open")} aria-hidden>
+        {chevronNested(chevronSize)}
+      </span>
+    );
     const parentInner = (
       <>
+        {chevronPosition === "start" ? chevron : null}
         {renderItemIcon(item.icon)}
         <span className="app-sidebar__item-label">{item.label}</span>
-        <span
-          className={cls("app-sidebar__chevron", isOpen && "app-sidebar__chevron--open")}
-          aria-hidden
-        >
-          {chevronNested(chevronSize)}
-        </span>
+        {chevronPosition === "start" ? null : chevron}
         {trailing ? (
           <span
             className="app-sidebar__trailing-wrap"
@@ -656,18 +675,24 @@ export default function AppSidebar({
 
     return (
       <>
-        <AppSidebarTooltipHost collapsed={collapsed} label={item.label}>
-          {parentBtn as React.ReactElement}
-        </AppSidebarTooltipHost>
+        {withActions(
+          item,
+          <AppSidebarTooltipHost collapsed={collapsed} label={item.label}>
+            {parentBtn as React.ReactElement}
+          </AppSidebarTooltipHost>
+        )}
         {submenuShown ? (
           <ul id={submenuId} className="app-sidebar__list app-sidebar__list--nested" role="list">
             {item.children!.map((child) => (
               <li key={child.id} className="app-sidebar__item">
-                {!child.children?.length
+                {!isGroupItem(child)
                   ? renderLeaf(child, level + 1, { nested: true })
                   : renderBranch(child, level + 1)}
               </li>
             ))}
+            {item.children!.length === 0 && item.emptyLabel ? (
+              <li className="app-sidebar__empty">{item.emptyLabel}</li>
+            ) : null}
             {item.createAction ? (
               <li className="app-sidebar__item">
                 <button
@@ -761,7 +786,7 @@ export default function AppSidebar({
         >
           {section.items.map((item) => (
             <li key={item.id} className="app-sidebar__item">
-              {!item.children?.length ? renderLeaf(item, 0, {}) : renderBranch(item, 0)}
+              {!isGroupItem(item) ? renderLeaf(item, 0, {}) : renderBranch(item, 0)}
             </li>
           ))}
         </ul>

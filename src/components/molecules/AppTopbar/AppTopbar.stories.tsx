@@ -84,7 +84,7 @@ export const Playground: Story = {
     (StoryEl) => (
       <div style={{ minHeight: "100vh", background: "var(--color-noir-80)" }}>
         <StoryEl />
-        <p style={{ color: "var(--color-noir-20)", padding: 24 }}>Page content scrolls under the sticky bar.</p>
+        <p style={{ color: "var(--on-dark-text-muted, var(--color-noir-20))", padding: 24 }}>Page content scrolls under the sticky bar.</p>
       </div>
     ),
   ],
@@ -111,7 +111,7 @@ export const DarkFull: Story = {
     (StoryEl) => (
       <div style={{ minHeight: "100vh", background: "var(--color-noir-80)" }}>
         <StoryEl />
-        <p style={{ color: "var(--color-noir-20)", padding: 24 }}>Page content scrolls under the sticky bar.</p>
+        <p style={{ color: "var(--on-dark-text-muted, var(--color-noir-20))", padding: 24 }}>Page content scrolls under the sticky bar.</p>
       </div>
     ),
   ],

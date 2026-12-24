@@ -28,7 +28,7 @@ import {
   isEntityName
 } from "../../../utils/uiPanValidators";
 import { Masker } from "../../../utils/uiPanValidators";
-import { roundedToCssCorner } from "./TextInput.utils";
+import { fieldCorner } from "./TextInput.utils";
 import { HEADER_SEARCH_LAYOUT } from "./TextInput.config";
 import VisibilityOnIcon from '../../../assets/visibility_on.svg';
 import VisibilityOffIcon from '../../../assets/visibility_off.svg';
@@ -36,6 +36,7 @@ import ErrorIcon from "../../../assets/error.svg";
 import VerifiedIcon from "../../../assets/success.svg";
 import CloseIcon from "../../../assets/close.svg";
 import SearchIcon from "../../../assets/search.svg";
+import "../ucs-field.css";
 
 const pxToRem = (px: number) => `${px / 16}rem`;
 
@@ -57,7 +58,7 @@ const TextInput = forwardRef<HTMLInputElement, TextInputProps>(({
   disabled = false,
   borderColorClass = "",
   className = "",
-  rounded = "3",
+  rounded,
   ariaLabel,
   pattern,
   showVerifiedStatus = false,
@@ -557,7 +558,7 @@ const TextInput = forwardRef<HTMLInputElement, TextInputProps>(({
     setIsFocused(true);
   };
 
-  const roundedStyle = roundedToCssCorner(rounded);
+  const roundedStyle = fieldCorner(rounded, "3");
 
   const getInputType = () => {
     if (showValue) return "text";
@@ -639,9 +640,12 @@ const TextInput = forwardRef<HTMLInputElement, TextInputProps>(({
     textSecondary: "var(--color-text-secondary)",
     bgSurface: "var(--color-bg-surface)",
     bgPage: "var(--color-bg-page)",
-    borderDefault: "var(--color-border-default)",
+    borderDefault:
+      variant === "outlined"
+        ? "var(--field-border-color, var(--color-border-default))"
+        : "var(--color-control-border, var(--color-border-default))",
     stateError: "var(--color-state-error)",
-    stateWarning: "var(--color-state-warning)",
+    stateWarning: "var(--color-warning-edge, var(--color-state-warning))",
     stateSuccess: "var(--color-state-success)",
   } as const;
   const resolvedBorderColor =
@@ -686,8 +690,8 @@ const TextInput = forwardRef<HTMLInputElement, TextInputProps>(({
               minHeight: fieldMetrics.minHeight,
               borderRadius: roundedStyle,
               boxSizing: "border-box",
-              backgroundColor: colors.bgSurface,
-              border: `1.5px solid ${resolvedBorderColor}`,
+              backgroundColor: "var(--ucs-field-bg, var(--field-bg, var(--color-bg-surface)))",
+              border: `var(--field-border-width, 1.5px) solid var(--ucs-field-border, ${resolvedBorderColor})`,
             };
 
   // Explicit `suffix={null}` suppresses the default trailing search icon (e.g. when the caller uses prefix-only).
@@ -750,7 +754,7 @@ const TextInput = forwardRef<HTMLInputElement, TextInputProps>(({
     background: "transparent",
     appearance: "none",
     WebkitAppearance: "none",
-    color: colors.textPrimary,
+    color: disabled ? "var(--field-disabled-fg, var(--color-text-primary))" : colors.textPrimary,
     caretColor: colors.textPrimary,
     paddingTop: 0,
     paddingBottom: 0,
@@ -767,6 +771,10 @@ const TextInput = forwardRef<HTMLInputElement, TextInputProps>(({
           style={{
             color: disabled ? colors.textSecondary : colors.textPrimary,
             cursor: disabled ? "not-allowed" : undefined,
+            // `revert-layer`: theme hook unset = exactly what the stylesheet (Tailwind classes) gives.
+            fontSize: "var(--field-label-size, revert-layer)",
+            fontWeight: "var(--field-label-weight, revert-layer)",
+            lineHeight: "var(--field-label-line-height, revert-layer)",
           }}
         >
           {label}
@@ -777,13 +785,17 @@ const TextInput = forwardRef<HTMLInputElement, TextInputProps>(({
       {/* Single field wrapper keeps icons, borders and variants aligned */}
       <div
         className={[
+          variant === "outlined" ? "ucs-field" : "",
           disabled ? "opacity-50 cursor-not-allowed" : "",
           borderColorClass,
           isIntegratedRail ? "ucs-text-input-field--integrated-rail" : "",
         ]
           .filter(Boolean)
           .join(" ")}
-        style={fieldWrapperStyle}
+        data-invalid={resolvedStatus === "error" ? "true" : undefined}
+        data-status={resolvedStatus}
+        data-disabled={disabled ? "true" : undefined}
+        style={disabled ? { ...fieldWrapperStyle, opacity: "var(--field-disabled-opacity, revert-layer)" } : fieldWrapperStyle}
       >
         {/* PREFIX */}
         {prefix && (
@@ -824,6 +836,7 @@ const TextInput = forwardRef<HTMLInputElement, TextInputProps>(({
           aria-required={required}
           placeholder={placeholder}
           className={[
+            "ucs-field-input",
             "disabled:cursor-not-allowed",
             getInputType() === "search" ? "ucs-text-input--search" : "",
             inputClassName,
@@ -875,20 +888,11 @@ const TextInput = forwardRef<HTMLInputElement, TextInputProps>(({
               <button
                 type="button"
                 onClick={handleClear}
-                className="shrink-0 text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]"
+                className="ucs-field-affix-button"
                 style={{
-                  all: "unset",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  height: "100%",
                   minWidth: isHeaderSearchRail ? pxToRem(isIntegratedRail ? 28 : 26) : fieldMetrics.minHeight,
                   paddingLeft: fieldMetrics.clearPadX,
                   paddingRight: fieldMetrics.clearPadX,
-                  boxSizing: "border-box",
-                  cursor: "pointer",
-                  color: "inherit",
-                  flexShrink: 0,
                 }}
                 aria-label="Clear"
               >
@@ -900,20 +904,11 @@ const TextInput = forwardRef<HTMLInputElement, TextInputProps>(({
               <button
                 type="button"
                 onClick={handleToggleVisibility}
-                className="shrink-0 text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]"
+                className="ucs-field-affix-button"
                 style={{
-                  all: "unset",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  height: "100%",
                   minWidth: fieldMetrics.minHeight,
                   paddingLeft: fieldMetrics.addonPadding,
                   paddingRight: fieldMetrics.addonPadding,
-                  boxSizing: "border-box",
-                  cursor: "pointer",
-                  color: "inherit",
-                  flexShrink: 0,
                 }}
                 aria-label={showValue ? "Hide value" : "Show value"}
                 tabIndex={disabled ? -1 : 0}

@@ -58,6 +58,18 @@ afterEach(() => {
 });
 
 describe("theme controller", () => {
+  it("Atlas light and dark are each other's counterpart, also for the system preference", () => {
+    initTheme({ defaultTheme: "atlas-light" });
+    expect(toggleThemeMode().theme.id).toBe("atlas-dark");
+    expect(html().style.colorScheme).toBe("dark");
+    expect(toggleThemeMode().theme.id).toBe("atlas-light");
+    __resetThemeForTests();
+    localStorage.clear();
+    mockSystemDark(true);
+    initTheme({ defaultTheme: "system", system: { light: "atlas-light", dark: "atlas-dark" } });
+    expect(html().getAttribute("data-theme")).toBe("atlas-dark");
+  });
+
   it("applies the default theme as data-theme + color-scheme", () => {
     const s = initTheme({ defaultTheme: "infinia-light" });
     expect(html().getAttribute("data-theme")).toBe("infinia-light");

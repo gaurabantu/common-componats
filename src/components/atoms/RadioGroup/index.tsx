@@ -65,7 +65,7 @@ const RadioButton: React.FC<RadioButtonProps & { itemMarginClass: string; tabInd
     boxShadow: isBox && withShadow && !disabled ? colors.shadow : "none",
     cursor: disabled ? "not-allowed" : "pointer",
     userSelect: "none",
-    opacity: disabled ? 0.6 : 1,
+    opacity: disabled ? "var(--control-disabled-opacity, 0.6)" : 1,
     pointerEvents: disabled ? "none" : "auto",
     ...(isBox
       ? {

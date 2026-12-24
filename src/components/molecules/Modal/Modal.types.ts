@@ -98,6 +98,11 @@ export interface ModalProps {
   footer?: React.ReactNode;
   /** Modal size */
   size?: ModalSize;
+  /**
+   * Dialog width instead of the `size` preset: a number is px (`720`), a string any CSS length (`"45rem"`).
+   * Never wider than the viewport. Ignored with `size="fullscreen"`.
+   */
+  width?: number | string;
   /** DOM id for accessibility */
   id?: string;
   /** Show close (X) button in header */

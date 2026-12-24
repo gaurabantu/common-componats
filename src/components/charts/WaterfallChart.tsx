@@ -109,8 +109,8 @@ export function computeWaterfallSteps(
 const DEFAULT_KIND_COLORS: Record<WaterfallStepKind, string> = {
   increase: "var(--color-state-success)",
   decrease: "var(--color-state-error)",
-  total: "var(--button-primary-default-bg)",
-  subtotal: "var(--color-accent-lavender-40)",
+  total: "var(--color-chart-total)",
+  subtotal: "var(--color-chart-5)",
 };
 
 const DEFAULT_KIND_LABELS: Record<WaterfallStepKind, string> = {
@@ -138,9 +138,9 @@ export interface WaterfallChartProps
   increaseColor?: string;
   /** @default var(--color-state-error) */
   decreaseColor?: string;
-  /** @default var(--button-primary-default-bg) */
+  /** @default var(--color-chart-total) */
   totalColor?: string;
-  /** @default var(--color-accent-lavender-40) */
+  /** @default var(--color-chart-5) */
   subtotalColor?: string;
   /** Per-bar colour; return `undefined` to fall back to `colorKey` → kind colour. */
   getBarColor?: (step: WaterfallStep, index: number) => string | undefined;

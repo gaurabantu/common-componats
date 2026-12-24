@@ -1,0 +1,6 @@
+atlas-light expander {"n":1,"col":1,"color":"#414ca5","fill":"#e5e4e3","cr":5.9,"fromEdge":16,"gap":16,"centred":true,"pos":"relative","onScreen":true,"aria":"true"} header/expanded pad 20px,15px,15px,15px,16px,48px,16px,16px,16px,0px
+atlas-light rtl selection-check check right 16px padR 48px padL 16px
+atlas-light rtl sticky-header-and-first-column check right 16px padR 48px padL 16px
+atlas-dark expander {"n":1,"col":1,"color":"#afbaff","fill":"#3c3733","cr":6.32,"fromEdge":16,"gap":16,"centred":true,"pos":"relative","onScreen":true,"aria":"true"} header/expanded pad 20px,15px,15px,15px,16px,48px,16px,16px,16px,0px
+atlas-dark rtl selection-check check right 16px padR 48px padL 16px
+atlas-dark rtl sticky-header-and-first-column check right 16px padR 48px padL 16px

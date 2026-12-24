@@ -17,7 +17,7 @@
 .ds-list[data-bordered="true"] {
   --list-row-pad-x: var(--space-3);
   border: 1px solid var(--color-border-default);
-  border-radius: var(--radius-lg);
+  border-radius: var(--panel-radius, var(--radius-lg));
   background: var(--color-bg-surface);
   overflow: hidden;
 }
@@ -43,7 +43,7 @@
 
 /* hoverable — hover fill + radius on every row, independent of bordered. */
 .ds-list[data-hoverable="true"] > .ds-list-item {
-  border-radius: var(--radius-lg);
+  border-radius: var(--list-row-radius, var(--radius-lg));
 }
 
 .ds-list[data-hoverable="true"]:not([data-bordered="true"]) {
@@ -56,7 +56,61 @@
 
 .ds-list-item[data-selected="true"] {
   background: var(--color-selected-bg, var(--color-interactive-row-hover));
-  box-shadow: inset 3px 0 0 var(--color-selected-indicator, var(--color-text-primary));
+  border-radius: var(--list-row-radius, 0);
+  box-shadow: var(--row-selected-edge, inset 3px 0 0 var(--color-selected-indicator, var(--color-text-primary)));
+}
+
+/* Selected + hover: the 3px edge marks the row, so the hover fill may replace the selected one; a theme
+   without the edge keeps its selected fill (--row-selected-hover-bg). */
+.ds-list:is([data-hoverable="true"], [data-bordered="true"]) > .ds-list-item[data-selected="true"]:hover {
+  background: var(--row-selected-hover-bg, var(--color-interactive-row-hover));
+}
+
+/* A soft Button or soft Badge can have the row's own fill; the theme moves it one step (--row-chip-*). */
+.ds-list:is([data-hoverable="true"], [data-bordered="true"]) > .ds-list-item:not([data-selected="true"]):hover {
+  --ucs-on-row-bg: var(--row-chip-bg);
+}
+.ds-list:is([data-hoverable="true"], [data-bordered="true"]) > .ds-list-item:hover,
+.ds-list-item[data-selected="true"] {
+  --ucs-on-row-hover-bg: var(--row-chip-hover-bg);
+  --ucs-on-row-active-bg: var(--row-chip-active-bg);
+}
+
+/* Check mark on the selected row. The three --row-check-* hooks turn it on for a theme; the prop sets the same
+   three on the list, so it wins over the theme. Unset = no pseudo-element, no extra padding. */
+.ds-list[data-selection-indicator="check"] {
+  --row-check-content: "";
+  --row-check-space: var(--space-4);
+  --row-check-position: relative;
+}
+
+.ds-list[data-selection-indicator="none"] {
+  --row-check-content: initial;
+  --row-check-space: initial;
+  --row-check-position: initial;
+}
+
+/* Every row keeps the space once one row in the list can be selected: trailing content stays aligned,
+   and selecting moves nothing. :where() keeps the specificity of the plain row rule (none for position), so a
+   class passed by the app still wins as it did. */
+:where(.ds-list:has(> .ds-list-item[data-selectable="true"]) > .ds-list-item) {
+  position: var(--row-check-position, revert-layer);
+}
+:where(.ds-list:has(> .ds-list-item[data-selectable="true"])) > .ds-list-item {
+  padding-inline-end: calc(var(--list-row-pad-x) + var(--row-check-space, 0px));
+}
+
+.ds-list > .ds-list-item[data-selected="true"]::after {
+  content: var(--row-check-content, none);
+  position: absolute;
+  inset-block-start: calc(50% - var(--space-1));
+  inset-inline-end: max(var(--list-row-pad-x), var(--space-1));
+  width: var(--space-2);
+  height: var(--space-2);
+  background: var(--color-state-selected-text);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none'%3E%3Cpath d='M3 8.5L6.5 12L13 4.5' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none'%3E%3Cpath d='M3 8.5L6.5 12L13 4.5' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat;
+  pointer-events: none;
 }
 
 .ds-list-item[data-disabled="true"] {
@@ -148,6 +202,9 @@
   }
   .ds-list-item:has(.ds-list-item__leading) .ds-list-item__trail {
     padding-left: calc(var(--space-2) + 36px);
+    /* The indent is added to the 100% basis. With the check mark on, take it off again (the smaller value wins)
+       so a wide action wraps before it reaches the mark; without it the cap is 100%, which changes nothing. */
+    max-width: calc(100% - min(var(--row-check-space, 0px) * 2, var(--space-2) + 36px));
   }
 }
 
@@ -164,5 +221,10 @@
   .ds-list-item[data-selected="true"] {
     outline: 2px solid Highlight;
     outline-offset: -2px;
+  }
+  /* A mask needs a fill, and forced colours would paint it like the page. */
+  .ds-list > .ds-list-item[data-selected="true"]::after {
+    forced-color-adjust: none;
+    background: CanvasText;
   }
 }

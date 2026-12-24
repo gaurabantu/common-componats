@@ -1,8 +1,8 @@
 # Using the design system in Figma
 
 The tokens in `src/design-system/tokens.css` — colours, spacing, radii, type sizes, shadows, motion,
-z-index, sidebar sizes — are exported for Figma on every build, for the **Infinia light** and
-**Infinia dark** themes. Designers then use the same names as the code (`color/theme-primary`,
+z-index, sidebar sizes — are exported for Figma on every build, for the **Infinia light**,
+**Infinia dark**, **Atlas light** and **Atlas dark** themes. Designers then use the same names as the code (`color/theme-primary`,
 `space/2`, `radius/card`, …), so a design and its implementation can't drift apart.
 
 ## What the build produces
@@ -11,8 +11,9 @@ z-index, sidebar sizes — are exported for Figma on every build, for the **Infi
 
 | File | Use it for |
 |---|---|
-| `tokens.json` | **Tokens Studio for Figma.** Three token sets — `global` (same in both themes), `infinia-light`, `infinia-dark` — and two themes, *Infinia Light* and *Infinia Dark*. |
-| `infinia-light.tokens.json` / `infinia-dark.tokens.json` | **W3C design-token format, one file per mode.** For Figma's own variables import, other Figma plugins, or Style Dictionary. |
+| `tokens.json` | **Tokens Studio for Figma.** Three token sets — `global` (same in both themes), `infinia-light`, `infinia-dark` — and two themes, *Infinia Light* and *Infinia Dark*. Atlas has its own three sets (`atlas-global`, `atlas-light`, `atlas-dark`) and the themes *Atlas Light* and *Atlas Dark*. |
+| `infinia-light.tokens.json` / `infinia-dark.tokens.json` / `atlas-light.tokens.json` / `atlas-dark.tokens.json` | **W3C design-token format, one file per mode.** For Figma's own variables import, other Figma plugins, or Style Dictionary. |
+| `native/<theme>.tokens.json` | **Figma's own variables import.** Same tokens as the per-mode files, in the strict form Figma reads: `px` and seconds instead of `rem` and `ms`, sRGB colour objects, a type on every token. Shadows and easing are left out, because a Figma variable cannot hold them (listed in `native/report.json`). |
 | `report.json` | What was exported, how many tokens per set, and every token that was skipped and why. |
 
 The files are in the library repo (`dist/figma/`) and in every app that installs the package
@@ -55,7 +56,8 @@ In the plugin: **Settings → Token Format → W3C DTCG** (`$value` / `$type`). 
 ### Step 4 · Load the tokens
 
 **Tools → Load from file / folder** → choose `tokens.json`. You now see the sets `global`,
-`infinia-light` and `infinia-dark`.
+`infinia-light` and `infinia-dark` (and `atlas-global`, `atlas-light`, `atlas-dark`). The steps below name the
+Infinia pair; for Atlas pick the Atlas sets, themes or files instead.
 
 ### Step 5 · Check the themes
 
@@ -72,9 +74,10 @@ creates a collection whose **modes are Infinia Light and Infinia Dark**; aliases
 
 ### Step 6b · Without Tokens Studio Pro
 
-Use the per-mode files instead: import `infinia-light.tokens.json` as the first mode and
-`infinia-dark.tokens.json` as the second, with Figma's own variables import (Variables panel →
-collection menu → **Import**, where your Figma plan offers it) or a W3C-token import plugin.
+Import `native/infinia-light.tokens.json` as the first mode and `native/infinia-dark.tokens.json` as the
+second, with Figma's own variables import (Variables panel → collection menu → **Import**, where your
+Figma plan offers it). Both files of a pair hold the same names, because Figma drops a variable that is missing
+in one mode; `native/report.json` lists the tokens left out. Font weights arrive as numbers. For a W3C-token import plugin use the per-mode files without `native/`.
 
 ### Step 7 · Design with the variables
 
@@ -105,6 +108,8 @@ follows (no hard-coded colours or sizes).
 
 ## For library maintainers
 
+- To look at an export without touching `dist/figma`: `node scripts/export-figma-tokens.mjs --out <folder>`
+  (`--help` lists the options; an unknown option stops before anything is written).
 - Never edit `dist/figma/*` by hand — change `tokens.css` and rebuild.
 - A new token group whose name has two words (like `app-sidebar`) must be added to `MULTI` in the
   script, or it is grouped by its first word.

@@ -363,3 +363,19 @@ describe("Drawer — 0.0.4 additions", () => {
     });
   });
 });
+
+describe("Drawer width", () => {
+  const extent = (props: Partial<DrawerProps>) => {
+    const { unmount } = render(<Harness startOpen {...props} />);
+    const out = screen.getByRole("dialog").style.getPropertyValue("--ds-drawer-extent");
+    unmount();
+    return out;
+  };
+
+  it("overrides the size preset on left / right only", () => {
+    expect(extent({})).toBe(DRAWER_WIDTHS.md);
+    expect(extent({ width: 360 })).toBe("360px");
+    expect(extent({ side: "left", width: "22rem", size: "xl" })).toBe("22rem");
+    expect(extent({ side: "top", width: 360 })).toBe(DRAWER_HEIGHTS.md);
+  });
+});

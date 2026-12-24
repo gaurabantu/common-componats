@@ -112,6 +112,18 @@ export const INVENTORY: InventoryGroup[] = [
     ],
   },
   {
+    id: "conversation",
+    title: "Conversation & presence",
+    description: "Chat screens, long-running work and shared editing.",
+    items: [
+      { name: "ChatComposer", description: "Growing message field with attachments, action slots and one Send / Stop button.", status: "new", story: `${M}ChatComposer`, props: "ChatComposerProps" },
+      { name: "ChatMessage", description: "User bubble or plain reply, with reply actions and streaming announcements.", status: "new", story: `${M}ChatMessage`, props: "ChatMessageProps" },
+      { name: "AttachmentCard", description: "File card by type (row or compact) and image previews, removable or linked.", status: "new", story: `${M}AttachmentCard`, props: "AttachmentCardProps" },
+      { name: "RunSteps", description: "Steps of a running task: done, running, coming up, failed; collapsible, with an approval slot.", status: "new", story: `${M}RunSteps`, props: "RunStepsProps" },
+      { name: "Presence", description: "Shared editing: PresenceCursor, SectionLock and ChangeMarker.", status: "new", story: `${M}Presence`, props: "PresenceCursorProps" },
+    ],
+  },
+  {
     id: "layout",
     title: "Layout & navigation",
     description: "Structure pages and move between views.",
@@ -136,6 +148,7 @@ export const INVENTORY: InventoryGroup[] = [
     items: [
       { name: "Modal", description: "Dialog with description, initial focus, inside/outside scroll, mobile fullscreen, confirm loading.", status: "stable", story: `${M}Modal`, props: "ModalProps" },
       { name: "Drawer / Sheet", description: "Side panel on any edge — focus-trapped, sticky footer, non-modal option.", status: "new", story: `${M}Drawer`, props: "DrawerProps" },
+      { name: "SidePanel", description: "Docked panel beside the content, which shrinks; becomes a Drawer on narrow screens.", status: "new", story: `${M}SidePanel`, props: "SidePanelProps" },
       { name: "AlertDialog", description: "Confirm / destructive decision dialog; `await confirmDialog()` Promise API.", status: "stable", story: `${M}AlertDialog`, props: "AlertDialogProps" },
       { name: "Popover", description: "Anchored floating panel.", status: "stable", story: `${M}Popover`, props: "PopoverProps" },
       { name: "Calendar", description: "Month grid with keyboard navigation.", status: "stable", story: `${M}Calendar`, props: "CalendarProps" },
@@ -197,6 +210,8 @@ export const HOOKS = [
 export const THEMES: { id: string; dataTheme: string | null; name: string; description: string }[] = [
   { id: "infinia-light", dataTheme: "infinia-light", name: "Infinia Light", description: "Infinia (Xalion palette) — yellow CTAs, neutral greys, white surfaces." },
   { id: "infinia-dark", dataTheme: "infinia-dark", name: "Infinia Dark", description: "Infinia (Xalion palette) on near-black surfaces." },
+  { id: "atlas-light", dataTheme: "atlas-light", name: "Atlas Light", description: "Atlas Design System — indigo brand, warm mist surfaces, Space Grotesk titles." },
+  { id: "atlas-dark", dataTheme: "atlas-dark", name: "Atlas Dark", description: "Atlas Design System — indigo brand on warm near-black surfaces." },
   { id: "light", dataTheme: null, name: "Classic", description: "Library default — Noir CTAs on white surfaces." },
   { id: "dark", dataTheme: "dark", name: "Dark", description: "Dark neutral surfaces, inverted text." },
   { id: "mist", dataTheme: "mist", name: "Ion Mist", description: "Soft grey page and sidebar shells." },

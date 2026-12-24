@@ -472,9 +472,9 @@ export const WizardWithErrorInCard: StoryObj = {
               >
                 <span aria-hidden="true" style={{
                   flex: "none", width: 24, height: 24, borderRadius: "var(--radius-circle, 50%)", display: "grid", placeItems: "center", fontSize: 12, fontWeight: 600,
-                  background: state === "current" ? "var(--color-theme-primary)" : state === "complete" ? "var(--color-success-strong)" : "transparent",
+                  background: state === "current" ? "var(--color-state-selected-bg)" : state === "complete" ? "var(--color-success-strong)" : "transparent",
                   border: state === "upcoming" ? "1px solid var(--color-border-strong)" : "1px solid transparent",
-                  color: state === "upcoming" ? "var(--color-text-secondary)" : "var(--color-text-on-primary)",
+                  color: state === "upcoming" ? "var(--color-text-secondary)" : state === "current" ? "var(--color-state-selected-fg)" : "var(--color-text-on-primary)",
                 }}>
                   {state === "complete" ? "✓" : i + 1}
                 </span>

@@ -18,6 +18,7 @@ import {
 } from "./Drawer.config";
 import { getFocusable, nearestSnapIndex, resolveSnapPx, trapTabKey } from "./Drawer.utils";
 import type { BottomSheetProps, DrawerProps } from "./Drawer.types";
+import { toCssLength } from "../../../utils/cssLength";
 import "./Drawer.css";
 
 function CloseGlyph() {
@@ -45,6 +46,7 @@ const Drawer = React.forwardRef<HTMLDivElement, DrawerProps>(function Drawer(
     onOpenChange,
     side = DRAWER_DEFAULTS.side,
     size = DRAWER_DEFAULTS.size,
+    width,
     title,
     description,
     headerActions,
@@ -270,7 +272,9 @@ const Drawer = React.forwardRef<HTMLDivElement, DrawerProps>(function Drawer(
   const extent = snapList
     ? snapList[snapIndex]
     : side === "left" || side === "right"
-      ? DRAWER_WIDTHS[size]
+      ? width !== undefined
+        ? toCssLength(width)
+        : DRAWER_WIDTHS[size]
       : DRAWER_HEIGHTS[size];
 
   const changeSnap = (next: number) => {

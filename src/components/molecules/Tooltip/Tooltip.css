@@ -9,7 +9,7 @@
   /* Never wider than the viewport minus edge padding (375px screens). */
   max-width: min(var(--ds-tooltip-max-width), calc(100vw - var(--space-2)));
   padding: var(--space-0) var(--space-1);
-  border-radius: var(--radius-md);
+  border-radius: var(--tooltip-radius, var(--radius-md));
   border: 1px solid transparent;
   font-family: var(--font-family);
   font-size: var(--text-secondary-size);
@@ -32,8 +32,8 @@
 
 /* dark = inverted: text-primary fill, surface text (flips automatically in dark theme). */
 .ds-tooltip[data-variant="dark"] {
-  background: var(--color-text-primary);
-  color: var(--color-bg-surface);
+  background: var(--tooltip-bg, var(--color-text-primary));
+  color: var(--tooltip-fg, var(--color-bg-surface));
   box-shadow: var(--shadow-sm);
 }
 

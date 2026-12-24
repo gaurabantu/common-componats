@@ -58,7 +58,12 @@ This project uses `ui-common-components` (v1.0.0) + `ui-common-hooks` (v0.3.0) t
 | `InputSearch` | `ui-common-components` | |
 | `Card` | `ui-common-components` | Compound: `CardHeader`, `CardTitle`, `CardDescription`, `CardAction`, `CardContent`, `CardFooter` |
 | `Table` | `ui-common-components/table` | Data API; `TableRoot`, `TableHeader`, `TableBody`, `TableRow`, `TableHead`, `TableCell` for semantic |
-| `EmptyState` | `ui-common-components` | Default export from FeedbackStates; `image`, `icon`, `action`, `extra`, `size`, `align`, `tone` |
+| `Modal`, `Drawer` | `ui-common-components` | `width` (px number or CSS length) overrides `size` |
+| `SidePanel` | `ui-common-components` | Docked panel beside the content; becomes a `Drawer` below `overlayBelowWidth` (1024) |
+| `ChatComposer`, `ChatMessage`, `AttachmentCard` | `ui-common-components` | Chat screens: message field with Send / Stop, messages, file cards |
+| `RunSteps` | `ui-common-components` | Steps of a running task (`pending`, `running`, `done`, `failed`) |
+| `PresenceCursor`, `SectionLock`, `ChangeMarker` | `ui-common-components` | Shared editing |
+| `EmptyState` | `ui-common-components` | Default export from FeedbackStates; `image`, `icon`, `action`, `extra`, `size`, `align`, `tone`, `appearance="outlined"` (dashed) |
 | `ErrorState` | `ui-common-components` | Named; `image`, `icon`, `hideIcon`, `details`, `onRetry`, `extra`, `tone`, `aria-live` |
 | `OfflineBanner` | `ui-common-components` | Named; slim bar (no `image`) or full panel (with `image`) |
 | `ToastProvider`, `useToast` | `ui-common-components` | One provider at app root; `useToast().toast({ title, description, variant, action, duration, id })` — see UI_COMPONENTS_GUIDE → Notifications |

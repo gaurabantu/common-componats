@@ -1,0 +1,244 @@
+/* AttachmentCard: file row, compact file card, image preview.
+   Theme hooks: --color-file-<kind> (tile) and --color-file-fg (its label). They must be defined
+   together: the fallbacks are status text colours with the surface colour as label. */
+
+.ds-attachment-card {
+  --attachment-tile: var(--color-file-other, var(--color-text-secondary));
+  position: relative;
+  box-sizing: border-box;
+  display: inline-flex;
+  flex-shrink: 0;
+  max-width: 100%;
+  min-width: 0;
+  color: var(--color-text-primary);
+  font-family: var(--font-family);
+  cursor: default;
+}
+
+.ds-attachment-card[data-kind="spreadsheet"] { --attachment-tile: var(--color-file-spreadsheet, var(--color-success-strong)); }
+.ds-attachment-card[data-kind="pdf"] { --attachment-tile: var(--color-file-pdf, var(--color-danger-strong)); }
+.ds-attachment-card[data-kind="document"] { --attachment-tile: var(--color-file-document, var(--color-info-strong)); }
+.ds-attachment-card[data-kind="presentation"] { --attachment-tile: var(--color-file-presentation, var(--color-warning-strong)); }
+.ds-attachment-card[data-kind="html"] { --attachment-tile: var(--color-file-html, var(--color-info-strong)); }
+.ds-attachment-card[data-kind="image"] { --attachment-tile: var(--color-file-image, var(--color-text-secondary)); }
+
+.ds-attachment-card__main {
+  box-sizing: border-box;
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  padding: var(--space-1-5);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-xl);
+  background: var(--color-fill-muted);
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  text-decoration: none;
+}
+
+.ds-attachment-card__main[data-interactive="true"] {
+  cursor: pointer;
+  transition: border-color var(--duration-fast) var(--easing-default);
+}
+
+.ds-attachment-card__main[data-interactive="true"]:hover {
+  border-color: var(--color-border-interactive);
+}
+
+.ds-attachment-card__main:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 2px;
+}
+
+.ds-attachment-card__name {
+  min-width: 0;
+  overflow: hidden;
+  font-size: var(--text-secondary-size);
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+.ds-attachment-card__meta {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--color-text-secondary);
+  font-size: var(--text-small-size);
+  line-height: 1.4;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ds-attachment-card__ext {
+  color: var(--color-file-fg, var(--color-bg-surface));
+  font-size: var(--text-micro-size);
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+/* Row */
+.ds-attachment-card[data-layout="row"] {
+  width: 17.5rem;
+}
+
+.ds-attachment-card[data-layout="row"] > .ds-attachment-card__main {
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.ds-attachment-card__tile {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: var(--radius-lg);
+  background: var(--attachment-tile);
+  color: var(--color-file-fg, var(--color-bg-surface));
+}
+
+.ds-attachment-card__icon {
+  display: inline-flex;
+  width: var(--size-icon-ui);
+  height: var(--size-icon-ui);
+}
+
+.ds-attachment-card__icon > svg {
+  width: 100%;
+  height: 100%;
+}
+
+.ds-attachment-card__text {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.ds-attachment-card[data-layout="row"] .ds-attachment-card__name {
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Compact */
+.ds-attachment-card[data-layout="compact"] {
+  width: 10.3125rem;
+}
+
+.ds-attachment-card[data-layout="compact"] > .ds-attachment-card__main {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-0);
+}
+
+.ds-attachment-card[data-layout="compact"] .ds-attachment-card__name {
+  display: -webkit-box;
+  width: 100%;
+  /* Two lines are always reserved so neighbouring cards line up. */
+  min-height: 2.8em;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow-wrap: anywhere;
+}
+
+.ds-attachment-card[data-layout="compact"] .ds-attachment-card__meta {
+  width: 100%;
+}
+
+.ds-attachment-card[data-layout="compact"] .ds-attachment-card__ext {
+  margin-top: auto;
+  padding: 2px var(--space-0);
+  border-radius: var(--radius-base);
+  background: var(--attachment-tile);
+}
+
+/* Image preview */
+.ds-attachment-card[data-layout="preview"] {
+  --attachment-preview: 7.5rem;
+  width: var(--attachment-preview);
+  /* Not aspect-ratio: a flex strip would stretch the preview to its tallest neighbour. */
+  height: var(--attachment-preview);
+}
+.ds-attachment-card[data-layout="preview"][data-size="sm"] { --attachment-preview: 4.125rem; }
+.ds-attachment-card[data-layout="preview"][data-size="lg"] { --attachment-preview: 12.5rem; }
+
+.ds-attachment-card[data-layout="preview"] > .ds-attachment-card__main {
+  height: 100%;
+  padding: 0;
+  overflow: hidden;
+}
+
+.ds-attachment-card__image {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* Remove */
+.ds-attachment-card__remove {
+  position: absolute;
+  top: calc(var(--space-1) * -1);
+  inset-inline-end: calc(var(--space-1) * -1);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--color-bg-surface);
+  border-radius: var(--radius-circle);
+  background: var(--color-surface-inverse);
+  color: var(--color-text-on-inverse);
+}
+
+.ds-attachment-card__remove > svg {
+  width: 0.75rem;
+  height: 0.75rem;
+}
+
+/* Hidden with opacity so it stays in the tab order; focus reveals it. */
+@media (hover: hover) and (pointer: fine) {
+  .ds-attachment-card__remove {
+    transition: opacity var(--duration-fast) var(--easing-default);
+  }
+
+  .ds-attachment-card:not(:hover, :focus-within) > .ds-attachment-card__remove {
+    opacity: 0;
+  }
+}
+
+@media (any-pointer: coarse) {
+  .ds-attachment-card:not(:hover, :focus-within) > .ds-attachment-card__remove {
+    opacity: 1;
+  }
+
+  /* 44px target that grows over its own card, not over the neighbour. */
+  .ds-attachment-card__remove::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    inset-inline-end: 50%;
+    width: var(--size-touch-target);
+    height: var(--size-touch-target);
+    margin-top: calc(var(--space-2) * -1);
+    margin-inline-end: calc(var(--space-2) * -1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ds-attachment-card__main[data-interactive="true"],
+  .ds-attachment-card__remove {
+    transition: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .ds-attachment-card__tile,
+  .ds-attachment-card[data-layout="compact"] .ds-attachment-card__ext {
+    border: 1px solid CanvasText;
+  }
+}

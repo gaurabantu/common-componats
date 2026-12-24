@@ -1,0 +1,96 @@
+1280 atlas-light rest  {"w":16,"h":"16px","color":"#414ca5","cr":5.9,"fill":"#e5e4e3","fromEdge":8,"gapToContent":16,"overlaps":0,"centred":true,"edge":"none"}
+   moved after selecting row 2: false selected index 1 overflow 0
+   hover {"w":16,"h":"16px","color":"#414ca5","cr":5.9,"fill":"#e5e4e3","fromEdge":8,"gapToContent":16,"overlaps":0,"centred":true,"edge":"none"}
+  theme default bordered {"w":16,"h":"16px","color":"#414ca5","cr":5.9,"fill":"#e5e4e3","fromEdge":24,"gapToContent":16,"overlaps":0,"centred":true,"edge":"none"}
+  theme default hoverable {"w":16,"h":"16px","color":"#414ca5","cr":5.9,"fill":"#e5e4e3","fromEdge":8,"gapToContent":16,"overlaps":0,"centred":true,"edge":"none"}
+  theme default soft-actions {"w":16,"h":"16px","color":"#414ca5","cr":5.9,"fill":"#e5e4e3","fromEdge":8,"gapToContent":16,"overlaps":0,"centred":true,"edge":"none"}
+1280 atlas-dark rest  {"w":16,"h":"16px","color":"#afbaff","cr":6.32,"fill":"#3c3733","fromEdge":8,"gapToContent":16,"overlaps":0,"centred":true,"edge":"none"}
+   moved after selecting row 2: false selected index 1 overflow 0
+   hover {"w":16,"h":"16px","color":"#afbaff","cr":6.32,"fill":"#3c3733","fromEdge":8,"gapToContent":16,"overlaps":0,"centred":true,"edge":"none"}
+  theme default bordered {"w":16,"h":"16px","color":"#afbaff","cr":6.32,"fill":"#3c3733","fromEdge":24,"gapToContent":16,"overlaps":0,"centred":true,"edge":"none"}
+  theme default hoverable {"w":16,"h":"16px","color":"#afbaff","cr":6.32,"fill":"#3c3733","fromEdge":8,"gapToContent":16,"overlaps":0,"centred":true,"edge":"none"}
+  theme default soft-actions {"w":16,"h":"16px","color":"#afbaff","cr":6.32,"fill":"#3c3733","fromEdge":8,"gapToContent":16,"overlaps":0,"centred":true,"edge":"none"}
+768 atlas-light rest  {"w":16,"h":"16px","color":"#414ca5","cr":5.9,"fill":"#e5e4e3","fromEdge":8,"gapToContent":16,"overlaps":0,"centred":true,"edge":"none"}
+   moved after selecting row 2: false selected index 1 overflow 0
+   hover {"w":16,"h":"16px","color":"#414ca5","cr":5.9,"fill":"#e5e4e3","fromEdge":8,"gapToContent":16,"overlaps":0,"centred":true,"edge":"none"}
+  theme default bordered {"w":16,"h":"16px","color":"#414ca5","cr":5.9,"fill":"#e5e4e3","fromEdge":24,"gapToContent":16,"overlaps":0,"centred":true,"edge":"none"}
+  theme default hoverable {"w":16,"h":"16px","color":"#414ca5","cr":5.9,"fill":"#e5e4e3","fromEdge":8,"gapToContent":16,"overlaps":0,"centred":true,"edge":"none"}
+  theme default soft-actions {"w":16,"h":"16px","color":"#414ca5","cr":5.9,"fill":"#e5e4e3","fromEdge":8,"gapToContent":16,"overlaps":0,"centred":true,"edge":"none"}
+768 atlas-dark rest  {"w":16,"h":"16px","color":"#afbaff","cr":6.32,"fill":"#3c3733","fromEdge":8,"gapToContent":16,"overlaps":0,"centred":true,"edge":"none"}
+   moved after selecting row 2: false selected index 1 overflow 0
+   hover {"w":16,"h":"16px","color":"#afbaff","cr":6.32,"fill":"#3c3733","fromEdge":8,"gapToContent":16,"overlaps":0,"centred":true,"edge":"none"}
+  theme default bordered {"w":16,"h":"16px","color":"#afbaff","cr":6.32,"fill":"#3c3733","fromEdge":24,"gapToContent":16,"overlaps":0,"centred":true,"edge":"none"}
+  theme default hoverable {"w":16,"h":"16px","color":"#afbaff","cr":6.32,"fill":"#3c3733","fromEdge":8,"gapToContent":16,"overlaps":0,"centred":true,"edge":"none"}
+  theme default soft-actions {"w":16,"h":"16px","color":"#afbaff","cr":6.32,"fill":"#3c3733","fromEdge":8,"gapToContent":16,"overlaps":0,"centred":true,"edge":"none"}
+375 atlas-light rest  {"w":16,"h":"16px","color":"#414ca5","cr":5.9,"fill":"#e5e4e3","fromEdge":8,"gapToContent":16,"overlaps":0,"centred":true,"edge":"none"}
+   moved after selecting row 2: false selected index 1 overflow 0
+   hover {"w":16,"h":"16px","color":"#414ca5","cr":5.9,"fill":"#e5e4e3","fromEdge":8,"gapToContent":16,"overlaps":0,"centred":true,"edge":"none"}
+  theme default bordered {"w":16,"h":"16px","color":"#414ca5","cr":5.9,"fill":"#e5e4e3","fromEdge":24,"gapToContent":16,"overlaps":0,"centred":true,"edge":"none"}
+  theme default hoverable {"w":16,"h":"16px","color":"#414ca5","cr":5.9,"fill":"#e5e4e3","fromEdge":8,"gapToContent":16,"overlaps":0,"centred":true,"edge":"none"}
+  theme default soft-actions {"w":16,"h":"16px","color":"#414ca5","cr":5.9,"fill":"#e5e4e3","fromEdge":8,"gapToContent":16,"overlaps":0,"centred":true,"edge":"none"}
+375 atlas-dark rest  {"w":16,"h":"16px","color":"#afbaff","cr":6.32,"fill":"#3c3733","fromEdge":8,"gapToContent":16,"overlaps":0,"centred":true,"edge":"none"}
+   moved after selecting row 2: false selected index 1 overflow 0
+   hover {"w":16,"h":"16px","color":"#afbaff","cr":6.32,"fill":"#3c3733","fromEdge":8,"gapToContent":16,"overlaps":0,"centred":true,"edge":"none"}
+  theme default bordered {"w":16,"h":"16px","color":"#afbaff","cr":6.32,"fill":"#3c3733","fromEdge":24,"gapToContent":16,"overlaps":0,"centred":true,"edge":"none"}
+  theme default hoverable {"w":16,"h":"16px","color":"#afbaff","cr":6.32,"fill":"#3c3733","fromEdge":8,"gapToContent":16,"overlaps":0,"centred":true,"edge":"none"}
+  theme default soft-actions {"w":16,"h":"16px","color":"#afbaff","cr":6.32,"fill":"#3c3733","fromEdge":8,"gapToContent":16,"overlaps":0,"centred":true,"edge":"none"}
+atlas explicit none: no check, edge none
+classic explicit check "cr":5.39 hover "cr":5.91 | omitted: no check, edge rgb(37, 99, 235) 3px 0px 0px 0px i
+blue explicit check "cr":5.39 hover "cr":5.91 | omitted: no check, edge rgb(37, 99, 235) 3px 0px 0px 0px i
+dark explicit check "cr":6.03 hover "cr":6.74 | omitted: no check, edge rgb(96, 165, 250) 3px 0px 0px 0px 
+green explicit check "cr":5.83 hover "cr":6.35 | omitted: no check, edge rgb(21, 128, 61) 3px 0px 0px 0px i
+mist explicit check "cr":5.39 hover "cr":5.74 | omitted: no check, edge rgb(37, 99, 235) 3px 0px 0px 0px i
+custom explicit check "cr":4.92 hover "cr":5.55 | omitted: no check, edge rgb(225, 29, 72) 3px 0px 0px 0px i
+blue-mist explicit check "cr":6.82 hover "cr":7.36 | omitted: no check, edge rgb(26, 86, 219) 3px 0px 0px 0px i
+green-mist explicit check "cr":5.67 hover "cr":6.11 | omitted: no check, edge rgb(21, 128, 61) 3px 0px 0px 0px i
+infinia-light explicit check "cr":6.61 hover "cr":6.31 | omitted: no check, edge rgb(255, 212, 0) 3px 0px 0px 0px i
+infinia-dark explicit check "cr":10.72 hover "cr":9.76 | omitted: no check, edge rgb(255, 212, 0) 3px 0px 0px 0px i
+wide trail atlas-light 320 {"w":16,"h":"16px","color":"#414ca5","cr":5.9,"fill":"#e5e4e3","fromEdge":8,"gapToContent":16,"overlaps":0,"centred":true,"edge":"none"} overflow 0
+wide trail atlas-light 375 {"w":16,"h":"16px","color":"#414ca5","cr":5.9,"fill":"#e5e4e3","fromEdge":8,"gapToContent":16,"overlaps":0,"centred":true,"edge":"none"} overflow 0
+wide trail atlas-light 640 {"w":16,"h":"16px","color":"#414ca5","cr":5.9,"fill":"#e5e4e3","fromEdge":8,"gapToContent":16,"overlaps":0,"centred":true,"edge":"none"} overflow 0
+wide trail atlas-light 768 {"w":16,"h":"16px","color":"#414ca5","cr":5.9,"fill":"#e5e4e3","fromEdge":8,"gapToContent":16,"overlaps":0,"centred":true,"edge":"none"} overflow 0
+wide trail atlas-dark 320 {"w":16,"h":"16px","color":"#afbaff","cr":6.32,"fill":"#3c3733","fromEdge":8,"gapToContent":16,"overlaps":0,"centred":true,"edge":"none"} overflow 0
+wide trail atlas-dark 375 {"w":16,"h":"16px","color":"#afbaff","cr":6.32,"fill":"#3c3733","fromEdge":8,"gapToContent":16,"overlaps":0,"centred":true,"edge":"none"} overflow 0
+wide trail atlas-dark 640 {"w":16,"h":"16px","color":"#afbaff","cr":6.32,"fill":"#3c3733","fromEdge":8,"gapToContent":16,"overlaps":0,"centred":true,"edge":"none"} overflow 0
+wide trail atlas-dark 768 {"w":16,"h":"16px","color":"#afbaff","cr":6.32,"fill":"#3c3733","fromEdge":8,"gapToContent":16,"overlaps":0,"centred":true,"edge":"none"} overflow 0
+host class wins: sticky 77px
+## cards
+atlas-light [["bordered",true,"#414ca5","1px","224x38","fill #f6f6f4","cr 6.93","sh none","ol none 3px #100d0a off0px","true"]
+   ["bordered",false,"#e5e4e3","1px","224x38","fill #fcfcfa","cr 1.24","sh none","ol none 3px #100d0a off0px","false"]
+   ["elevated",true,"#414ca5","1px","224x38","fill #f6f6f4","cr 6.93","sh rgba(16, 13, 10, 0.15) 0px 2px 4px 0px","ol none 3px #100d0a off0px","true"]
+   ["elevated",false,"transparent","1px","224x38","fill #fcfcfa","cr -","sh rgba(16, 13, 10, 0.15) 0px 2px 4px 0px","ol none 3px #100d0a off0px","false"]
+   ["withIndicator",true,"#414ca5","1px","224x38","fill #f6f6f4","cr 6.93","sh rgba(16, 13, 10, 0.15) 0px 2px 4px 0px","ol none 3px #100d0a off0px","true"]
+   ["withIndicator",false,"transparent","1px","224x38","fill #fcfcfa","cr -","sh rgba(16, 13, 10, 0.15) 0px 2px 4px 0px","ol none 3px #100d0a off0px","false"]]
+  hover [["bordered",true,"#414ca5","1px","224x38","fill #f6f6f4","cr 6.93","sh none","ol none 3px #100d0a off0px","true"
+  focus [["bordered",true,"#414ca5","1px","224x38","fill #f6f6f4","cr 6.93","sh none","ol solid 2px #414ca5 off2px","true"
+atlas-dark [["bordered",true,"#919cf5","1px","224x38","fill #3c3733","cr 4.63","sh none","ol none 3px #fcfcfa off0px","true"]
+   ["bordered",false,"#3c3733","1px","224x38","fill #1c1714","cr 1.51","sh none","ol none 3px #fcfcfa off0px","false"]
+   ["elevated",true,"#919cf5","1px","224x38","fill #3c3733","cr 4.63","sh rgba(0, 0, 0, 0.45) 0px 2px 4px 0px","ol none 3px #fcfcfa off0px","true"]
+   ["elevated",false,"transparent","1px","224x38","fill #1c1714","cr -","sh rgba(0, 0, 0, 0.45) 0px 2px 4px 0px","ol none 3px #fcfcfa off0px","false"]
+   ["withIndicator",true,"#919cf5","1px","224x38","fill #3c3733","cr 4.63","sh rgba(0, 0, 0, 0.45) 0px 2px 4px 0px","ol none 3px #fcfcfa off0px","true"]
+   ["withIndicator",false,"transparent","1px","224x38","fill #1c1714","cr -","sh rgba(0, 0, 0, 0.45) 0px 2px 4px 0px","ol none 3px #fcfcfa off0px","false"]]
+  hover [["bordered",true,"#919cf5","1px","224x38","fill #2a2522","cr 5.97","sh none","ol none 3px #fcfcfa off0px","true"
+  focus [["bordered",true,"#919cf5","1px","224x38","fill #3c3733","cr 4.63","sh none","ol solid 2px #919cf5 off2px","true"
+classic [["bordered",true,"#0d0d0d","1px","224x54","fill #ffffff","cr 19.44","sh rgb(13, 13, 13) 0px 0px 0px 1px inset","ol none 3px #0d0d0d off0px","true"]
+   ["bordered",false,"#8a8a8a","1px","224x54","fill #ffffff","cr 3.45","sh none","ol none 3px #0d0d0d off0px","false"]
+   ["elevated",true,"transparent","1px","224x54","fill #ffffff","cr -","sh rgba(0, 0, 0, 0.08) 0px 2px 8px 0px","ol none 3px #0d0d0d off0px","true"]
+   ["elevated",false,"transparent","1px","224x54","fill #ffffff","cr -","sh rgba(0, 0, 0, 0.08) 0px 2px 8px 0px","ol none 3px #0d0d0d off0px","false"]
+   ["withIndicator",true,"transparent","1px","224x54","fill #ffffff","cr -","sh rgba(0, 0, 0, 0.08) 0px 2px 8px 0px","ol none 3px #0d0d0d off0px","true"]
+   ["withIndicator",false,"transparent","1px","224x54","fill #ffffff","cr -","sh rgba(0, 0, 0, 0.08) 0px 2px 8px 0px","ol none 3px #0d0d0d off0px","false"]]
+  hover [["bordered",true,"#0d0d0d","1px","224x54","fill #ffffff","cr 19.44","sh rgb(13, 13, 13) 0px 0px 0px 1px inset","ol none 3px #0d0d0d off0px","true"
+  focus [["bordered",true,"#0d0d0d","1px","224x54","fill #ffffff","cr 19.44","sh rgb(13, 13, 13) 0px 0px 0px 1px inset","ol solid 2px #0066cc off2px","true"
+infinia-light [["bordered",true,"#111111","1px","224x54","fill #ffffff","cr 18.88","sh rgb(17, 17, 17) 0px 0px 0px 1px inset","ol none 3px #111111 off0px","true"]
+   ["bordered",false,"#bdbdbd","1px","224x54","fill #ffffff","cr 1.88","sh none","ol none 3px #111111 off0px","false"]
+   ["elevated",true,"transparent","1px","224x54","fill #ffffff","cr -","sh rgba(0, 0, 0, 0.1) 0px 1px 3px 0px, rgba(0, 0,","ol none 3px #111111 off0px","true"]
+   ["elevated",false,"transparent","1px","224x54","fill #ffffff","cr -","sh rgba(0, 0, 0, 0.1) 0px 1px 3px 0px, rgba(0, 0,","ol none 3px #111111 off0px","false"]
+   ["withIndicator",true,"transparent","1px","224x54","fill #ffffff","cr -","sh rgba(0, 0, 0, 0.1) 0px 1px 3px 0px, rgba(0, 0,","ol none 3px #111111 off0px","true"]
+   ["withIndicator",false,"transparent","1px","224x54","fill #ffffff","cr -","sh rgba(0, 0, 0, 0.1) 0px 1px 3px 0px, rgba(0, 0,","ol none 3px #111111 off0px","false"]]
+  hover [["bordered",true,"#111111","1px","224x54","fill #ffffff","cr 18.88","sh rgb(17, 17, 17) 0px 0px 0px 1px inset","ol none 3px #111111 off0px","true"
+  focus [["bordered",true,"#111111","1px","224x54","fill #ffffff","cr 18.88","sh rgb(17, 17, 17) 0px 0px 0px 1px inset","ol solid 2px #6b5900 off2px","true"
+forced [["bordered",true,"#000000","1px","224x38","fill #ffffff","cr 21","sh none","ol solid 2px #050049 off2px","true" / "bordered",false,"#000000","1px","224x38","fill #ffffff","cr 21","sh none","ol none 3px #000000 off0px","false"
+forced [["bordered",true,"#000000","1px","224x38","fill #ffffff","cr 21","sh none","ol solid 2px #37006e off2px","true" / "bordered",false,"#000000","1px","224x38","fill #ffffff","cr 21","sh none","ol none 3px #000000 off0px","false"
+AXE list--bordered dark 375 ["color-contrast li[data-selected=\"true\"] > .ds-list-item__trail > .btn-base.btn-outline-primary.btn-size-sm > .btn-ripple-inner"]
+AXE list--bordered dark 1440 ["color-contrast li[data-selected=\"true\"] > .ds-list-item__trail > .btn-base.btn-outline-primary.btn-size-sm > .btn-ripple-inner"]
+AXE list--bordered infinia-light 375 ["color-contrast span[data-variant=\"success\"] > .ds-badge__label"]
+AXE list--bordered infinia-light 1440 ["color-contrast span[data-variant=\"success\"] > .ds-badge__label"]
+axe runs 50, with findings 4

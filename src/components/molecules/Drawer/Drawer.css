@@ -134,9 +134,10 @@
 
 .ds-drawer__title {
   margin: 0;
+  font-family: var(--modal-title-family, inherit);
   font-size: var(--text-h2-size);
-  font-weight: 600;
-  line-height: 1.4;
+  font-weight: var(--modal-title-weight, 600);
+  line-height: var(--modal-title-line-height, 1.4);
   color: var(--color-text-primary);
   overflow-wrap: anywhere;
 }

@@ -12,6 +12,7 @@ import {
 } from "./TagInput.config";
 import { containsSeparator, filterSuggestions, splitPending, splitTags } from "./TagInput.utils";
 import type { TagInputProps } from "./TagInput.types";
+import "../../atoms/ucs-field.css";
 import "./TagInput.css";
 
 function hasContent(node: React.ReactNode): boolean {

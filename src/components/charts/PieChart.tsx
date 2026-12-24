@@ -9,14 +9,14 @@ import { arcPath, polarToCartesian } from "./utils";
 import "./PieChart.css";
 
 const DEFAULT_COLORS = [
-  "var(--button-primary-default-bg)",
-  "var(--color-state-success)",
-  "var(--color-state-warning)",
-  "var(--color-state-error)",
-  "var(--color-accent-lavender-40)",
-  "var(--color-accent-sky-10)",
-  "var(--color-accent-mint-10)",
-  "var(--color-accent-amber-10)",
+  "var(--color-chart-1)",
+  "var(--color-chart-2)",
+  "var(--color-chart-3)",
+  "var(--color-chart-4)",
+  "var(--color-chart-5)",
+  "var(--color-chart-6)",
+  "var(--color-chart-7)",
+  "var(--color-chart-8)",
 ];
 
 export interface PieChartDataPoint {
@@ -329,6 +329,7 @@ const PieChartComponent: React.FC<PieChartProps> = ({
                 key={i}
                 d={arcPath(cx + g.dx, cy + g.dy, g.rOut, slice.startDeg, slice.endDeg, ir)}
                 fill={slice.color}
+                fillRule="evenodd"
                 stroke={stroke ?? themeColors.tooltipBg}
                 strokeWidth={strokeWidth}
                 opacity={hovered !== null && hovered !== i ? 0.5 : 1}

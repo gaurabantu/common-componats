@@ -1,0 +1,173 @@
+1440 atlas-light selection-check  
+   rest  {"n":1,"col":0,"color":"#414ca5","fill":"#e5e4e3","cr":5.9,"fromEdge":16,"gap":16,"centred":true,"pos":"relative","onScreen":true,"aria":"true"} 
+   hover "color":"#414ca5","fill":"#e5e4e3","cr":5.9 | moved true overflow 0
+1440 atlas-light opened-row  
+   rest  {"n":1,"col":0,"color":"#414ca5","fill":"#e5e4e3","cr":5.9,"fromEdge":16,"gap":16,"centred":true,"pos":"relative","onScreen":true,"aria":"true"} 
+   hover "color":"#414ca5","fill":"#e5e4e3","cr":5.9 | moved false overflow 0
+1440 atlas-light opened-row size:sm 
+   rest  {"n":1,"col":0,"color":"#414ca5","fill":"#e5e4e3","cr":5.9,"fromEdge":12,"gap":16,"centred":true,"pos":"relative","onScreen":true,"aria":"true"} 
+   hover "color":"#414ca5","fill":"#e5e4e3","cr":5.9 | moved false overflow 0
+1440 atlas-light opened-row size:lg 
+   rest  {"n":1,"col":0,"color":"#414ca5","fill":"#e5e4e3","cr":5.9,"fromEdge":24,"gap":16,"centred":true,"pos":"relative","onScreen":true,"aria":"true"} 
+   hover "color":"#414ca5","fill":"#e5e4e3","cr":5.9 | moved false overflow 0
+1440 atlas-light opened-row compact:!true 
+   rest  {"n":1,"col":0,"color":"#414ca5","fill":"#e5e4e3","cr":5.9,"fromEdge":12,"gap":16,"centred":true,"pos":"relative","onScreen":true,"aria":"true"} 
+   hover "color":"#414ca5","fill":"#e5e4e3","cr":5.9 | moved false overflow 0
+1440 atlas-light opened-row tableLayout:fixed;bordered:!true 
+   rest  {"n":1,"col":0,"color":"#414ca5","fill":"#e5e4e3","cr":5.9,"fromEdge":17,"gap":15.5,"centred":true,"pos":"relative","onScreen":true,"aria":"true"} 
+   hover "color":"#414ca5","fill":"#e5e4e3","cr":5.9 | moved false overflow 0
+1440 atlas-light sticky-header-and-first-column  
+   rest  {"n":1,"col":0,"color":"#414ca5","fill":"#e5e4e3","cr":5.9,"fromEdge":16,"gap":16,"centred":true,"pos":"sticky","onScreen":true,"aria":"true"} 
+   hover "color":"#414ca5","fill":"#e5e4e3","cr":5.9 | moved false overflow 0
+   scrolled {"n":1,"col":0,"color":"#414ca5","fill":"#e5e4e3","cr":5.9,"fromEdge":16,"gap":16,"centred":true,"pos":"sticky","onScreen":true,"aria":"true"}
+1440 atlas-dark selection-check  
+   rest  {"n":1,"col":0,"color":"#afbaff","fill":"#3c3733","cr":6.32,"fromEdge":16,"gap":16,"centred":true,"pos":"relative","onScreen":true,"aria":"true"} 
+   hover "color":"#afbaff","fill":"#3c3733","cr":6.32 | moved false overflow 0
+1440 atlas-dark opened-row  
+   rest  {"n":1,"col":0,"color":"#afbaff","fill":"#3c3733","cr":6.32,"fromEdge":16,"gap":16,"centred":true,"pos":"relative","onScreen":true,"aria":"true"} 
+   hover "color":"#afbaff","fill":"#3c3733","cr":6.32 | moved false overflow 0
+1440 atlas-dark opened-row size:sm 
+   rest  {"n":1,"col":0,"color":"#afbaff","fill":"#3c3733","cr":6.32,"fromEdge":12,"gap":16,"centred":true,"pos":"relative","onScreen":true,"aria":"true"} 
+   hover "color":"#afbaff","fill":"#3c3733","cr":6.32 | moved false overflow 0
+1440 atlas-dark opened-row size:lg 
+   rest  {"n":1,"col":0,"color":"#afbaff","fill":"#3c3733","cr":6.32,"fromEdge":24,"gap":16,"centred":true,"pos":"relative","onScreen":true,"aria":"true"} 
+   hover "color":"#afbaff","fill":"#3c3733","cr":6.32 | moved false overflow 0
+1440 atlas-dark opened-row compact:!true 
+   rest  {"n":1,"col":0,"color":"#afbaff","fill":"#3c3733","cr":6.32,"fromEdge":12,"gap":16,"centred":true,"pos":"relative","onScreen":true,"aria":"true"} 
+   hover "color":"#afbaff","fill":"#3c3733","cr":6.32 | moved false overflow 0
+1440 atlas-dark opened-row tableLayout:fixed;bordered:!true 
+   rest  {"n":1,"col":0,"color":"#afbaff","fill":"#3c3733","cr":6.32,"fromEdge":17,"gap":15.5,"centred":true,"pos":"relative","onScreen":true,"aria":"true"} 
+   hover "color":"#afbaff","fill":"#3c3733","cr":6.32 | moved false overflow 0
+1440 atlas-dark sticky-header-and-first-column  
+   rest  {"n":1,"col":0,"color":"#afbaff","fill":"#3c3733","cr":6.32,"fromEdge":16,"gap":16,"centred":true,"pos":"sticky","onScreen":true,"aria":"true"} 
+   hover "color":"#afbaff","fill":"#3c3733","cr":6.32 | moved false overflow 0
+   scrolled {"n":1,"col":0,"color":"#afbaff","fill":"#3c3733","cr":6.32,"fromEdge":16,"gap":16,"centred":true,"pos":"sticky","onScreen":true,"aria":"true"}
+768 atlas-light selection-check  
+   rest  {"n":1,"col":0,"color":"#414ca5","fill":"#e5e4e3","cr":5.9,"fromEdge":16,"gap":16,"centred":true,"pos":"relative","onScreen":true,"aria":"true"} 
+   hover "color":"#414ca5","fill":"#e5e4e3","cr":5.9 | moved false overflow 0
+768 atlas-light opened-row  
+   rest  {"n":1,"col":0,"color":"#414ca5","fill":"#e5e4e3","cr":5.9,"fromEdge":16,"gap":16,"centred":true,"pos":"relative","onScreen":true,"aria":"true"} 
+   hover "color":"#414ca5","fill":"#e5e4e3","cr":5.9 | moved false overflow 0
+768 atlas-light opened-row size:sm 
+   rest  {"n":1,"col":0,"color":"#414ca5","fill":"#e5e4e3","cr":5.9,"fromEdge":12,"gap":16,"centred":true,"pos":"relative","onScreen":true,"aria":"true"} 
+   hover "color":"#414ca5","fill":"#e5e4e3","cr":5.9 | moved false overflow 0
+768 atlas-light opened-row size:lg 
+   rest  {"n":1,"col":0,"color":"#414ca5","fill":"#e5e4e3","cr":5.9,"fromEdge":24,"gap":16,"centred":true,"pos":"relative","onScreen":true,"aria":"true"} 
+   hover "color":"#414ca5","fill":"#e5e4e3","cr":5.9 | moved false overflow 0
+768 atlas-light opened-row compact:!true 
+   rest  {"n":1,"col":0,"color":"#414ca5","fill":"#e5e4e3","cr":5.9,"fromEdge":12,"gap":16,"centred":true,"pos":"relative","onScreen":true,"aria":"true"} 
+   hover "color":"#414ca5","fill":"#e5e4e3","cr":5.9 | moved false overflow 0
+768 atlas-light opened-row tableLayout:fixed;bordered:!true 
+   rest  {"n":1,"col":0,"color":"#414ca5","fill":"#e5e4e3","cr":5.9,"fromEdge":17,"gap":15.5,"centred":true,"pos":"relative","onScreen":true,"aria":"true"} 
+   hover "color":"#414ca5","fill":"#e5e4e3","cr":5.9 | moved false overflow 0
+768 atlas-light sticky-header-and-first-column  
+   rest  {"n":1,"col":0,"color":"#414ca5","fill":"#e5e4e3","cr":5.9,"fromEdge":16,"gap":16,"centred":true,"pos":"sticky","onScreen":true,"aria":"true"} 
+   hover "color":"#414ca5","fill":"#e5e4e3","cr":5.9 | moved false overflow 0
+   scrolled {"n":1,"col":0,"color":"#414ca5","fill":"#e5e4e3","cr":5.9,"fromEdge":16,"gap":16,"centred":true,"pos":"sticky","onScreen":true,"aria":"true"}
+768 atlas-dark selection-check  
+   rest  {"n":1,"col":0,"color":"#afbaff","fill":"#3c3733","cr":6.32,"fromEdge":16,"gap":16,"centred":true,"pos":"relative","onScreen":true,"aria":"true"} 
+   hover "color":"#afbaff","fill":"#3c3733","cr":6.32 | moved false overflow 0
+768 atlas-dark opened-row  
+   rest  {"n":1,"col":0,"color":"#afbaff","fill":"#3c3733","cr":6.32,"fromEdge":16,"gap":16,"centred":true,"pos":"relative","onScreen":true,"aria":"true"} 
+   hover "color":"#afbaff","fill":"#3c3733","cr":6.32 | moved false overflow 0
+768 atlas-dark opened-row size:sm 
+   rest  {"n":1,"col":0,"color":"#afbaff","fill":"#3c3733","cr":6.32,"fromEdge":12,"gap":16,"centred":true,"pos":"relative","onScreen":true,"aria":"true"} 
+   hover "color":"#afbaff","fill":"#3c3733","cr":6.32 | moved false overflow 0
+768 atlas-dark opened-row size:lg 
+   rest  {"n":1,"col":0,"color":"#afbaff","fill":"#3c3733","cr":6.32,"fromEdge":24,"gap":16,"centred":true,"pos":"relative","onScreen":true,"aria":"true"} 
+   hover "color":"#afbaff","fill":"#3c3733","cr":6.32 | moved false overflow 0
+768 atlas-dark opened-row compact:!true 
+   rest  {"n":1,"col":0,"color":"#afbaff","fill":"#3c3733","cr":6.32,"fromEdge":12,"gap":16,"centred":true,"pos":"relative","onScreen":true,"aria":"true"} 
+   hover "color":"#afbaff","fill":"#3c3733","cr":6.32 | moved false overflow 0
+768 atlas-dark opened-row tableLayout:fixed;bordered:!true 
+   rest  {"n":1,"col":0,"color":"#afbaff","fill":"#3c3733","cr":6.32,"fromEdge":17,"gap":15.5,"centred":true,"pos":"relative","onScreen":true,"aria":"true"} 
+   hover "color":"#afbaff","fill":"#3c3733","cr":6.32 | moved false overflow 0
+768 atlas-dark sticky-header-and-first-column  
+   rest  {"n":1,"col":0,"color":"#afbaff","fill":"#3c3733","cr":6.32,"fromEdge":16,"gap":16,"centred":true,"pos":"sticky","onScreen":true,"aria":"true"} 
+   hover "color":"#afbaff","fill":"#3c3733","cr":6.32 | moved false overflow 0
+   scrolled {"n":1,"col":0,"color":"#afbaff","fill":"#3c3733","cr":6.32,"fromEdge":16,"gap":16,"centred":true,"pos":"sticky","onScreen":true,"aria":"true"}
+375 atlas-light selection-check  
+   rest  {"n":1,"col":0,"color":"#414ca5","fill":"#e5e4e3","cr":5.9,"fromEdge":16,"gap":16,"centred":true,"pos":"relative","onScreen":true,"aria":"true"} 
+   hover "color":"#414ca5","fill":"#e5e4e3","cr":5.9 | moved false overflow 0
+375 atlas-light opened-row  
+   rest  {"n":1,"col":0,"color":"#414ca5","fill":"#e5e4e3","cr":5.9,"fromEdge":16,"gap":16,"centred":true,"pos":"relative","onScreen":true,"aria":"true"} 
+   hover "color":"#414ca5","fill":"#e5e4e3","cr":5.9 | moved false overflow 0
+375 atlas-light opened-row size:sm 
+   rest  {"n":1,"col":0,"color":"#414ca5","fill":"#e5e4e3","cr":5.9,"fromEdge":12,"gap":16,"centred":true,"pos":"relative","onScreen":true,"aria":"true"} 
+   hover "color":"#414ca5","fill":"#e5e4e3","cr":5.9 | moved false overflow 0
+375 atlas-light opened-row size:lg 
+   rest  {"n":1,"col":0,"color":"#414ca5","fill":"#e5e4e3","cr":5.9,"fromEdge":24,"gap":16,"centred":true,"pos":"relative","onScreen":true,"aria":"true"} 
+   hover "color":"#414ca5","fill":"#e5e4e3","cr":5.9 | moved false overflow 0
+375 atlas-light opened-row compact:!true 
+   rest  {"n":1,"col":0,"color":"#414ca5","fill":"#e5e4e3","cr":5.9,"fromEdge":12,"gap":16,"centred":true,"pos":"relative","onScreen":true,"aria":"true"} 
+   hover "color":"#414ca5","fill":"#e5e4e3","cr":5.9 | moved false overflow 0
+375 atlas-light opened-row tableLayout:fixed;bordered:!true 
+   rest  {"n":1,"col":0,"color":"#414ca5","fill":"#e5e4e3","cr":5.9,"fromEdge":17,"gap":15.5,"centred":true,"pos":"relative","onScreen":true,"aria":"true"} 
+   hover "color":"#414ca5","fill":"#e5e4e3","cr":5.9 | moved false overflow 0
+375 atlas-light sticky-header-and-first-column  
+   rest  {"n":1,"col":0,"color":"#414ca5","fill":"#e5e4e3","cr":5.9,"fromEdge":16,"gap":16,"centred":true,"pos":"sticky","onScreen":true,"aria":"true"} 
+   hover "color":"#414ca5","fill":"#e5e4e3","cr":5.9 | moved false overflow 0
+   scrolled {"n":1,"col":0,"color":"#414ca5","fill":"#e5e4e3","cr":5.9,"fromEdge":16,"gap":16,"centred":true,"pos":"sticky","onScreen":true,"aria":"true"}
+375 atlas-dark selection-check  
+   rest  {"n":1,"col":0,"color":"#afbaff","fill":"#3c3733","cr":6.32,"fromEdge":16,"gap":16,"centred":true,"pos":"relative","onScreen":true,"aria":"true"} 
+   hover "color":"#afbaff","fill":"#3c3733","cr":6.32 | moved false overflow 0
+375 atlas-dark opened-row  
+   rest  {"n":1,"col":0,"color":"#afbaff","fill":"#3c3733","cr":6.32,"fromEdge":16,"gap":16,"centred":true,"pos":"relative","onScreen":true,"aria":"true"} 
+   hover "color":"#afbaff","fill":"#3c3733","cr":6.32 | moved false overflow 0
+375 atlas-dark opened-row size:sm 
+   rest  {"n":1,"col":0,"color":"#afbaff","fill":"#3c3733","cr":6.32,"fromEdge":12,"gap":16,"centred":true,"pos":"relative","onScreen":true,"aria":"true"} 
+   hover "color":"#afbaff","fill":"#3c3733","cr":6.32 | moved false overflow 0
+375 atlas-dark opened-row size:lg 
+   rest  {"n":1,"col":0,"color":"#afbaff","fill":"#3c3733","cr":6.32,"fromEdge":24,"gap":16,"centred":true,"pos":"relative","onScreen":true,"aria":"true"} 
+   hover "color":"#afbaff","fill":"#3c3733","cr":6.32 | moved false overflow 0
+375 atlas-dark opened-row compact:!true 
+   rest  {"n":1,"col":0,"color":"#afbaff","fill":"#3c3733","cr":6.32,"fromEdge":12,"gap":16,"centred":true,"pos":"relative","onScreen":true,"aria":"true"} 
+   hover "color":"#afbaff","fill":"#3c3733","cr":6.32 | moved false overflow 0
+375 atlas-dark opened-row tableLayout:fixed;bordered:!true 
+   rest  {"n":1,"col":0,"color":"#afbaff","fill":"#3c3733","cr":6.32,"fromEdge":17,"gap":15.5,"centred":true,"pos":"relative","onScreen":true,"aria":"true"} 
+   hover "color":"#afbaff","fill":"#3c3733","cr":6.32 | moved false overflow 0
+375 atlas-dark sticky-header-and-first-column  
+   rest  {"n":1,"col":0,"color":"#afbaff","fill":"#3c3733","cr":6.32,"fromEdge":16,"gap":16,"centred":true,"pos":"sticky","onScreen":true,"aria":"true"} 
+   hover "color":"#afbaff","fill":"#3c3733","cr":6.32 | moved false overflow 0
+   scrolled {"n":1,"col":0,"color":"#afbaff","fill":"#3c3733","cr":6.32,"fromEdge":16,"gap":16,"centred":true,"pos":"sticky","onScreen":true,"aria":"true"}
+atlas-light selection-with-checkbox  no check; edge none pad 16px pos static
+atlas-light multi-select  no check; edge none pad 16px pos static
+atlas-light single-select  no check; edge none pad 16px pos static
+atlas-light semantic-markup  no selected row
+atlas-light selection-check selectionIndicator:none no check; edge none pad 16px pos static
+atlas-light opened-row selectionIndicator:none no check; edge none pad 16px pos static
+atlas-light first column switch / unrelated control, nested table, host class: {"nestedPad":"16px","stillChecked":"\"\"","withSwitch":"\"\"","checkboxExplicitCheck":"\"\"","checkboxAuto":"none"}
+atlas-dark selection-with-checkbox  no check; edge none pad 16px pos static
+atlas-dark multi-select  no check; edge none pad 16px pos static
+atlas-dark single-select  no check; edge none pad 16px pos static
+atlas-dark semantic-markup  no selected row
+atlas-dark selection-check selectionIndicator:none no check; edge none pad 16px pos static
+atlas-dark opened-row selectionIndicator:none no check; edge none pad 16px pos static
+atlas-dark first column switch / unrelated control, nested table, host class: {"nestedPad":"16px","stillChecked":"\"\"","withSwitch":"\"\"","checkboxExplicitCheck":"\"\"","checkboxAuto":"none"}
+classic explicit "cr":5.39 "cr":3.12 "cr":5.39 "cr":5.39 | omitted no check; edge rgb(37, 99, 235) 3px 0px 0px 0px i pad 16px pos sticky
+blue explicit "cr":5.39 "cr":3.12 "cr":5.39 "cr":5.39 | omitted no check; edge rgb(37, 99, 235) 3px 0px 0px 0px i pad 16px pos sticky
+dark explicit "cr":6.03 "cr":11.63 "cr":6.03 "cr":6.03 | omitted no check; edge rgb(96, 165, 250) 3px 0px 0px 0px  pad 16px pos sticky
+green explicit "cr":5.83 "cr":2.93 "cr":5.83 "cr":5.83 | omitted no check; edge rgb(21, 128, 61) 3px 0px 0px 0px i pad 16px pos sticky
+mist explicit "cr":5.39 "cr":3.12 "cr":5.39 "cr":5.39 | omitted no check; edge rgb(37, 99, 235) 3px 0px 0px 0px i pad 16px pos sticky
+custom explicit "cr":4.92 "cr":3.32 "cr":4.92 "cr":4.92 | omitted no check; edge rgb(225, 29, 72) 3px 0px 0px 0px i pad 16px pos sticky
+blue-mist explicit "cr":6.82 "cr":2.4 "cr":6.82 "cr":6.82 | omitted no check; edge rgb(26, 86, 219) 3px 0px 0px 0px i pad 16px pos sticky
+green-mist explicit "cr":5.67 "cr":2.93 "cr":5.67 "cr":5.67 | omitted no check; edge rgb(21, 128, 61) 3px 0px 0px 0px i pad 16px pos sticky
+infinia-light explicit "cr":6.61 "cr":3.04 "cr":6.61 "cr":6.61 | omitted no check; edge rgb(255, 212, 0) 3px 0px 0px 0px i pad 16px pos sticky
+infinia-dark explicit "cr":10.72 "cr":14.65 "cr":10.72 "cr":10.72 | omitted no check; edge rgb(255, 212, 0) 3px 0px 0px 0px i pad 16px pos sticky
+atlas-light theme=dark panel {"n":1,"col":0,"color":"#414ca5","fill":"#ffffff","cr":7.5,"fromEdge":16,"gap":16,"centred":true,"pos":"relative","onScreen":true,"aria":"true"}
+atlas-dark theme=dark panel {"n":1,"col":0,"color":"#afbaff","fill":"#ffffff","cr":1.86,"fromEdge":16,"gap":16,"centred":true,"pos":"relative","onScreen":true,"aria":"true"}
+forced {"n":1,"col":0,"color":"#000000","fill":"#ffffff","cr":21,"fromEdge":16,"gap":16,"centred":true,"pos":"relative","onScreen":true,"aria":"true"}
+forced card [[true,"double","6px","-2px"],[false,"none","3px","0px"],[true,"solid","3px","-3px"]]
+forced {"n":1,"col":0,"color":"#000000","fill":"#ffffff","cr":21,"fromEdge":16,"gap":16,"centred":true,"pos":"relative","onScreen":true,"aria":"true"}
+forced card [[true,"double","6px","-2px"],[false,"none","3px","0px"],[true,"solid","3px","-3px"]]
+AXE sticky-header-and-first-column classic 375 ["scrollable-region-focusable 1 .table-ui-wrap"]
+AXE sticky-header-and-first-column classic 1440 ["scrollable-region-focusable 1 .table-ui-wrap"]
+AXE sticky-header-and-first-column dark 375 ["scrollable-region-focusable 1 .table-ui-wrap"]
+AXE sticky-header-and-first-column dark 1440 ["scrollable-region-focusable 1 .table-ui-wrap"]
+AXE sticky-header-and-first-column infinia-light 375 ["scrollable-region-focusable 1 .table-ui-wrap"]
+AXE sticky-header-and-first-column infinia-light 1440 ["scrollable-region-focusable 1 .table-ui-wrap"]
+AXE sticky-header-and-first-column atlas-light 375 ["scrollable-region-focusable 1 .table-ui-wrap"]
+AXE sticky-header-and-first-column atlas-light 1440 ["scrollable-region-focusable 1 .table-ui-wrap"]
+AXE sticky-header-and-first-column atlas-dark 375 ["scrollable-region-focusable 1 .table-ui-wrap"]
+AXE sticky-header-and-first-column atlas-dark 1440 ["scrollable-region-focusable 1 .table-ui-wrap"]
+axe runs 50 with findings 10

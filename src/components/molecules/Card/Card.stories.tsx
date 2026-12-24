@@ -332,3 +332,18 @@ export const SelectableTiles: Story = {
     return <Tiles />;
   },
 };
+
+/** `selected` on each variant. In the Atlas themes all three get the 1px brand border. Tab to a tile to compare it with the focus ring. */
+export const SelectedVariants: Story = {
+  render: () => (
+    <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(12rem, 1fr))", gap: "var(--space-3)", padding: "var(--space-2)" }}>
+      {(["bordered", "elevated", "withIndicator"] as const).flatMap((variant) =>
+        [true, false].map((selected) => (
+          <Card key={`${variant}-${selected}`} variant={variant} interactive selected={selected} onClick={() => {}} size="sm" aria-label={`${variant} ${selected ? "selected" : "rest"}`}>
+            {variant}
+          </Card>
+        )),
+      )}
+    </div>
+  ),
+};

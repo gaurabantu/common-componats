@@ -8,6 +8,7 @@ import { defaultModalOptions, modalSizeMap, modalSizeWidths } from "./Modal.conf
 import { acquireBodyScrollLock, releaseBodyScrollLock } from "./bodyScrollLock";
 import { OverlayLayerContext, isTopLayer, popLayer, pushLayer } from "./overlayStack";
 import { runGuardedClose } from "./closeGuard";
+import { toCssLength } from "../../../utils/cssLength";
 import "./Modal.css";
 
 export type {
@@ -46,6 +47,7 @@ export default function Modal({
   hideFooter = false,
   footer,
   size = defaultModalOptions.size,
+  width,
   id = "dynamicModal",
   showCloseButton = defaultModalOptions.showCloseButton,
   isStackedBackground = false,
@@ -53,7 +55,7 @@ export default function Modal({
   titleIcon,
   titleIconSize,
   animation = defaultModalOptions.animation,
-  animationDuration = defaultModalOptions.animationDuration,
+  animationDuration: animationDurationProp,
   closeAfterTransition = defaultModalOptions.closeAfterTransition,
   closeOnBackdropClick = defaultModalOptions.closeOnBackdropClick,
   closeOnEscape = defaultModalOptions.closeOnEscape,
@@ -74,6 +76,7 @@ export default function Modal({
   cancelButtonBorder,
   ...restProps
 }: ModalProps) {
+  const animationDuration = animationDurationProp ?? defaultModalOptions.animationDuration;
   const [isExiting, setIsExiting] = useState(false);
   const exitTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
@@ -346,12 +349,16 @@ export default function Modal({
               maxHeight: isFullscreen ? "100dvh" : scrollOutside ? "none" : "calc(100dvh - 2rem)",
               ...(isFullscreen ? { height: scrollOutside ? undefined : "100dvh", minHeight: "100dvh" } : null),
               width: "100%",
-              maxWidth: modalSizeWidths[size] ?? "480px",
+              maxWidth: !isFullscreen && width !== undefined ? toCssLength(width) : (modalSizeWidths[size] ?? "480px"),
               minWidth: 0,
               display: "flex",
               flexDirection: "column",
               pointerEvents: "auto",
-              animationDuration: `${animationDuration}ms`,
+              // Without the prop the theme may set the enter / exit length (never longer than the JS timer).
+              animationDuration:
+                animationDurationProp !== undefined
+                  ? `${animationDuration}ms`
+                  : `var(${isExiting ? "--modal-exit-duration" : "--modal-enter-duration"}, ${animationDuration}ms)`,
             }}
             onClick={(e) => e.stopPropagation()}
           >
@@ -365,7 +372,7 @@ export default function Modal({
                 maxHeight: scrollOutside ? "none" : "100%",
                 overflow: "hidden",
                 background: "var(--color-bg-surface)",
-                borderRadius: isFullscreen ? 0 : "var(--radius-lg, 8px)",
+                borderRadius: isFullscreen ? 0 : "var(--modal-radius, var(--radius-lg, 8px))",
                 boxShadow: isFullscreen ? "none" : "var(--shadow-lg, 0 8px 32px rgba(0, 0, 0, 0.12))",
               }}
             >
@@ -385,7 +392,7 @@ export default function Modal({
                     <span
                       id={`${id}Label`}
                       className="modal-title fw-semibold"
-                      style={{ display: "block", fontSize: "1.125rem", color: "var(--color-text-primary)" }}
+                      style={{ display: "block", fontSize: "var(--modal-title-size, 1.125rem)", color: "var(--color-text-primary)" }}
                     >
                       {titleIcon && (
                         <Icon

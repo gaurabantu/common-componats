@@ -23,6 +23,7 @@ export const List = React.forwardRef<HTMLUListElement, ListProps>(function List(
     bordered = LIST_DEFAULTS.bordered,
     hoverable = LIST_DEFAULTS.hoverable,
     size = LIST_DEFAULTS.size,
+    selectionIndicator,
     ordered = false,
     className,
     ...rest
@@ -38,6 +39,7 @@ export const List = React.forwardRef<HTMLUListElement, ListProps>(function List(
       data-bordered={bordered ? "true" : "false"}
       data-hoverable={hoverable ? "true" : undefined}
       data-size={size}
+      data-selection-indicator={selectionIndicator}
       {...rest}
     >
       {children}
@@ -59,7 +61,7 @@ export const ListItem = React.forwardRef<HTMLLIElement, ListItemProps>(function 
     description,
     meta,
     action,
-    selected = false,
+    selected,
     disabled = false,
     className,
     ...rest
@@ -85,6 +87,7 @@ export const ListItem = React.forwardRef<HTMLLIElement, ListItemProps>(function 
       ref={ref}
       className={cls("ds-list-item", className)}
       data-selected={selected ? "true" : undefined}
+      data-selectable={selected !== undefined ? "true" : undefined}
       data-disabled={disabled ? "true" : undefined}
       aria-current={selected ? "true" : undefined}
       aria-disabled={disabled ? "true" : undefined}
@@ -112,4 +115,4 @@ List.displayName = "List";
 ListItem.displayName = "ListItem";
 
 export default List;
-export type { ListProps, ListItemProps, ListSize } from "./List.types";
+export type { ListProps, ListItemProps, ListSize, ListSelectionIndicator } from "./List.types";

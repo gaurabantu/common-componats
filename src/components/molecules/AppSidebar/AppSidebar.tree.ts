@@ -42,9 +42,15 @@ export function findParentIdsForActiveItem(sections: AppSidebarSection[], target
   return [];
 }
 
+/** Row that opens a submenu: it has children, or an empty `children` array plus something to show in it. */
+export function isGroupItem(item: AppSidebarNavItem): boolean {
+  if (!item.children) return false;
+  return item.children.length > 0 || item.emptyLabel !== undefined || item.createAction !== undefined;
+}
+
 function collectDefaultExpandedIds(items: AppSidebarNavItem[], out: Set<string>): void {
   for (const it of items) {
-    if (it.children?.length && it.defaultExpanded) out.add(it.id);
+    if (isGroupItem(it) && it.defaultExpanded) out.add(it.id);
     if (it.children?.length) collectDefaultExpandedIds(it.children, out);
   }
 }

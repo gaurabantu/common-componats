@@ -54,7 +54,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border: var(--border-default) var(--color-border-default);
+  border: var(--border-default) var(--color-control-border, var(--color-border-default));
   border-radius: var(--radius-base, 4px);
   background-color: var(--color-bg-surface);
   color: var(--color-bg-surface);
@@ -70,12 +70,12 @@
 }
 
 .ucs-cc-checkbox-native:disabled + .ucs-cc-checkbox-face {
-  opacity: 0.5;
+  opacity: var(--control-disabled-face-opacity, 0.5);
   cursor: not-allowed;
 }
 
 .ucs-cc-checkbox-root:hover .ucs-cc-checkbox-native:enabled:not(:checked) ~ .ucs-cc-checkbox-face {
-  border-color: var(--color-gray-80);
+  border-color: var(--color-control-hover-border, var(--color-gray-80));
   box-shadow: var(--shadow-xs, 0 1px 2px rgba(0, 0, 0, 0.06));
 }
 
@@ -84,6 +84,11 @@
   background-color: var(--color-control-checked-bg, var(--color-brand-primary));
   color: var(--color-control-checked-fg, var(--color-bg-surface));
   animation: ucs-cc-checkbox-pop 320ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+:where(.ucs-cc-checkbox-root:hover) .ucs-cc-checkbox-native:checked:where(:enabled) + .ucs-cc-checkbox-face {
+  border-color: var(--color-control-checked-hover-bg, var(--color-control-checked-border, var(--color-brand-primary)));
+  background-color: var(--color-control-checked-hover-bg, var(--color-control-checked-bg, var(--color-brand-primary)));
 }
 
 .ucs-cc-checkbox-native:checked + .ucs-cc-checkbox-face .ucs-cc-checkbox-checkpath {
@@ -147,7 +152,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border: var(--border-default) var(--color-border-default);
+  border: var(--border-default) var(--color-control-border, var(--color-border-default));
   border-radius: 50%;
   background-color: var(--color-bg-surface);
   transition:
@@ -158,12 +163,12 @@
 }
 
 .ucs-cc-radio-root:hover .ucs-cc-radio-native:enabled:not(:checked) ~ .ucs-cc-radio-face {
-  border-color: var(--color-gray-80);
+  border-color: var(--color-control-hover-border, var(--color-gray-80));
   box-shadow: var(--shadow-xs, 0 1px 2px rgba(0, 0, 0, 0.06));
 }
 
 .ucs-cc-radio-native:disabled + .ucs-cc-radio-face {
-  opacity: 0.5;
+  opacity: var(--control-disabled-face-opacity, 0.5);
   cursor: not-allowed;
 }
 
@@ -183,6 +188,11 @@
   border-color: var(--color-control-checked-border, var(--color-brand-primary));
   background-color: var(--color-control-checked-bg-radio, var(--color-bg-surface));
   animation: ucs-cc-radio-ring 0.38s ease-out;
+}
+
+:where(.ucs-cc-radio-root:hover) .ucs-cc-radio-native:checked:where(:enabled) + .ucs-cc-radio-face {
+  border-color: var(--color-control-checked-hover-bg, var(--color-control-checked-border, var(--color-brand-primary)));
+  background-color: var(--color-control-checked-hover-bg, var(--color-control-checked-bg-radio, var(--color-bg-surface)));
 }
 
 .ucs-cc-radio-native:checked + .ucs-cc-radio-face .ucs-cc-radio-dot {

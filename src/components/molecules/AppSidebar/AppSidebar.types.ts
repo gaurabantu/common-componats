@@ -26,6 +26,19 @@ export interface AppSidebarNavItem {
   onClick?: (id: string, item: AppSidebarNavItem) => void;
   /** Context layer: nested routes (workspaces, chats, projects). */
   children?: AppSidebarNavItem[];
+  /**
+   * Text shown when the group is open and has no children (e.g. "No chats yet"). Set it to let
+   * `children: []` render as an empty group (`""` = no text); without `emptyLabel` or `createAction`
+   * an empty `children` array renders a plain row, so existing data keeps working.
+   */
+  emptyLabel?: string;
+  /**
+   * Row actions, usually one icon button that opens a `Menu`. Rendered beside the row's link or button,
+   * never inside it; shown on row hover, on keyboard focus, while its menu is open, and always on touch
+   * screens. Hidden in the collapsed rail. Give the button a name that includes the row
+   * (e.g. "Options for Atlas rollout").
+   */
+  actions?: React.ReactNode;
   /** Initial expanded when item has `children`. */
   defaultExpanded?: boolean;
   /** e.g. “+ Create New” under nested list */
@@ -132,6 +145,9 @@ export type AppSidebarHeader = AppSidebarHeaderBase &
     | { title?: string; logo: React.ReactNode }
   );
 
+/** Side of the chevron on rows with children. */
+export type AppSidebarChevronPosition = "start" | "end";
+
 /** Where the built-in collapse toggle sits in the header row. */
 export type AppSidebarCollapseTogglePosition = "start" | "end";
 
@@ -184,8 +200,10 @@ export interface AppSidebarProps extends Omit<React.HTMLAttributes<HTMLElement>,
    * the collapsed rail in both positions (`header.trailing` does not).
    */
   collapseTogglePosition?: AppSidebarCollapseTogglePosition;
-  /** Expanded width — default 320 (governance). */
+  /** Expanded width in px. Omitted = the theme's `--app-sidebar-width`, else 320 (governance). */
   widthExpanded?: number;
+  /** Side of the open / close chevron on rows with children. Default `end`. */
+  chevronPosition?: AppSidebarChevronPosition;
   /** Row density — default `comfortable` (see {@link AppSidebarDensity}). */
   density?: AppSidebarDensity;
   /** Collapsed — default 64. */

@@ -315,7 +315,7 @@ export const ExternalAnchor: Story = {
               display: "inline-flex",
               gap: "var(--space-1)",
               padding: "var(--space-0)",
-              border: "1px solid var(--color-border-default)",
+              border: "1px solid var(--field-border-color, var(--color-border-default))",
               borderRadius: "var(--radius-md)",
               width: "fit-content",
             }}
@@ -332,7 +332,7 @@ export const ExternalAnchor: Story = {
             style={{
               display: "inline-block",
               padding: "var(--space-1) var(--space-2)",
-              border: "1px solid var(--color-border-default)",
+              border: "1px solid var(--field-border-color, var(--color-border-default))",
             }}
           >
             Grid cell B4

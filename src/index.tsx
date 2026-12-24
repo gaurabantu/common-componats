@@ -139,6 +139,12 @@ export { default as CodeBlock } from "./components/molecules/CodeBlock";
 export { default as Alert } from "./components/molecules/Alert";
 export { default as Toast, ToastProvider, useToast } from "./components/molecules/Toast";
 export { default as Drawer, Sheet, BottomSheet } from "./components/molecules/Drawer";
+export { default as SidePanel } from "./components/molecules/SidePanel";
+export { ChatComposer } from "./components/molecules/ChatComposer";
+export { ChatMessage } from "./components/molecules/ChatMessage";
+export { AttachmentCard } from "./components/molecules/AttachmentCard";
+export { default as RunSteps } from "./components/molecules/RunSteps";
+export { PresenceCursor, SectionLock, ChangeMarker } from "./components/molecules/Presence";
 export { default as TagInput } from "./components/molecules/TagInput";
 export { default as TimePicker } from "./components/molecules/TimePicker";
 export {
@@ -344,6 +350,7 @@ export type {
   TableHeadProps,
   TableCellProps,
   TableHeadCasing,
+  TableSelectionIndicator,
 } from "./components/molecules/Table";
 export type { DashboardShellProps, AppShellProps, DashboardShellContentElement, DashboardShellSidebarProps } from "./components/molecules/DashboardShell/DashboardShell";
 export type {
@@ -361,6 +368,7 @@ export type {
   AppSidebarClassNames,
   AppSidebarFooterLayout,
   AppSidebarCollapseTogglePosition,
+  AppSidebarChevronPosition,
 } from "./components/molecules/AppSidebar/AppSidebar.types";
 export type {
   AppTopbarProps,
@@ -381,6 +389,7 @@ export type { AppSidebarPersistPayload } from "./components/molecules/AppSidebar
 export { mergeTopbarTokensStyle } from "./components/molecules/AppTopbar/AppTopbar.chrome";
 export type {
   EmptyStateProps,
+  EmptyStateAppearance,
   ErrorStateProps,
   OfflineBannerProps,
   FeedbackStateProps,
@@ -392,6 +401,17 @@ export type {
 export type { ModalProps, ModalSize, ModalAnimation, ModalScrollBehavior, ModalAutoFocusEvent, ModalRootProps, BeforeCloseGuard } from "./components/molecules/Modal";
 export type { LoadingOverlayProps, LoadingOverlayBackdrop } from "./components/molecules/LoadingOverlay";
 export type { DrawerProps, DrawerSide, DrawerSize, SheetProps, BottomSheetProps } from "./components/molecules/Drawer";
+export type { SidePanelProps, SidePanelSide } from "./components/molecules/SidePanel";
+export type { ChatComposerProps, ChatComposerTextareaProps } from "./components/molecules/ChatComposer/ChatComposer.types";
+export type { ChatMessageProps, ChatMessageFrom } from "./components/molecules/ChatMessage/ChatMessage.types";
+export type {
+  AttachmentCardProps,
+  AttachmentKind,
+  AttachmentLayout,
+  AttachmentImageSize,
+} from "./components/molecules/AttachmentCard/AttachmentCard.types";
+export type { RunStepsProps, RunStep, RunStepStatus, RunStepsLabels, RunStepsProgress } from "./components/molecules/RunSteps";
+export type { PresenceCursorProps, PresenceCursorSide, PresenceCursorAlign, SectionLockProps, SectionLockLabels, ChangeMarkerProps, ChangeMarkerLabels } from "./components/molecules/Presence";
 export type { TagInputProps, TagInputSize, TagInputLabels, TagInputValidateResult } from "./components/molecules/TagInput";
 export type { TimePickerProps, TimePickerSize, TimePickerFormat, TimePickerSegment, TimePickerLabels } from "./components/molecules/TimePicker";
 export type {
@@ -473,7 +493,7 @@ export type {
   ChartTooltipFormatter,
 } from "./components/charts";
 export type { IconBoxProps, IconBoxTone, IconBoxSize, IconBoxShape } from "./components/atoms/IconBox";
-export type { ListProps, ListItemProps, ListSize } from "./components/molecules/List";
+export type { ListProps, ListItemProps, ListSize, ListSelectionIndicator } from "./components/molecules/List";
 export type { StatCardProps, StatDelta, StatTrend } from "./components/molecules/StatCard";
 export type { CodeBlockProps, CodeBlockTone } from "./components/molecules/CodeBlock";
 export type { AlertProps, AlertVariant, AlertAppearance, AlertLive } from "./components/molecules/Alert";

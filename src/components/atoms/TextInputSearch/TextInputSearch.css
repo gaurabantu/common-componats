@@ -67,7 +67,7 @@
    the shell with inline styles, so these overrides need !important. The 1.5px border stays in the
    box model (transparent) so focus/error never shift layout. */
 .ds-input-search--filled .ds-input-search__field {
-  background-color: var(--color-fill-muted) !important;
+  background-color: var(--field-bg, var(--color-fill-muted)) !important;
   border-color: transparent !important;
 }
 
@@ -75,7 +75,18 @@
    so the indicator is 2.5px thick against the fill. */
 .ds-input-search--filled .ds-input-search__field:focus-within {
   border-color: var(--button-primary-focus-ring) !important;
-  box-shadow: inset 0 0 0 1px var(--button-primary-focus-ring);
+  box-shadow: var(--shadow-field-focus, inset 0 0 0 1px var(--button-primary-focus-ring));
+}
+
+/* Hover / focus fill, only where the theme defines one. */
+.ds-input-search--filled .ds-input-search__field:hover {
+  background-color: var(--field-hover-bg, var(--color-fill-muted)) !important;
+}
+.ds-input-search--filled .ds-input-search__field:focus-within {
+  background-color: var(--field-focus-bg, var(--color-fill-muted)) !important;
+}
+.ds-input-search--filled .ds-input-search__field[data-disabled="true"] {
+  background-color: var(--field-disabled-bg, var(--color-fill-muted)) !important;
 }
 
 .ds-input-search--filled.ds-input-search--invalid .ds-input-search__field {

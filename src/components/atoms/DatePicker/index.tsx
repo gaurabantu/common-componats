@@ -18,13 +18,16 @@ import Calendar from "../../molecules/Calendar";
 import { useFormField } from "../../molecules/FormField";
 import { FORM_FIELD_CONSUMER_KEY } from "../../molecules/FormField/FormField.config";
 import { getAncestorZIndex } from "../../molecules/Popover/layering";
+import "../ucs-field.css";
 
 function splitRangeValue(value: string): [string, string] {
   const parts = value.split(/\s+(?:-|to)\s+/i);
   return [parts[0] || "", parts[1] || ""];
 }
 
-function resolveRadius(rounded: NonNullable<DatePickerProps["rounded"]>): string | number {
+function resolveRadius(rounded: DatePickerProps["rounded"]): string | number {
+  // No `rounded` prop: the theme's field corner, else 6px.
+  if (rounded === undefined) return "var(--field-radius, var(--radius-md, 6px))";
   switch (rounded) {
     case "0":
       return 0;
@@ -63,7 +66,7 @@ const DatePicker: React.FC<DatePickerProps> = ({
   required = false,
   fullWidth = true,
   size = defaultDatePickerOptions.size,
-  rounded = defaultDatePickerOptions.rounded,
+  rounded,
   variant = defaultDatePickerOptions.variant,
   status,
   rangeSeparator = defaultDatePickerOptions.rangeSeparator,
@@ -237,10 +240,12 @@ const DatePicker: React.FC<DatePickerProps> = ({
     resolvedStatus === "error"
       ? "var(--color-state-error)"
       : resolvedStatus === "warning"
-        ? "var(--color-state-warning)"
+        ? "var(--color-warning-edge, var(--color-state-warning))"
         : resolvedStatus === "success"
           ? "var(--color-state-success)"
-          : "var(--color-border-default)";
+          : variant === "outlined"
+            ? "var(--field-border-color, var(--color-border-default))"
+            : "var(--color-control-border, var(--color-border-default))";
 
   const shellStyle: React.CSSProperties = {
     width: fullWidth ? "100%" : "auto",
@@ -253,9 +258,9 @@ const DatePicker: React.FC<DatePickerProps> = ({
     color: disabled
       ? "var(--color-text-secondary)"
       : "var(--color-text-primary)",
-    fontSize: "var(--text-secondary-size, 14px)",
-    fontWeight: 500,
-    lineHeight: 1.5,
+    fontSize: "var(--field-label-size, var(--text-secondary-size, 14px))",
+    fontWeight: "var(--field-label-weight, 500)",
+    lineHeight: "var(--field-label-line-height, 1.5)",
   };
 
   const fieldBaseStyle: React.CSSProperties =
@@ -276,8 +281,8 @@ const DatePicker: React.FC<DatePickerProps> = ({
           }
         : {
             minHeight: currentSize.minHeight,
-            backgroundColor: "var(--color-bg-surface)",
-            border: `1.5px solid ${borderColor}`,
+            backgroundColor: "var(--ucs-field-bg, var(--field-bg, var(--color-bg-surface)))",
+            border: `var(--field-border-width, 1.5px) solid var(--ucs-field-border, ${borderColor})`,
             borderRadius: resolveRadius(rounded),
           };
 
@@ -294,7 +299,9 @@ const DatePicker: React.FC<DatePickerProps> = ({
     outline: "none",
     background: "transparent",
     color: disabled
-      ? "var(--color-text-secondary)"
+      ? variant === "outlined"
+        ? "var(--field-disabled-fg, var(--color-text-secondary))"
+        : "var(--color-text-secondary)"
       : "var(--color-text-primary)",
     fontSize: currentSize.fontSize,
     lineHeight: 1.5,
@@ -509,10 +516,18 @@ const DatePicker: React.FC<DatePickerProps> = ({
     boxSizing: "border-box",
   };
 
+  /** Theme field states (tokens.css `.ucs-field`) apply to the default (outlined) look only. */
+  const shellAttrs = {
+    className: variant === "outlined" ? "ucs-field" : undefined,
+    "data-invalid": resolvedStatus === "error" ? "true" : undefined,
+    "data-status": resolvedStatus,
+    "data-disabled": disabled ? "true" : undefined,
+  } as const;
+
   const popoverPanelStyle: React.CSSProperties = {
     ...popoverStyle,
     padding: 0,
-    borderRadius: "var(--radius-md, 8px)",
+    borderRadius: "var(--menu-radius, var(--radius-md, 8px))",
     border: "1px solid var(--color-border-default)",
     background: "var(--color-bg-surface)",
     boxShadow:
@@ -533,8 +548,9 @@ const DatePicker: React.FC<DatePickerProps> = ({
     return (
       <div className={className} style={shellStyle} ref={wrapperRef}>
         {label && <label id={labelId} style={labelStyle}>{label}</label>}
-        <div style={triggerShellStyle}>
+        <div {...shellAttrs} style={triggerShellStyle}>
           <input
+            className="ucs-field-input"
             type="text"
             value={rangeStartInput}
             onChange={handleRangeStartChange}
@@ -566,6 +582,7 @@ const DatePicker: React.FC<DatePickerProps> = ({
             {rangeSeparator}
           </span>
           <input
+            className="ucs-field-input"
             type="text"
             value={rangeEndInput}
             onChange={handleRangeEndChange}
@@ -595,6 +612,7 @@ const DatePicker: React.FC<DatePickerProps> = ({
           />
           <button
             type="button"
+            className="ucs-field-button"
             style={{
               display: "inline-flex",
               alignItems: "center",
@@ -736,8 +754,9 @@ const DatePicker: React.FC<DatePickerProps> = ({
   return (
     <div className={className} style={shellStyle} ref={wrapperRef}>
       {label && <label htmlFor={inputId} style={labelStyle}>{label}</label>}
-      <div style={triggerShellStyle}>
+      <div {...shellAttrs} style={triggerShellStyle}>
         <input
+          className="ucs-field-input"
           id={inputId}
           type="text"
           value={inputText}
@@ -768,6 +787,7 @@ const DatePicker: React.FC<DatePickerProps> = ({
         />
         <button
           type="button"
+          className="ucs-field-button"
           style={{
             display: "inline-flex",
             alignItems: "center",

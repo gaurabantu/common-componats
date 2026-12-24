@@ -82,7 +82,7 @@ const preview: Preview = {
   globalTypes: {
     theme: {
       description:
-        'Sets data-theme on <html> — classic (none), blue, dark, green, mist, custom, blue-mist, green-mist, infinia-light, infinia-dark (tokens.css)',
+        'Sets data-theme on <html> — classic (none), blue, dark, green, mist, custom, blue-mist, green-mist, infinia-light, infinia-dark, atlas-light, atlas-dark (tokens.css)',
       toolbar: {
         title: "Theme",
         icon: "mirror",
@@ -97,6 +97,8 @@ const preview: Preview = {
           { value: "green-mist", title: "Green + mist", icon: "component" },
           { value: "infinia-light", title: "Infinia (Forma) light", icon: "sun" },
           { value: "infinia-dark", title: "Infinia (Forma) dark", icon: "moon" },
+          { value: "atlas-light", title: "Atlas light", icon: "sun" },
+          { value: "atlas-dark", title: "Atlas dark", icon: "moon" },
         ],
         dynamicTitle: true,
       },

@@ -67,7 +67,8 @@ export const iconOnlySizeClasses: Record<ButtonSize, string> = {
   lg: "btn-icon-only-lg",
 };
 
-export const radiusClass = "btn-rounded-md";
+/** No `rounded` prop: `--radius-md`, unless the theme sets `--button-radius` / `--button-radius-sm`. */
+export const radiusClass = "btn-rounded-md btn-rounded-default";
 
 /**
  * Icon beside label — smaller than standalone UI icons (cap-height vs font-size).

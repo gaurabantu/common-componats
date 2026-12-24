@@ -1,0 +1,65 @@
+Button lg primary         height=36px ; borderRadius=4px ; paddingLeft=12px ; fontSize=13px ; fontWeight=500 ; backgroundColor=#414ca5 ; borderTopColor=#7d88e1 ; borderTopWidth=1px ; color=#fcfcfa
+Button primary hover      backgroundColor=#2d3891
+Button primary pressed    backgroundColor=#2d3891 ; scale=0.97
+Button primary focus      outlineColor=#414ca5 ; outlineWidth=2px ; boxShadow=rgba(65, 76, 165, 0.15) 0px 0px 0px 3px
+Button sm                 height=28px ; borderRadius=8px ; paddingLeft=8px ; fontSize=12px
+Button md                 height=36px ; borderRadius=12px ; paddingLeft=12px ; fontSize=13px ; fontWeight=500
+Button lg                 height=44px ; borderRadius=12px
+Button rounded prop wins  borderRadius=0px
+Button secondary          backgroundColor=#fcfcfa ; borderTopColor=#e5e4e3 ; color=#100d0a
+Button secondary hover    backgroundColor=#f0efed
+Button danger             backgroundColor=#91312f ; borderTopColor=#91312f
+Button disabled           backgroundColor=#f0efed ; color=#8f8c88
+Input                     height=44px ; borderRadius=12px ; backgroundColor=#f6f6f4 ; borderTopColor=rgba(0, 0, 0, 0)
+Input label               fontSize=14px ; fontWeight=600 ; lineHeight=20.0004px
+Input hover               backgroundColor=#f0efed
+Input focus               backgroundColor=#f0efed ; borderTopColor=#414ca5 ; borderTopWidth=1px ; boxShadow=rgba(65, 76, 165, 0.15) 0px 0px 0px 3px
+Input placeholder         color=#656360
+Input error               borderTopColor=#b9423f ; boxShadow=rgba(185, 66, 63, 0.15) 0px 0px 0px 3px
+Input disabled            backgroundColor=#f0efed ; opacity=1
+InputSearch               height=28px ; borderRadius=12px ; backgroundColor=#f6f6f4 ; borderTopColor=rgba(0, 0, 0, 0)
+InputSearch filled        backgroundColor=#f6f6f4
+Select                    height=44px ; borderRadius=12px ; backgroundColor=#f6f6f4 ; borderTopColor=rgba(0, 0, 0, 0)
+Select focus              backgroundColor=#f0efed ; borderTopColor=#414ca5 ; boxShadow=rgba(65, 76, 165, 0.15) 0px 0px 0px 3px
+TextArea                  borderRadius=12px ; backgroundColor=#f6f6f4
+Combobox                  height=44px ; borderRadius=12px ; backgroundColor=#f6f6f4
+NumberInput               height=44px ; borderRadius=12px ; backgroundColor=#f6f6f4
+DatePicker                height=44px ; borderRadius=12px ; backgroundColor=#f6f6f4
+Checkbox                  width=18px ; borderRadius=4px ; borderTopColor=#8f8c88 ; backgroundColor=#fcfcfa
+Checkbox checked          backgroundColor=#414ca5
+Checkbox checked hover    backgroundColor=#2d3891
+Checkbox disabled         opacity=0.4
+Switch off                width=40px ; height=22px ; backgroundColor=#8f8c88
+Switch on                 backgroundColor=#414ca5
+Switch sm                 width=34px ; height=20px
+Tab selected              color=#100d0a ; borderBottomColor=#414ca5 ; borderBottomWidth=2px
+Tab inactive              color=#656360
+Tab hover                 color=#100d0a ; backgroundColor=#f0efed
+Tab minimal selected      color=#100d0a ; backgroundColor=#e5e4e3
+Segmented track           backgroundColor=#f0efed ; borderTopColor=#c0bdba ; borderTopWidth=1px ; borderRadius=9999px
+Segmented chip            backgroundColor=#fcfcfa ; borderRadius=9999px ; boxShadow=rgba(16, 13, 10, 0.1) 0px 1px 3px 0px
+Menu                      backgroundColor=#fcfcfa ; borderTopColor=#d6d6d4 ; borderRadius=12px ; boxShadow=rgba(16, 13, 10, 0.12) 0px 8px 24px 0px
+Menu item                 minHeight=38px ; borderRadius=8px ; backgroundColor=#f0efed
+Modal                     backgroundColor=#fcfcfa ; borderRadius=16px ; boxShadow=rgba(16, 13, 10, 0.18) 0px 24px 60px 0px
+Modal title               fontFamily="Space Grotesk", Inter, -apple-system, "system-ui", "Segoe UI", sans-serif ; fontSize=20px ; fontWeight=500 ; lineHeight=26px
+Modal primary             height=36px ; borderRadius=12px
+Card                      backgroundColor=#fcfcfa ; borderTopColor=#e5e4e3 ; borderRadius=16px ; paddingTop=0px ; boxShadow=none
+Card inset                paddingTop=12px ; paddingLeft=12px
+Card selected             backgroundColor=#f6f6f4 ; borderTopColor=#e5e4e3 ; boxShadow=#e5e4e3 0px 0px 0px 1px inset
+Badge neutral             backgroundColor=#f0efed ; color=#100d0a ; borderRadius=6px ; fontSize=12px ; fontWeight=500
+Badge success             backgroundColor=#f0efed ; color=#066928
+Badge brand               backgroundColor=#414ca5 ; color=#fcfcfa
+Alert                     backgroundColor=#f6f6f4 ; borderTopColor=#414ca5 ; borderRadius=10px
+Alert danger              borderTopColor=#b9423f
+Toast                     backgroundColor=#2a2522 ; color=#fcfcfa ; borderRadius=12px ; boxShadow=rgba(16, 13, 10, 0.1) 0px 3px 8px 0px ; borderLeftWidth=1px
+ToolTip                   backgroundColor=#2a2522 ; color=#fcfcfa ; borderRadius=8px ; boxShadow=rgba(16, 13, 10, 0.15) 0px 2px 4px 0px
+AppSidebar rail           width=260px ; backgroundColor=#f6f6f4
+Nav item                  height=36px ; borderRadius=8px ; paddingLeft=8px ; fontSize=14px ; color=#100d0a
+Nav item icon             color=#504c49
+Nav item hover            backgroundColor=#f0efed
+Nav item active           backgroundColor=#e5e4e3 ; color=#100d0a ; boxShadow=rgba(0, 0, 0, 0) 0px 0px 0px 1px inset
+Nav item active icon      color=#504c49
+List row hover            backgroundColor=#f0efed ; borderRadius=12px
+List row selected         backgroundColor=#e5e4e3 ; borderRadius=12px ; boxShadow=none
+Table row selected        backgroundColor=#e5e4e3 ; boxShadow=none
+PageHeader title          fontFamily="Space Grotesk", Inter, -apple-system, "system-ui", "Segoe UI", sans-serif ; fontSize=28px ; fontWeight=500 ; lineHeight=35.9996px

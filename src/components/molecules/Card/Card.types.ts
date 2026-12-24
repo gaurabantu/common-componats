@@ -29,7 +29,7 @@ export interface CardProps extends Omit<React.HTMLAttributes<HTMLDivElement>, "t
   elevation?: "none" | "sm" | "md" | "lg";
   /**
    * Selected state. `withIndicator` → left bar (§26). `bordered` → strong 2px outline
-   * (option tiles). When `interactive`, also exposed as `aria-pressed`.
+   * (option tiles). A theme can set its own border for every variant (Atlas: 1px brand). When `interactive`, also exposed as `aria-pressed`.
    */
   selected?: boolean;
   /**

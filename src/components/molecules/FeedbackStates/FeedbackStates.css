@@ -16,6 +16,12 @@
   margin-inline: auto;
 }
 
+/* Title and text: spacing comes from the shell's gap, whether or not the app resets margins. */
+.ds-feedback-shell > :is(h1, h2, h3, h4, h5, h6, p),
+.ds-offline-banner__body > p {
+  margin: 0;
+}
+
 /* ── Size scale ─────────────────────────────────────────────────── */
 
 .ds-feedback-shell--sm {
@@ -96,6 +102,12 @@
 .ds-feedback-shell--tone-neutral {
   border-color: var(--color-border-subtle);
   background: color-mix(in srgb, var(--color-fill-muted) 95%, transparent);
+}
+
+/* EmptyState appearance="outlined" — after the tones, so it replaces their fill and border. */
+.ds-feedback-shell--outlined {
+  border: 1px dashed var(--color-border-strong);
+  background: transparent;
 }
 
 /* ── Image / illustration slot ───────────────────────────────────── */

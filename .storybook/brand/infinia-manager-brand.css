@@ -55,7 +55,8 @@ button:focus-visible {
 
 /* Dark themes — native scrollbars / form controls (manager.ts also sets color-scheme inline). */
 [data-theme="dark"],
-[data-theme="infinia-dark"] {
+[data-theme="infinia-dark"],
+[data-theme="atlas-dark"] {
   color-scheme: dark;
 }
 
@@ -112,6 +113,18 @@ html[data-theme="infinia-dark"] {
   --sb-sel-border: rgba(255, 212, 0, 0.4);
   --sb-sel-fg: #ffffff;
   --sb-sel-icon: #ffd400;
+}
+html[data-theme="atlas-light"] {
+  --sb-sel-bg: #e5e4e3;
+  --sb-sel-border: transparent;
+  --sb-sel-fg: #100d0a;
+  --sb-sel-icon: #504c49;
+}
+html[data-theme="atlas-dark"] {
+  --sb-sel-bg: #3c3733;
+  --sb-sel-border: transparent;
+  --sb-sel-fg: #fcfcfa;
+  --sb-sel-icon: #d6d6d4;
 }
 
 .sidebar-item[data-selected="true"],

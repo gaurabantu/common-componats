@@ -517,3 +517,13 @@ export const RootAttributes: Story = {
     children: <p className="text-body text-text-primary">Inspect `.modal-root` for `data-anchored-popover`.</p>,
   },
 };
+
+/** `width` sets an exact dialog width (px number or CSS length) instead of a `size` preset; capped to the viewport. */
+export const CustomWidth: Story = {
+  render: (args) => <WithTrigger {...args} />,
+  args: {
+    title: "New project",
+    width: 720,
+    children: <p className="text-body text-text-primary">This dialog is 720px wide, or the viewport width minus its margins.</p>,
+  },
+};

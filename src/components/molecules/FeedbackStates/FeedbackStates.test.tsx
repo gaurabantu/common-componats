@@ -202,3 +202,12 @@ describe("FeedbackStates — outline buttons on tinted shells (Sprint 9, WCAG 1.
     }
   });
 });
+
+describe("EmptyState appearance", () => {
+  it("plain by default; outlined adds the dashed class", () => {
+    const { rerender } = render(<EmptyState title="No skills" />);
+    expect(screen.getByRole("status")).not.toHaveClass("ds-feedback-shell--outlined");
+    rerender(<EmptyState title="No skills" appearance="outlined" />);
+    expect(screen.getByRole("status")).toHaveClass("ds-feedback-shell--outlined");
+  });
+});

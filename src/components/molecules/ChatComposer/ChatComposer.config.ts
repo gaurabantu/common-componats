@@ -1,0 +1,16 @@
+export const CHAT_COMPOSER_DEFAULTS = {
+  defaultValue: "",
+  clearOnSend: true,
+  running: false,
+  hasAttachments: false,
+  sendDisabled: false,
+  disabled: false,
+  minRows: 1,
+  maxHeight: "12.5rem",
+  placeholder: "Write a message",
+  label: "Message",
+  sendLabel: "Send",
+  stopLabel: "Stop",
+  attachmentsLabel: "Attachments",
+  keyboardHint: "Press Enter to send, Shift and Enter for a new line",
+} as const;

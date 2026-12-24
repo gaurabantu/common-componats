@@ -686,7 +686,7 @@
 .ts-spec--selected {
   background: var(--ts-selected-subtle-bg);
   color: var(--color-text-primary);
-  box-shadow: inset var(--border-width-thick) 0 0 var(--ts-selected-border);
+  box-shadow: var(--row-selected-edge, inset var(--border-width-thick) 0 0 var(--ts-selected-border));
   font-weight: 600;
 }
 

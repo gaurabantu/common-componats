@@ -9,10 +9,12 @@ function cls(...parts: (string | false | undefined)[]): string {
 }
 
 const COLORS = {
-  trackOff: "var(--color-mist-80)",
-  trackOn: "var(--color-theme-primary, var(--color-brand-primary))",
+  trackOff: "var(--switch-off-bg, var(--color-mist-80))",
+  trackOn: "var(--switch-on-bg, var(--color-theme-primary, var(--color-brand-primary)))",
   thumb: "var(--color-bg-surface)",
-  border: "var(--color-border-default)",
+  thumbOn: "var(--switch-on-thumb, var(--color-bg-surface))",
+  border: "var(--switch-off-border-color, var(--color-border-default))",
+  borderOn: "var(--switch-on-border-color, transparent)",
   text: "var(--color-text-primary)",
   textMuted: "var(--color-text-secondary)",
 } as const;
@@ -96,7 +98,7 @@ const SwitchBase = React.forwardRef<HTMLButtonElement, SwitchProps>(function Swi
       height: th,
       borderRadius: 9999,
       backgroundColor: checked ? COLORS.trackOn : COLORS.trackOff,
-      border: `1px solid ${checked ? "transparent" : COLORS.border}`,
+      border: `1px solid ${checked ? COLORS.borderOn : COLORS.border}`,
       transition: "background-color 160ms ease, border-color 160ms ease",
       flexShrink: 0,
     }),
@@ -111,12 +113,12 @@ const SwitchBase = React.forwardRef<HTMLButtonElement, SwitchProps>(function Swi
       width: thumbSize,
       height: thumbSize,
       borderRadius: "50%",
-      backgroundColor: COLORS.thumb,
+      backgroundColor: checked ? COLORS.thumbOn : COLORS.thumb,
       boxShadow: "var(--shadow-thumb, 0 1px 3px rgba(0, 0, 0, 0.2))",
       transform: `translateX(${thumbX}px)`,
       transition: "transform 160ms ease",
     }),
-    [pad, thumbSize, thumbX],
+    [checked, pad, thumbSize, thumbX],
   );
 
   const buttonStyle = useMemo(
@@ -131,7 +133,7 @@ const SwitchBase = React.forwardRef<HTMLButtonElement, SwitchProps>(function Swi
       border: "none",
       background: "transparent",
       cursor: disabled ? "not-allowed" : "pointer",
-      opacity: disabled ? 0.55 : 1,
+      opacity: disabled ? "var(--control-disabled-opacity, 0.55)" : 1,
       borderRadius: "var(--radius-lg, 8px)",
       boxSizing: "border-box",
     }),

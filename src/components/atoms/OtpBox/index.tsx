@@ -15,6 +15,7 @@ import ErrorIcon from "../../../assets/error.svg";
 import { OTP_BOX_DEFAULTS, OTP_BOX_INPUT_MODE, OTP_BOX_PATTERN } from "./OtpBox.config";
 import type { OtpBoxHandle, OtpBoxProps } from "./OtpBox.types";
 import { defaultCellLabel, filterOtp, toCells } from "./OtpBox.utils";
+import "../ucs-field.css";
 import "./OtpBox.css";
 
 /**

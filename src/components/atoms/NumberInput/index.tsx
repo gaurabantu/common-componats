@@ -19,6 +19,7 @@ import {
   stepValue,
 } from "./NumberInput.utils";
 import type { NumberInputProps } from "./NumberInput.types";
+import "../ucs-field.css";
 import "./NumberInput.css";
 
 function cls(...parts: (string | false | undefined | null)[]): string {

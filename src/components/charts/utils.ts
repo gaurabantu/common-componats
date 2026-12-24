@@ -135,6 +135,17 @@ export function arcPath(
 ): string {
   const span = endAngleDeg - startAngleDeg;
   if (span <= 0) return "";
+  // A full turn (one slice = 100%): start and end points coincide, so a single SVG arc draws
+  // nothing. Draw it as two half-circle arcs instead (a ring when innerRadius > 0).
+  if (span >= 359.999) {
+    const top = polarToCartesian(cx, cy, r, startAngleDeg);
+    const bottom = polarToCartesian(cx, cy, r, startAngleDeg + 180);
+    const outer = `M ${top.x} ${top.y} A ${r} ${r} 0 1 1 ${bottom.x} ${bottom.y} A ${r} ${r} 0 1 1 ${top.x} ${top.y} Z`;
+    if (innerRadius <= 0) return outer;
+    const iTop = polarToCartesian(cx, cy, innerRadius, startAngleDeg);
+    const iBottom = polarToCartesian(cx, cy, innerRadius, startAngleDeg + 180);
+    return `${outer} M ${iTop.x} ${iTop.y} A ${innerRadius} ${innerRadius} 0 1 0 ${iBottom.x} ${iBottom.y} A ${innerRadius} ${innerRadius} 0 1 0 ${iTop.x} ${iTop.y} Z`;
+  }
 
   const start = polarToCartesian(cx, cy, r, startAngleDeg);
   const end = polarToCartesian(cx, cy, r, endAngleDeg);

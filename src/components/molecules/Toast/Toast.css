@@ -64,17 +64,17 @@
   width: 100%;
   min-width: 0;
   padding: var(--space-2);
-  border: 1px solid var(--color-border-subtle);
-  border-left: var(--space-0) solid var(--ds-feedback-strong);
-  border-radius: var(--radius-lg);
-  background: var(--color-bg-elevated);
-  box-shadow: var(--shadow-md);
-  color: var(--color-text-primary);
+  border: 1px solid var(--toast-border-color, var(--color-border-subtle));
+  border-left: var(--toast-accent-border, var(--space-0) solid var(--ds-feedback-strong));
+  border-radius: var(--toast-radius, var(--radius-lg));
+  background: var(--toast-bg, var(--color-bg-elevated));
+  box-shadow: var(--toast-shadow, var(--shadow-md));
+  color: var(--toast-fg, var(--color-text-primary));
   font-family: var(--font-family);
   font-size: var(--text-body-size);
   line-height: 1.5;
   pointer-events: auto;
-  animation: ds-toast-in var(--duration-fast) var(--easing-enter) both;
+  animation: ds-toast-in var(--toast-enter-duration, var(--duration-fast)) var(--toast-enter-easing, var(--easing-enter)) both;
 }
 
 .ds-toast[data-state="closed"] {
@@ -91,7 +91,7 @@
   display: inline-flex;
   flex-shrink: 0;
   padding-top: 1px;
-  color: var(--ds-feedback-strong);
+  color: var(--ds-toast-icon, var(--ds-feedback-strong));
 }
 
 .ds-toast__icon svg {
@@ -111,20 +111,45 @@
 .ds-toast__title {
   margin: 0;
   font-weight: 600;
-  color: var(--ds-feedback-fg);
+  color: var(--toast-fg, var(--ds-feedback-fg));
 }
 
 .ds-toast__description {
   margin: 0;
-  color: var(--color-text-primary);
+  color: var(--toast-fg, var(--color-text-primary));
 }
 
 .ds-toast__action {
   margin-top: var(--space-0);
+  /* The action button on a theme's inverse toast (read by .btn-outline-secondary in tokens.css). */
+  --ucs-on-inverse-fg: var(--toast-action-fg);
+  --ucs-on-inverse-border: var(--toast-action-border);
+  --ucs-on-inverse-hover-bg: var(--toast-action-hover-bg);
+  --ucs-on-inverse-active-bg: var(--toast-action-active-bg);
+  --ucs-on-inverse-ring: var(--toast-focus-ring);
 }
+
+/* Icon colour per status, only where the theme sets it (--toast-*-icon). */
+.ds-toast[data-variant="neutral"] { --ds-toast-icon: var(--toast-neutral-icon); }
+.ds-toast[data-variant="info"] { --ds-toast-icon: var(--toast-info-icon); }
+.ds-toast[data-variant="success"] { --ds-toast-icon: var(--toast-success-icon); }
+.ds-toast[data-variant="warning"] { --ds-toast-icon: var(--toast-warning-icon); }
+.ds-toast[data-variant="danger"] { --ds-toast-icon: var(--toast-danger-icon); }
 
 .ds-toast__dismiss {
   margin: calc(-1 * var(--space-0)) calc(-1 * var(--space-0)) 0 0;
+}
+
+.ds-toast .ds-toast__dismiss {
+  color: var(--toast-fg, var(--color-text-primary));
+}
+
+.ds-toast .ds-toast__dismiss:hover {
+  background: color-mix(in srgb, var(--toast-fg, var(--color-text-primary)) 10%, transparent);
+}
+
+.ds-toast .ds-toast__dismiss:focus-visible {
+  outline-color: var(--toast-focus-ring, var(--ds-feedback-ring));
 }
 
 @keyframes ds-toast-in {

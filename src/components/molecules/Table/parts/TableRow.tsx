@@ -10,6 +10,8 @@ type TableRowProps<T extends Record<string, unknown>> = {
   rowKeyValue: string;
   selectionMode: SelectionMode;
   selected: boolean;
+  /** No checkbox or radio carries the state: put `aria-selected` on the row. */
+  exposeSelected?: boolean;
   expandable?: TableProps<T>["expandable"];
   isExpanded: boolean;
   visibleColumns: TableColumn<T>[];
@@ -26,6 +28,7 @@ export default function TableRow<T extends Record<string, unknown>>({
   rowKeyValue,
   selectionMode,
   selected,
+  exposeSelected = false,
   expandable,
   isExpanded,
   visibleColumns,
@@ -39,6 +42,7 @@ export default function TableRow<T extends Record<string, unknown>>({
     <React.Fragment>
       <tr
         className={cls(selected && "table-row-selected")}
+        aria-selected={exposeSelected ? selected : undefined}
         onClick={() => {
           onRowClick?.(row, rowIndex);
           if (selectionMode === "single") onToggleSelect(rowKeyValue, row);

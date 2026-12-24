@@ -58,9 +58,9 @@
   flex-wrap: wrap;
   align-items: baseline;
   gap: var(--space-0);
-  font-size: var(--text-secondary-size);
-  font-weight: 600;
-  line-height: 1.4;
+  font-size: var(--field-label-size, var(--text-secondary-size));
+  font-weight: var(--field-label-weight, 600);
+  line-height: var(--field-label-line-height, 1.4);
   color: var(--color-text-primary);
   overflow-wrap: anywhere;
 }

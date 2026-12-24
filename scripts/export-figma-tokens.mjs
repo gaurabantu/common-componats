@@ -3,19 +3,27 @@
  * Figma token export — tokens.css → design-token JSON for Figma.
  *
  *   node scripts/export-figma-tokens.mjs            (also runs at the end of `npm run build`)
+ *   node scripts/export-figma-tokens.mjs --out DIR  (write elsewhere)      --help  (usage only, writes nothing)
  *
  * Writes dist/figma/:
  *   tokens.json                 Tokens Studio for Figma — sets `global`, `infinia-light`, `infinia-dark`
  *                               plus `$themes` (Light = global + infinia-light, Dark = global + infinia-dark).
  *   infinia-light.tokens.json   W3C DTCG, one file per mode (Figma's own Variables import, Style Dictionary…).
  *   infinia-dark.tokens.json
+ *   atlas-light.tokens.json / atlas-dark.tokens.json   same, for the Atlas pair. In tokens.json Atlas has
+ *                               its own sets (`atlas-global`, `atlas-light`, `atlas-dark`), so the Infinia
+ *                               sets do not depend on it.
+ *   native/<theme>.tokens.json  For Figma's own variables import (DTCG 2025.10): px and second objects, sRGB
+ *                               colour objects, only types Figma imports (weights are `number`), and the same
+ *                               names in both modes of a pair. native/report.json lists what was left out: values
+ *                               a Figma variable cannot hold (shadows, easing, em) and one-mode tokens.
  *   report.json                 What was exported and what was skipped (and why).
  *
  * How a theme is resolved: every top-level rule in tokens.css whose selector matches
  * `<html data-theme="<theme>">` (`:root`, `[data-theme]`, `[data-theme="<theme>"]`, `:is(...)` lists)
  * contributes its custom properties, in cascade order (specificity, then source order) — the same
  * result the browser computes. `var(--x)` becomes an alias `{group.name}`; a token equal in both
- * themes goes to `global`, a token that differs goes to each theme set.
+ * themes of a family goes to its shared set (`global`, `atlas-global`), a token that differs goes to each theme set.
  *
  * Group = first word of the token (`--color-bg-surface` → color / bg-surface); multi-word prefixes
  * such as `app-sidebar` and `app-shell` are kept together so names never collide.
@@ -23,11 +31,41 @@
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { parseArgs } from 'node:util';
+
+const USAGE = `Usage: node scripts/export-figma-tokens.mjs [--out <dir>]
+
+Exports src/design-system/tokens.css as design tokens for Figma.
+
+  --out <dir>   Folder to write to. Default: dist/figma in the repository.
+  -h, --help    Show this text. Writes nothing.`;
+/** Read before anything is written, so a mistyped option never overwrites dist/figma. */
+function readArgs() {
+  try {
+    const { values } = parseArgs({ options: { out: { type: 'string' }, help: { type: 'boolean', short: 'h' } } });
+    if (values.out !== undefined && !values.out.trim()) throw new Error('Option --out needs a folder.');
+    return values;
+  } catch (e) {
+    console.error(`${e.message}\n\n${USAGE}`);
+    process.exit(1);
+  }
+}
+const args = readArgs();
+if (args.help) {
+  console.log(USAGE);
+  process.exit(0);
+}
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const SRC = resolve(root, 'src/design-system/tokens.css');
-const OUT = resolve(root, 'dist/figma');
-const THEMES = ['infinia-light', 'infinia-dark'];
+/** `--out <dir>` writes elsewhere (e.g. to compare two versions without touching dist). */
+const OUT = args.out ? resolve(args.out) : resolve(root, 'dist/figma');
+/** One entry per light/dark pair: the set for tokens equal in both modes, then the two themes. */
+const FAMILIES = [
+  { shared: 'global', themes: ['infinia-light', 'infinia-dark'] },
+  { shared: 'atlas-global', themes: ['atlas-light', 'atlas-dark'] },
+];
+const THEMES = FAMILIES.flatMap((f) => f.themes);
 const pkg = JSON.parse(readFileSync(resolve(root, 'package.json'), 'utf8'));
 
 // ── 1. Parse top-level rules (selector + custom properties); at-rules are skipped ──────────────
@@ -245,27 +283,24 @@ const byTheme = Object.fromEntries(THEMES.map((t) => [t, themeValues(rules, t)])
 const names = [...new Set(THEMES.flatMap((t) => [...byTheme[t].keys()]))].sort();
 const known = new Set(names);
 
-const sets = { global: {}, 'infinia-light': {}, 'infinia-dark': {} };
+const sets = Object.fromEntries(FAMILIES.flatMap((f) => [f.shared, ...f.themes]).map((name) => [name, {}]));
 const perMode = Object.fromEntries(THEMES.map((t) => [t, {}]));
 const skipped = [];
-let exported = 0;
 
-for (const name of names) {
-  const tokens = THEMES.map((t) => {
-    const v = byTheme[t].get(name);
-    return v === undefined ? { skip: 'not defined in this theme' } : toToken(name, v, known, byTheme[t]);
-  });
-  tokens.forEach((tok, i) => {
-    if (tok.skip) skipped.push({ token: name, theme: THEMES[i], value: byTheme[THEMES[i]].get(name) ?? null, reason: tok.skip });
-    else put(perMode[THEMES[i]], name, tok);
-  });
-  if (tokens.some((t) => t.skip)) {
-    tokens.forEach((tok, i) => !tok.skip && put(sets[THEMES[i]], name, tok));
-    continue;
+for (const { shared, themes } of FAMILIES) {
+  for (const name of names) {
+    const tokens = themes.map((t) => {
+      const v = byTheme[t].get(name);
+      return v === undefined ? { skip: 'not defined in this theme' } : toToken(name, v, known, byTheme[t]);
+    });
+    tokens.forEach((tok, i) => {
+      if (tok.skip) skipped.push({ token: name, theme: themes[i], value: byTheme[themes[i]].get(name) ?? null, reason: tok.skip });
+      else put(perMode[themes[i]], name, tok);
+    });
+    if (tokens.some((t) => t.skip)) tokens.forEach((tok, i) => !tok.skip && put(sets[themes[i]], name, tok));
+    else if (JSON.stringify(tokens[0]) === JSON.stringify(tokens[1])) put(sets[shared], name, tokens[0]);
+    else tokens.forEach((tok, i) => put(sets[themes[i]], name, tok));
   }
-  exported++;
-  if (JSON.stringify(tokens[0]) === JSON.stringify(tokens[1])) put(sets.global, name, tokens[0]);
-  else tokens.forEach((tok, i) => put(sets[THEMES[i]], name, tok));
 }
 
 // Tokens Studio: aliases may point at tokens in the other sets of the same theme — fine. Any alias
@@ -287,10 +322,12 @@ function prune(tree, theme) {
 for (let pass = 0; pass < 3; pass++) {
   for (const t of THEMES) prune(perMode[t], t);
 }
-for (const t of THEMES) {
-  for (const set of ['global', t]) {
-    for (const g of Object.keys(sets[set]))
-      for (const k of Object.keys(sets[set][g])) if (perMode[t][g]?.[k] === undefined) delete sets[set][g][k];
+for (const { shared, themes } of FAMILIES) {
+  for (const t of themes) {
+    for (const set of [shared, t]) {
+      for (const g of Object.keys(sets[set]))
+        for (const k of Object.keys(sets[set][g])) if (perMode[t][g]?.[k] === undefined) delete sets[set][g][k];
+    }
   }
 }
 
@@ -299,8 +336,10 @@ const tokensStudio = {
   $themes: [
     { id: 'infinia-light', name: 'Infinia Light', group: 'Infinia', selectedTokenSets: { global: 'source', 'infinia-light': 'enabled' } },
     { id: 'infinia-dark', name: 'Infinia Dark', group: 'Infinia', selectedTokenSets: { global: 'source', 'infinia-dark': 'enabled' } },
+    { id: 'atlas-light', name: 'Atlas Light', group: 'Atlas', selectedTokenSets: { 'atlas-global': 'source', 'atlas-light': 'enabled' } },
+    { id: 'atlas-dark', name: 'Atlas Dark', group: 'Atlas', selectedTokenSets: { 'atlas-global': 'source', 'atlas-dark': 'enabled' } },
   ],
-  $metadata: { tokenSetOrder: ['global', 'infinia-light', 'infinia-dark'] },
+  $metadata: { tokenSetOrder: Object.keys(sets) },
 };
 
 mkdirSync(OUT, { recursive: true });
@@ -314,13 +353,87 @@ const report = {
   source: 'src/design-system/tokens.css',
   themes: THEMES,
   counts: {
-    global: count(sets.global),
-    'infinia-light': count(sets['infinia-light']),
-    'infinia-dark': count(sets['infinia-dark']),
+    ...Object.fromEntries(Object.keys(sets).map((name) => [name, count(sets[name])])),
     perMode: Object.fromEntries(THEMES.map((t) => [t, count(perMode[t])])),
     skipped: skipped.length,
   },
   skipped,
 };
 writeFileSync(resolve(OUT, 'report.json'), JSON.stringify(report, null, 2) + '\n');
-console.log(`figma tokens → dist/figma (global ${report.counts.global}, light ${report.counts['infinia-light']}, dark ${report.counts['infinia-dark']}; skipped ${skipped.length} — see report.json)`);
+// ── 5. Figma's own import: one strict DTCG file per mode ───────────────────────────────────────
+const aliasTarget = (v) => (typeof v === 'string' ? v.match(/^\{([\w-]+)\.([\w.-]+)\}$/) : null);
+/** Follow aliases to the token that holds the value (its type is the alias's type). */
+function leaf(tree, token) {
+  for (let n = 0; token && n < 20; n++) {
+    const m = aliasTarget(token.$value);
+    if (!m) return token;
+    token = tree[m[1]]?.[m[2]];
+  }
+  return null;
+}
+function nativeValue({ $type, $value }) {
+  if ($type === 'color') {
+    const c = parseColor($value);
+    if (!c) return null;
+    const components = c.slice(0, 3).map((x) => Number((x / 255).toFixed(4)));
+    return { colorSpace: 'srgb', components, alpha: Number(c[3].toFixed(4)), hex: hex([c[0], c[1], c[2], 1]) };
+  }
+  if ($type === 'dimension') {
+    const m = $value.match(/^(-?\d*\.?\d+)(px|rem)$/); // em depends on the text it is used on
+    return m ? { value: Number((parseFloat(m[1]) * (m[2] === 'rem' ? 16 : 1)).toFixed(4)), unit: 'px' } : null;
+  }
+  if ($type === 'duration') {
+    const m = $value.match(/^(-?\d*\.?\d+)(ms|s)$/);
+    return m ? { value: Number((parseFloat(m[1]) / (m[2] === 'ms' ? 1000 : 1)).toFixed(4)), unit: 's' } : null;
+  }
+  if ($type === 'number' || $type === 'fontWeight') return $value;
+  if ($type === 'fontFamily') return $value.split(',')[0].trim().replace(/^["']|["']$/g, '');
+  return null; // shadow, cubicBezier: not a variable type
+}
+/** Figma imports color, dimension, fontFamily, duration, number, string. A weight is a plain number there. */
+const nativeType = (type) => (type === 'fontWeight' ? 'number' : type);
+const nativeSkipped = [];
+const native = {};
+mkdirSync(resolve(OUT, 'native'), { recursive: true });
+for (const t of THEMES) {
+  const tree = {};
+  for (const [g, tokens] of Object.entries(perMode[t])) {
+    for (const [k, token] of Object.entries(tokens)) {
+      const end = leaf(perMode[t], token);
+      const value = end && nativeValue(end);
+      if (value === null || value === undefined) {
+        nativeSkipped.push({ token: `${g}.${k}`, theme: t, value: token.$value, reason: `no Figma variable type for ${end?.$type ?? 'a missing alias target'}` });
+        continue;
+      }
+      (tree[g] ??= {})[k] = { $type: nativeType(end.$type), $value: aliasTarget(token.$value) ? token.$value : value };
+    }
+  }
+  native[t] = tree;
+}
+// Figma creates only variables found, with one type, in every imported mode, and drops the rest silently.
+// Leave those out of both files and say so. Repeat: an alias to a removed token has to go as well.
+for (const { themes } of FAMILIES) {
+  const drop = (t, g, k, reason) => {
+    nativeSkipped.push({ token: `${g}.${k}`, theme: t, value: native[t][g][k].$value, reason });
+    delete native[t][g][k];
+    if (!Object.keys(native[t][g]).length) delete native[t][g];
+  };
+  for (let changed = true; changed; ) {
+    changed = false;
+    for (const [t, other] of [themes, [...themes].reverse()]) {
+      for (const [g, k, token] of Object.entries(native[t]).flatMap(([g, ts]) => Object.entries(ts).map(([k, v]) => [g, k, v]))) {
+        const m = aliasTarget(token.$value);
+        const twin = native[other][g]?.[k];
+        const reason =
+          m && !native[t][m[1]]?.[m[2]] ? 'alias to a token left out of this file'
+          : !twin ? `no value in ${other}; both modes need the same names`
+          : twin.$type !== token.$type ? `another type in ${other}; both modes need the same type`
+          : null;
+        if (reason) (drop(t, g, k, reason), (changed = true));
+      }
+    }
+  }
+}
+for (const t of THEMES) writeFileSync(resolve(OUT, 'native', `${t}.tokens.json`), JSON.stringify({ ...header, ...native[t] }, null, 2) + '\n');
+writeFileSync(resolve(OUT, 'native/report.json'), JSON.stringify({ version: pkg.version, skipped: nativeSkipped }, null, 2) + '\n');
+console.log(`figma tokens → ${OUT} (${Object.keys(sets).map((n) => `${n} ${report.counts[n]}`).join(', ')}; skipped ${skipped.length} — see report.json)`);

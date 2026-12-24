@@ -9,7 +9,7 @@
   --tabs-indicator-color: var(--color-tab-indicator, var(--color-text-primary));
   --tabs-indicator-width: 2px;
   --tabs-text-inactive: var(--color-text-secondary);
-  --tabs-text-active: var(--color-selected-text, var(--tabs-indicator-color));
+  --tabs-text-active: var(--tab-active-fg, var(--color-selected-text, var(--tabs-indicator-color)));
   --tabs-font-size: unset;
 
   width: 100%;
@@ -62,8 +62,9 @@
   flex-wrap: nowrap;
   gap: var(--space-1, 8px);
   padding: var(--space-1, 8px);
-  border-radius: var(--radius-md, 10px);
-  background: var(--color-surface-mist, var(--color-mist-40));
+  border: var(--segment-track-border, 0);
+  border-radius: var(--segment-track-radius, var(--radius-md, 10px));
+  background: var(--segment-track-bg, var(--color-surface-mist, var(--color-mist-40)));
   overflow-x: auto;
   overflow-y: hidden;
   scrollbar-width: thin;
@@ -77,7 +78,9 @@
   overflow-y: auto;
   width: 100%;
   max-height: min(70vh, 360px);
-  border-right: none;
+  border-right: var(--segment-track-border, none);
+  /* A pill track would round a tall column into an oval. */
+  border-radius: min(var(--segment-track-radius, var(--radius-md, 10px)), 16px);
   padding-right: var(--space-1, 8px);
 }
 
@@ -86,7 +89,7 @@
   z-index: 0;
   left: 0;
   top: 0;
-  border-radius: var(--radius-sm, 8px);
+  border-radius: var(--segment-item-radius, var(--radius-sm, 8px));
   background: var(--color-bg-elevated);
   box-shadow: var(
     --shadow-tab-active,
@@ -117,7 +120,7 @@
   flex: 0 0 auto;
   border-bottom: none;
   border-right: none;
-  border-radius: var(--radius-sm, 8px);
+  border-radius: var(--segment-item-radius, var(--radius-sm, 8px));
   background: transparent;
   min-height: 40px;
   position: relative;
@@ -425,6 +428,10 @@
   background-color: var(--color-theme-surface-hover, var(--color-mist-20));
 }
 
+.ds-tabs[data-variant="line"] .ds-tabs__trigger:hover:not([data-disabled="true"]) {
+  background-color: var(--tab-hover-bg, var(--color-theme-surface-hover, var(--color-mist-20)));
+}
+
 .ds-tabs__trigger[data-state="active"]:hover:not([data-disabled="true"]) {
   color: var(--tabs-text-active);
 }
@@ -435,10 +442,9 @@
 }
 
 .ds-tabs[data-variant="minimal"] .ds-tabs__trigger[data-state="active"] {
-  background-color: color-mix(
-    in srgb,
-    var(--tabs-indicator-color) 10%,
-    var(--color-bg-surface)
+  background-color: var(
+    --tab-active-bg,
+    color-mix(in srgb, var(--tabs-indicator-color) 10%, var(--color-bg-surface))
   );
 }
 
@@ -493,6 +499,11 @@
     opacity: 1;
     transform: translateY(0);
   }
+}
+
+.ds-tabs__panel:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 2px;
 }
 
 .ds-tabs[data-content-animation="fade"] .ds-tabs__panel:not([hidden]) {

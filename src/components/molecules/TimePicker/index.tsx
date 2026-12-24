@@ -19,6 +19,7 @@ import {
   toHHmm,
 } from "./TimePicker.utils";
 import type { TimePickerProps, TimePickerSegment } from "./TimePicker.types";
+import "../../atoms/ucs-field.css";
 import "./TimePicker.css";
 
 function hasContent(node: React.ReactNode): boolean {

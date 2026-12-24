@@ -437,3 +437,24 @@ describe("Modal — 0.0.4 additions", () => {
     });
   });
 });
+
+describe("Modal width", () => {
+  const maxWidth = (props: Partial<ModalProps>) => {
+    const { unmount } = render(
+      <Modal isOpen onClose={() => {}} title="T" {...props}>
+        Body
+      </Modal>,
+    );
+    const dialog = document.querySelector<HTMLElement>(".modal-dialog")!;
+    const out = [dialog.style.maxWidth, dialog.style.width];
+    unmount();
+    return out;
+  };
+
+  it("overrides the size preset, and stays capped by width: 100%", () => {
+    expect(maxWidth({ size: "sm" })).toEqual(["400px", "100%"]);
+    expect(maxWidth({ size: "sm", width: 720 })).toEqual(["720px", "100%"]);
+    expect(maxWidth({ width: "45rem" })).toEqual(["45rem", "100%"]);
+    expect(maxWidth({ size: "fullscreen", width: 720 })).toEqual(["100%", "100%"]);
+  });
+});

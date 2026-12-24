@@ -539,7 +539,7 @@ function DataTableInner<T extends DataTableRow>(
             data={pageRows}
             rowKey={(row: T) => getKey(row)}
             selectionMode={selectable ? "multiple" : "none"}
-            selectedRowKeys={selection}
+            selectedRowKeys={selectable || selectedRowKeys !== undefined ? selection : undefined}
             onSelectionChange={(keys) => handleTableSelection(keys)}
             searchable={false}
             pagination={false}

@@ -1,4 +1,5 @@
 import React from "react";
+import type { TableSelectionIndicator } from "./TablePrimitives.types";
 import type { SearchActionButtonProps, SearchButtonDisplay } from "../../atoms/TextInputSearch";
 
 export type SortDirection = "asc" | "desc" | null;
@@ -59,6 +60,12 @@ export interface TableProps<T = Record<string, unknown>> {
   selectionMode?: SelectionMode;
   /** Selected row id(s) - string for single, string[] for multiple */
   selectedRowKeys?: string | string[];
+  /**
+   * Mark on selected rows when `selectionMode` is `"none"` and `selectedRowKeys` is passed (e.g. a row opened with
+   * `onRowClick`). Omit it to follow the theme: both Atlas themes show a check. No effect next to the built-in
+   * checkboxes and radios. Pass `[]` while nothing is selected, so the first column keeps its width.
+   */
+  selectionIndicator?: TableSelectionIndicator;
   /** @deprecated Use selectedRowKeys. Legacy single selection. */
   selectedRow?: string;
   /** Called when selection changes */

@@ -1,0 +1,563 @@
+{
+  "version": "1.0.1",
+  "skipped": [
+    {
+      "token": "app-shell.topbar-shadow",
+      "theme": "infinia-light",
+      "value": "0 1px 0 #e5e5e5",
+      "reason": "no Figma variable type for shadow"
+    },
+    {
+      "token": "card.selected-shadow",
+      "theme": "infinia-light",
+      "value": "initial",
+      "reason": "no Figma variable type for shadow"
+    },
+    {
+      "token": "chat.composer-shadow",
+      "theme": "infinia-light",
+      "value": "initial",
+      "reason": "no Figma variable type for shadow"
+    },
+    {
+      "token": "easing.default",
+      "theme": "infinia-light",
+      "value": "cubic-bezier(0.2, 0, 0, 1)",
+      "reason": "no Figma variable type for cubicBezier"
+    },
+    {
+      "token": "easing.enter",
+      "theme": "infinia-light",
+      "value": "cubic-bezier(0, 0, 0.2, 1)",
+      "reason": "no Figma variable type for cubicBezier"
+    },
+    {
+      "token": "easing.exit",
+      "theme": "infinia-light",
+      "value": "cubic-bezier(0.4, 0, 1, 1)",
+      "reason": "no Figma variable type for cubicBezier"
+    },
+    {
+      "token": "easing.in-out",
+      "theme": "infinia-light",
+      "value": "cubic-bezier(0.4, 0, 0.2, 1)",
+      "reason": "no Figma variable type for cubicBezier"
+    },
+    {
+      "token": "on.dark-shadow-field-focus",
+      "theme": "infinia-light",
+      "value": "initial",
+      "reason": "no Figma variable type for shadow"
+    },
+    {
+      "token": "shadow.drawer",
+      "theme": "infinia-light",
+      "value": "0 12px 16px -4px rgba(0, 0, 0, 0.12), 0 4px 6px -2px rgba(0, 0, 0, 0.06)",
+      "reason": "no Figma variable type for shadow"
+    },
+    {
+      "token": "shadow.field-error",
+      "theme": "infinia-light",
+      "value": "initial",
+      "reason": "no Figma variable type for shadow"
+    },
+    {
+      "token": "shadow.field-focus",
+      "theme": "infinia-light",
+      "value": "initial",
+      "reason": "no Figma variable type for shadow"
+    },
+    {
+      "token": "shadow.focus-halo",
+      "theme": "infinia-light",
+      "value": "initial",
+      "reason": "no Figma variable type for shadow"
+    },
+    {
+      "token": "shadow.lg",
+      "theme": "infinia-light",
+      "value": "0 12px 16px -4px rgba(0, 0, 0, 0.12), 0 4px 6px -2px rgba(0, 0, 0, 0.06)",
+      "reason": "no Figma variable type for shadow"
+    },
+    {
+      "token": "shadow.md",
+      "theme": "infinia-light",
+      "value": "0 4px 8px -2px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.06)",
+      "reason": "no Figma variable type for shadow"
+    },
+    {
+      "token": "shadow.none",
+      "theme": "infinia-light",
+      "value": "none",
+      "reason": "no Figma variable type for shadow"
+    },
+    {
+      "token": "shadow.popover",
+      "theme": "infinia-light",
+      "value": "0 12px 16px -4px rgba(0, 0, 0, 0.12), 0 4px 6px -2px rgba(0, 0, 0, 0.06)",
+      "reason": "no Figma variable type for shadow"
+    },
+    {
+      "token": "shadow.sm",
+      "theme": "infinia-light",
+      "value": "0 1px 3px rgba(0, 0, 0, 0.1), 0 1px 2px rgba(0, 0, 0, 0.06)",
+      "reason": "no Figma variable type for shadow"
+    },
+    {
+      "token": "shadow.tab-active",
+      "theme": "infinia-light",
+      "value": "0 1px 2px rgba(0, 0, 0, 0.05)",
+      "reason": "no Figma variable type for shadow"
+    },
+    {
+      "token": "shadow.thumb",
+      "theme": "infinia-light",
+      "value": "0 1px 3px rgba(0, 0, 0, 0.1), 0 1px 2px rgba(0, 0, 0, 0.06)",
+      "reason": "no Figma variable type for shadow"
+    },
+    {
+      "token": "shadow.xl",
+      "theme": "infinia-light",
+      "value": "0 20px 24px -4px rgba(0, 0, 0, 0.14), 0 8px 8px -4px rgba(0, 0, 0, 0.06)",
+      "reason": "no Figma variable type for shadow"
+    },
+    {
+      "token": "shadow.xs",
+      "theme": "infinia-light",
+      "value": "0 1px 2px rgba(0, 0, 0, 0.05)",
+      "reason": "no Figma variable type for shadow"
+    },
+    {
+      "token": "toast.shadow",
+      "theme": "infinia-light",
+      "value": "initial",
+      "reason": "no Figma variable type for shadow"
+    },
+    {
+      "token": "app-shell.topbar-shadow",
+      "theme": "infinia-dark",
+      "value": "0 1px 0 #363636",
+      "reason": "no Figma variable type for shadow"
+    },
+    {
+      "token": "card.selected-shadow",
+      "theme": "infinia-dark",
+      "value": "initial",
+      "reason": "no Figma variable type for shadow"
+    },
+    {
+      "token": "chat.composer-shadow",
+      "theme": "infinia-dark",
+      "value": "initial",
+      "reason": "no Figma variable type for shadow"
+    },
+    {
+      "token": "easing.default",
+      "theme": "infinia-dark",
+      "value": "cubic-bezier(0.2, 0, 0, 1)",
+      "reason": "no Figma variable type for cubicBezier"
+    },
+    {
+      "token": "easing.enter",
+      "theme": "infinia-dark",
+      "value": "cubic-bezier(0, 0, 0.2, 1)",
+      "reason": "no Figma variable type for cubicBezier"
+    },
+    {
+      "token": "easing.exit",
+      "theme": "infinia-dark",
+      "value": "cubic-bezier(0.4, 0, 1, 1)",
+      "reason": "no Figma variable type for cubicBezier"
+    },
+    {
+      "token": "easing.in-out",
+      "theme": "infinia-dark",
+      "value": "cubic-bezier(0.4, 0, 0.2, 1)",
+      "reason": "no Figma variable type for cubicBezier"
+    },
+    {
+      "token": "on.dark-shadow-field-focus",
+      "theme": "infinia-dark",
+      "value": "initial",
+      "reason": "no Figma variable type for shadow"
+    },
+    {
+      "token": "shadow.drawer",
+      "theme": "infinia-dark",
+      "value": "0 16px 24px -4px rgba(0, 0, 0, 0.45), 0 6px 10px -2px rgba(0, 0, 0, 0.3)",
+      "reason": "no Figma variable type for shadow"
+    },
+    {
+      "token": "shadow.field-error",
+      "theme": "infinia-dark",
+      "value": "initial",
+      "reason": "no Figma variable type for shadow"
+    },
+    {
+      "token": "shadow.field-focus",
+      "theme": "infinia-dark",
+      "value": "initial",
+      "reason": "no Figma variable type for shadow"
+    },
+    {
+      "token": "shadow.focus-halo",
+      "theme": "infinia-dark",
+      "value": "initial",
+      "reason": "no Figma variable type for shadow"
+    },
+    {
+      "token": "shadow.lg",
+      "theme": "infinia-dark",
+      "value": "0 16px 24px -4px rgba(0, 0, 0, 0.45), 0 6px 10px -2px rgba(0, 0, 0, 0.3)",
+      "reason": "no Figma variable type for shadow"
+    },
+    {
+      "token": "shadow.md",
+      "theme": "infinia-dark",
+      "value": "0 6px 12px -2px rgba(0, 0, 0, 0.4), 0 2px 4px rgba(0, 0, 0, 0.3)",
+      "reason": "no Figma variable type for shadow"
+    },
+    {
+      "token": "shadow.none",
+      "theme": "infinia-dark",
+      "value": "none",
+      "reason": "no Figma variable type for shadow"
+    },
+    {
+      "token": "shadow.popover",
+      "theme": "infinia-dark",
+      "value": "0 16px 24px -4px rgba(0, 0, 0, 0.45), 0 6px 10px -2px rgba(0, 0, 0, 0.3)",
+      "reason": "no Figma variable type for shadow"
+    },
+    {
+      "token": "shadow.sm",
+      "theme": "infinia-dark",
+      "value": "0 2px 4px rgba(0, 0, 0, 0.35), 0 1px 2px rgba(0, 0, 0, 0.25)",
+      "reason": "no Figma variable type for shadow"
+    },
+    {
+      "token": "shadow.tab-active",
+      "theme": "infinia-dark",
+      "value": "0 1px 2px rgba(0, 0, 0, 0.3)",
+      "reason": "no Figma variable type for shadow"
+    },
+    {
+      "token": "shadow.thumb",
+      "theme": "infinia-dark",
+      "value": "0 2px 4px rgba(0, 0, 0, 0.35), 0 1px 2px rgba(0, 0, 0, 0.25)",
+      "reason": "no Figma variable type for shadow"
+    },
+    {
+      "token": "shadow.xl",
+      "theme": "infinia-dark",
+      "value": "0 24px 32px -4px rgba(0, 0, 0, 0.5), 0 8px 12px -4px rgba(0, 0, 0, 0.35)",
+      "reason": "no Figma variable type for shadow"
+    },
+    {
+      "token": "shadow.xs",
+      "theme": "infinia-dark",
+      "value": "0 1px 2px rgba(0, 0, 0, 0.3)",
+      "reason": "no Figma variable type for shadow"
+    },
+    {
+      "token": "toast.shadow",
+      "theme": "infinia-dark",
+      "value": "initial",
+      "reason": "no Figma variable type for shadow"
+    },
+    {
+      "token": "app-shell.topbar-shadow",
+      "theme": "atlas-light",
+      "value": "0 1px 0 #e5e4e3",
+      "reason": "no Figma variable type for shadow"
+    },
+    {
+      "token": "card.selected-shadow",
+      "theme": "atlas-light",
+      "value": "none",
+      "reason": "no Figma variable type for shadow"
+    },
+    {
+      "token": "chat.composer-shadow",
+      "theme": "atlas-light",
+      "value": "0 2px 8px #f0efed",
+      "reason": "no Figma variable type for shadow"
+    },
+    {
+      "token": "easing.default",
+      "theme": "atlas-light",
+      "value": "cubic-bezier(0.23, 1, 0.32, 1)",
+      "reason": "no Figma variable type for cubicBezier"
+    },
+    {
+      "token": "easing.enter",
+      "theme": "atlas-light",
+      "value": "cubic-bezier(0.23, 1, 0.32, 1)",
+      "reason": "no Figma variable type for cubicBezier"
+    },
+    {
+      "token": "easing.exit",
+      "theme": "atlas-light",
+      "value": "cubic-bezier(0.23, 1, 0.32, 1)",
+      "reason": "no Figma variable type for cubicBezier"
+    },
+    {
+      "token": "easing.in-out",
+      "theme": "atlas-light",
+      "value": "cubic-bezier(0.77, 0, 0.175, 1)",
+      "reason": "no Figma variable type for cubicBezier"
+    },
+    {
+      "token": "on.dark-shadow-field-focus",
+      "theme": "atlas-light",
+      "value": "0 0 0 3px rgba(145, 156, 245, 0.25), inset 0 0 0 0.5px #919cf5",
+      "reason": "no Figma variable type for shadow"
+    },
+    {
+      "token": "shadow.drawer",
+      "theme": "atlas-light",
+      "value": "0 24px 60px rgba(16, 13, 10, 0.18)",
+      "reason": "no Figma variable type for shadow"
+    },
+    {
+      "token": "shadow.field-error",
+      "theme": "atlas-light",
+      "value": "0 0 0 3px rgba(185, 66, 63, 0.15), inset 0 0 0 0.5px #b9423f",
+      "reason": "no Figma variable type for shadow"
+    },
+    {
+      "token": "shadow.field-focus",
+      "theme": "atlas-light",
+      "value": "0 0 0 3px rgba(65, 76, 165, 0.15), inset 0 0 0 0.5px #414ca5",
+      "reason": "no Figma variable type for shadow"
+    },
+    {
+      "token": "shadow.focus-halo",
+      "theme": "atlas-light",
+      "value": "0 0 0 3px rgba(65, 76, 165, 0.15)",
+      "reason": "no Figma variable type for shadow"
+    },
+    {
+      "token": "shadow.lg",
+      "theme": "atlas-light",
+      "value": "0 24px 60px rgba(16, 13, 10, 0.18)",
+      "reason": "no Figma variable type for shadow"
+    },
+    {
+      "token": "shadow.md",
+      "theme": "atlas-light",
+      "value": "0 8px 24px rgba(16, 13, 10, 0.12)",
+      "reason": "no Figma variable type for shadow"
+    },
+    {
+      "token": "shadow.none",
+      "theme": "atlas-light",
+      "value": "none",
+      "reason": "no Figma variable type for shadow"
+    },
+    {
+      "token": "shadow.popover",
+      "theme": "atlas-light",
+      "value": "0 8px 24px rgba(16, 13, 10, 0.12)",
+      "reason": "no Figma variable type for shadow"
+    },
+    {
+      "token": "shadow.sm",
+      "theme": "atlas-light",
+      "value": "0 2px 4px rgba(16, 13, 10, 0.15)",
+      "reason": "no Figma variable type for shadow"
+    },
+    {
+      "token": "shadow.tab-active",
+      "theme": "atlas-light",
+      "value": "0 1px 3px rgba(16, 13, 10, 0.1)",
+      "reason": "no Figma variable type for shadow"
+    },
+    {
+      "token": "shadow.thumb",
+      "theme": "atlas-light",
+      "value": "0 1px 3px rgba(16, 13, 10, 0.1)",
+      "reason": "no Figma variable type for shadow"
+    },
+    {
+      "token": "shadow.xl",
+      "theme": "atlas-light",
+      "value": "0 24px 60px rgba(16, 13, 10, 0.18)",
+      "reason": "no Figma variable type for shadow"
+    },
+    {
+      "token": "shadow.xs",
+      "theme": "atlas-light",
+      "value": "0 1px 3px rgba(16, 13, 10, 0.1)",
+      "reason": "no Figma variable type for shadow"
+    },
+    {
+      "token": "toast.shadow",
+      "theme": "atlas-light",
+      "value": "0 3px 8px rgba(16, 13, 10, 0.1)",
+      "reason": "no Figma variable type for shadow"
+    },
+    {
+      "token": "app-shell.topbar-shadow",
+      "theme": "atlas-dark",
+      "value": "0 1px 0 #3c3733",
+      "reason": "no Figma variable type for shadow"
+    },
+    {
+      "token": "card.selected-shadow",
+      "theme": "atlas-dark",
+      "value": "none",
+      "reason": "no Figma variable type for shadow"
+    },
+    {
+      "token": "chat.composer-shadow",
+      "theme": "atlas-dark",
+      "value": "0 2px 8px rgba(0, 0, 0, 0.4)",
+      "reason": "no Figma variable type for shadow"
+    },
+    {
+      "token": "easing.default",
+      "theme": "atlas-dark",
+      "value": "cubic-bezier(0.23, 1, 0.32, 1)",
+      "reason": "no Figma variable type for cubicBezier"
+    },
+    {
+      "token": "easing.enter",
+      "theme": "atlas-dark",
+      "value": "cubic-bezier(0.23, 1, 0.32, 1)",
+      "reason": "no Figma variable type for cubicBezier"
+    },
+    {
+      "token": "easing.exit",
+      "theme": "atlas-dark",
+      "value": "cubic-bezier(0.23, 1, 0.32, 1)",
+      "reason": "no Figma variable type for cubicBezier"
+    },
+    {
+      "token": "easing.in-out",
+      "theme": "atlas-dark",
+      "value": "cubic-bezier(0.77, 0, 0.175, 1)",
+      "reason": "no Figma variable type for cubicBezier"
+    },
+    {
+      "token": "on.dark-shadow-field-focus",
+      "theme": "atlas-dark",
+      "value": "0 0 0 3px rgba(145, 156, 245, 0.25), inset 0 0 0 0.5px #919cf5",
+      "reason": "no Figma variable type for shadow"
+    },
+    {
+      "token": "shadow.drawer",
+      "theme": "atlas-dark",
+      "value": "0 24px 60px rgba(0, 0, 0, 0.6)",
+      "reason": "no Figma variable type for shadow"
+    },
+    {
+      "token": "shadow.field-error",
+      "theme": "atlas-dark",
+      "value": "0 0 0 3px rgba(238, 113, 107, 0.25), inset 0 0 0 0.5px #ee716b",
+      "reason": "no Figma variable type for shadow"
+    },
+    {
+      "token": "shadow.field-focus",
+      "theme": "atlas-dark",
+      "value": "0 0 0 3px rgba(145, 156, 245, 0.25), inset 0 0 0 0.5px #919cf5",
+      "reason": "no Figma variable type for shadow"
+    },
+    {
+      "token": "shadow.focus-halo",
+      "theme": "atlas-dark",
+      "value": "0 0 0 3px rgba(145, 156, 245, 0.25)",
+      "reason": "no Figma variable type for shadow"
+    },
+    {
+      "token": "shadow.lg",
+      "theme": "atlas-dark",
+      "value": "0 24px 60px rgba(0, 0, 0, 0.6)",
+      "reason": "no Figma variable type for shadow"
+    },
+    {
+      "token": "shadow.md",
+      "theme": "atlas-dark",
+      "value": "0 8px 24px rgba(0, 0, 0, 0.5)",
+      "reason": "no Figma variable type for shadow"
+    },
+    {
+      "token": "shadow.none",
+      "theme": "atlas-dark",
+      "value": "none",
+      "reason": "no Figma variable type for shadow"
+    },
+    {
+      "token": "shadow.popover",
+      "theme": "atlas-dark",
+      "value": "0 8px 24px rgba(0, 0, 0, 0.5)",
+      "reason": "no Figma variable type for shadow"
+    },
+    {
+      "token": "shadow.sm",
+      "theme": "atlas-dark",
+      "value": "0 2px 4px rgba(0, 0, 0, 0.45)",
+      "reason": "no Figma variable type for shadow"
+    },
+    {
+      "token": "shadow.tab-active",
+      "theme": "atlas-dark",
+      "value": "0 1px 3px rgba(0, 0, 0, 0.4)",
+      "reason": "no Figma variable type for shadow"
+    },
+    {
+      "token": "shadow.thumb",
+      "theme": "atlas-dark",
+      "value": "0 1px 3px rgba(0, 0, 0, 0.4)",
+      "reason": "no Figma variable type for shadow"
+    },
+    {
+      "token": "shadow.xl",
+      "theme": "atlas-dark",
+      "value": "0 24px 60px rgba(0, 0, 0, 0.6)",
+      "reason": "no Figma variable type for shadow"
+    },
+    {
+      "token": "shadow.xs",
+      "theme": "atlas-dark",
+      "value": "0 1px 3px rgba(0, 0, 0, 0.4)",
+      "reason": "no Figma variable type for shadow"
+    },
+    {
+      "token": "toast.shadow",
+      "theme": "atlas-dark",
+      "value": "0 3px 8px rgba(0, 0, 0, 0.4)",
+      "reason": "no Figma variable type for shadow"
+    },
+    {
+      "token": "color.badge-primary-soft-fg",
+      "theme": "infinia-light",
+      "value": {
+        "colorSpace": "srgb",
+        "components": [
+          0.0667,
+          0.0667,
+          0.0667
+        ],
+        "alpha": 1,
+        "hex": "#111111"
+      },
+      "reason": "no value in infinia-dark; both modes need the same names"
+    },
+    {
+      "token": "button.secondary-border",
+      "theme": "infinia-dark",
+      "value": {
+        "colorSpace": "srgb",
+        "components": [
+          0.3569,
+          0.3569,
+          0.3569
+        ],
+        "alpha": 1,
+        "hex": "#5b5b5b"
+      },
+      "reason": "no value in infinia-light; both modes need the same names"
+    }
+  ]
+}

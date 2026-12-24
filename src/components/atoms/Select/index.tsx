@@ -4,6 +4,7 @@ import type { SelectOption, SelectOptionGroup, SelectProps } from "./Select.type
 import { defaultSelectOptions, isPickerOpenKey, selectHeightTokens, selectStatusTokens } from "./Select.config";
 import { useFormField } from "../../molecules/FormField";
 import { FORM_FIELD_CONSUMER_KEY } from "../../molecules/FormField/FormField.config";
+import "../ucs-field.css";
 import "./Select.css";
 
 // Helper function to get data attributes for options
@@ -75,7 +76,7 @@ const Select = forwardRef<HTMLSelectElement, SelectProps>((props, ref) => {
     value,
     fullWidth = true,
     size = "md",
-    rounded = "4",
+    rounded,
     status,
     allowPlaceholderSelection = true,
     animatedChevron = true,
@@ -166,7 +167,7 @@ const Select = forwardRef<HTMLSelectElement, SelectProps>((props, ref) => {
   // every theme); the raw `--color-state-*` accents fail (warning 1.63:1 on white).
   const visualStatus: "error" | "warning" | "success" | undefined = isInvalid ? "error" : resolvedStatus;
   const statusToken = visualStatus ? selectStatusTokens[visualStatus] : undefined;
-  const borderColor = statusToken ?? "var(--color-border-default)";
+  const borderColor = `var(--ucs-field-border, ${statusToken ?? "var(--field-border-color, var(--color-border-default))"})`;
   // The message follows the Select's own status/error (a FormField error is rendered by FormField itself).
   const footerColor = resolvedStatus ? selectStatusTokens[resolvedStatus] : "var(--color-text-secondary)";
 
@@ -179,7 +180,9 @@ const Select = forwardRef<HTMLSelectElement, SelectProps>((props, ref) => {
   const currentSize = sizeConfig[size];
 
   const radiusValue =
-    rounded === "0"
+    rounded === undefined
+      ? "var(--field-radius, var(--radius-md, 6px))"
+      : rounded === "0"
       ? 0
       : rounded === "1"
         ? "var(--radius-xs, 2px)"
@@ -206,9 +209,9 @@ const Select = forwardRef<HTMLSelectElement, SelectProps>((props, ref) => {
     color: isDisabled
       ? "var(--color-text-secondary)"
       : "var(--color-text-primary)",
-    fontSize: "var(--text-secondary-size, 14px)",
-    fontWeight: 500,
-    lineHeight: 1.5,
+    fontSize: "var(--field-label-size, var(--text-secondary-size, 14px))",
+    fontWeight: "var(--field-label-weight, 500)",
+    lineHeight: "var(--field-label-line-height, 1.5)",
     cursor: isDisabled ? "not-allowed" : "default",
   };
 
@@ -220,12 +223,12 @@ const Select = forwardRef<HTMLSelectElement, SelectProps>((props, ref) => {
     padding: `0 ${currentSize.paddingX + 18}px 0 ${currentSize.paddingX}px`,
     boxSizing: "border-box",
     borderRadius: radiusValue,
-    border: `1.5px solid ${borderColor}`,
+    border: `var(--field-border-width, 1.5px) solid ${borderColor}`,
     backgroundColor: isDisabled
-      ? "var(--color-bg-page)"
-      : "var(--color-bg-surface)",
+      ? "var(--field-disabled-bg, var(--color-bg-page))"
+      : "var(--ucs-field-bg, var(--field-bg, var(--color-bg-surface)))",
     color: isDisabled
-      ? "var(--color-text-secondary)"
+      ? "var(--field-disabled-fg, var(--color-text-secondary))"
       : "var(--color-text-primary)",
     appearance: "none",
     WebkitAppearance: "none",
@@ -233,6 +236,8 @@ const Select = forwardRef<HTMLSelectElement, SelectProps>((props, ref) => {
     fontSize: currentSize.fontSize,
     lineHeight: 1.5,
     cursor: isDisabled ? "not-allowed" : "pointer",
+    // `revert-layer`: hook unset = the browser's own disabled opacity, or the host's.
+    ...(isDisabled ? { opacity: "var(--field-disabled-opacity, revert-layer)" } : null),
     transition: "border-color 150ms, background-color 150ms",
   };
 
@@ -265,7 +270,7 @@ const Select = forwardRef<HTMLSelectElement, SelectProps>((props, ref) => {
         <select
           ref={ref}
           id={selectId}
-          className={className ? `ds-select ${className}` : "ds-select"}
+          className={className ? `ds-select ucs-field ${className}` : "ds-select ucs-field"}
           data-size={size}
           data-invalid={isInvalid ? "true" : undefined}
           data-status={visualStatus}

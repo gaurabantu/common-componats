@@ -55,4 +55,5 @@ export type {
   TableHeadProps,
   TableCellProps,
   TableHeadCasing,
+  TableSelectionIndicator,
 } from "./TablePrimitives.types";

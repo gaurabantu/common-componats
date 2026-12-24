@@ -771,3 +771,18 @@ describe("DataTable — iteration 2", () => {
     warn.mockRestore();
   });
 });
+
+describe("DataTable selected rows and the theme's check mark", () => {
+  const table = () => screen.getByRole("table", { name: "Customers" });
+  it("reserves no space without selection, or next to its checkboxes", () => {
+    const { rerender } = renderTable();
+    expect(table()).not.toHaveAttribute("data-check-column");
+    rerender(<DataTable<Customer> caption="Customers" columns={columns} data={rows} rowKey="id" selectable selectedRowKeys={["c1"]} />);
+    expect(table()).not.toHaveAttribute("data-check-column");
+  });
+  it("marks rows chosen by the app when there are no checkboxes", () => {
+    renderTable({ selectedRowKeys: ["c1"] });
+    expect(table()).toHaveAttribute("data-check-column", "1");
+    expect(within(table()).getByRole("row", { selected: true })).toHaveTextContent("Ava");
+  });
+});

@@ -30,7 +30,9 @@ export type ShowcaseThemeId =
   | "blue-mist"
   | "green-mist"
   | "infinia-light"
-  | "infinia-dark";
+  | "infinia-dark"
+  | "atlas-light"
+  | "atlas-dark";
 
 export interface ShowcaseTheme {
   id: ShowcaseThemeId;
@@ -50,6 +52,8 @@ export const SHOWCASE_THEMES: readonly ShowcaseTheme[] = [
   { id: "green-mist", name: "Green + mist", mode: "Light", summary: "Green actions on mist shells." },
   { id: "infinia-light", name: "Infinia light", mode: "Light", summary: "White-led, ink-defined, yellow-highlighted." },
   { id: "infinia-dark", name: "Infinia dark", mode: "Dark", summary: "Ink surfaces with the yellow highlight." },
+  { id: "atlas-light", name: "Atlas light", mode: "Light", summary: "Indigo actions, thin field borders, warm mist surfaces." },
+  { id: "atlas-dark", name: "Atlas dark", mode: "Dark", summary: "Indigo actions on warm near-black surfaces." },
 ];
 
 const THEME_BY_ID = new Map(SHOWCASE_THEMES.map((t) => [t.id, t]));

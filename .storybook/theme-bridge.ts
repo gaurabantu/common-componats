@@ -22,7 +22,9 @@ export type ToolbarTheme =
   | "blue-mist"
   | "green-mist"
   | "infinia-light"
-  | "infinia-dark";
+  | "infinia-dark"
+  | "atlas-light"
+  | "atlas-dark";
 
 export const TOOLBAR_THEMES: readonly ToolbarTheme[] = [
   "light",
@@ -35,6 +37,8 @@ export const TOOLBAR_THEMES: readonly ToolbarTheme[] = [
   "green-mist",
   "infinia-light",
   "infinia-dark",
+  "atlas-light",
+  "atlas-dark",
 ] as const;
 
 /**
@@ -64,9 +68,9 @@ export function readToolbarTheme(globals: Record<string, unknown> | undefined): 
   return typeof t === "string" && t.length ? t : "light";
 }
 
-/** Storybook manager `create({ base })` — `dark` and `infinia-dark` use SB dark math. */
+/** Storybook manager `create({ base })` — `dark`, `infinia-dark` and `atlas-dark` use SB dark math. */
 export function storybookChromeBase(toolbarTheme: string): "light" | "dark" {
-  return toolbarTheme === "dark" || toolbarTheme === "infinia-dark" ? "dark" : "light";
+  return toolbarTheme === "dark" || toolbarTheme === "infinia-dark" || toolbarTheme === "atlas-dark" ? "dark" : "light";
 }
 
 export function isMistSurfaceFamily(toolbarTheme: string): boolean {

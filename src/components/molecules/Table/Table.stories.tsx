@@ -13,6 +13,7 @@ import { TableColumn } from "./Table.types";
 import { useState } from "react";
 import Button from "../../atoms/Button";
 import InputSearch from "../../atoms/TextInputSearch";
+import CheckBox from "../../atoms/Checkbox";
 
 const meta: Meta<typeof Table> = {
   title: "Design System/Molecules/Table",
@@ -33,6 +34,7 @@ const meta: Meta<typeof Table> = {
     size: { control: "select", options: ["sm", "md", "lg"] },
     theme: { control: "select", options: ["light", "dark"] },
     loadingVariant: { control: "select", options: ["overlay", "skeleton"] },
+    selectionIndicator: { control: "inline-radio", options: [undefined, "none", "check"], description: "Mark on selected rows without a checkbox or radio. Omitted = the theme decides (Atlas: check)." },
   },
 };
 
@@ -454,4 +456,95 @@ export const NoScrollWrapper: Story = {
       </TableRoot>
     </div>
   ),
+};
+
+const PLANS = ["Starter", "Team", "Enterprise with a longer name"];
+
+/**
+ * `selectionIndicator="check"`: a check mark at the start of the first column of the selected row, in any theme
+ * (both Atlas themes show it by default; `"none"` turns it off). Every row passes `selected`, so choosing another
+ * row moves nothing. Row actions stay at the end.
+ */
+export const SelectionCheck: Story = {
+  args: { selectionIndicator: "check" },
+  render: function Render({ selectionIndicator }) {
+    const [value, setValue] = useState(PLANS[0]);
+    return (
+      <TableRoot selectionIndicator={selectionIndicator} aria-label="Plans">
+        <TableHeader>
+          <TableRow>
+            <TableHead>Plan</TableHead>
+            <TableHead>Seats</TableHead>
+            <TableHead>Renews</TableHead>
+            <TableHead className="text-end">Action</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {PLANS.map((p, i) => (
+            <TableRow key={p} selected={p === value}>
+              <TableCell>{p}</TableCell>
+              <TableCell>{(i + 1) * 10}</TableCell>
+              <TableCell>1 March</TableCell>
+              <TableCell style={{ textAlign: "right" }}>
+                <Button size="sm" variant="soft" ariaLabel={`Select ${p}`} onClick={() => setValue(p)}>
+                  Select
+                </Button>
+              </TableCell>
+            </TableRow>
+          ))}
+        </TableBody>
+      </TableRoot>
+    );
+  },
+};
+
+/** Rows with their own checkbox show no second mark, in every theme. */
+export const SelectionWithCheckbox: Story = {
+  render: function Render() {
+    const [value, setValue] = useState<string[]>([PLANS[1]]);
+    return (
+      <TableRoot aria-label="Plans with checkboxes">
+        <TableHeader>
+          <TableRow>
+            <TableHead>Select</TableHead>
+            <TableHead>Plan</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {PLANS.map((p) => (
+            <TableRow key={p} selected={value.includes(p)}>
+              <TableCell>
+                <CheckBox
+                  name="plan"
+                  value={p}
+                  label=""
+                  ariaLabel={`Select ${p}`}
+                  checked={value.includes(p)}
+                  onChange={() => setValue((v) => (v.includes(p) ? v.filter((x) => x !== p) : [...v, p]))}
+                />
+              </TableCell>
+              <TableCell>{p}</TableCell>
+            </TableRow>
+          ))}
+        </TableBody>
+      </TableRoot>
+    );
+  },
+};
+
+/** Data table where a row click opens a record: `selectedRowKeys` without `selectionMode`. Try `size` and `compact`. */
+export const OpenedRow: Story = {
+  args: { size: "md", searchable: false, pagination: false },
+  render: function Render(args) {
+    const [open, setOpen] = useState<string[]>(["2"]);
+    return (
+      <Table
+        {...args}
+        columns={sampleColumns}
+        data={sampleData.slice(0, 4)}
+        selectedRowKeys={open}
+        onRowClick={(row) => setOpen([String(row.id)])}
+      />
+    );
+  },
 };

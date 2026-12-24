@@ -57,7 +57,7 @@ export function ErrorIconSvg({
 
 export function WarningIconSvg({
   animated,
-  color = "var(--color-state-warning)",
+  color = "var(--color-warning-edge, var(--color-state-warning))",
   bgColor = "color-mix(in srgb, var(--color-state-warning) 10%, transparent)",
 }: AlertDialogIconSvgProps) {
   return (

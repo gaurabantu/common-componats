@@ -1,0 +1,335 @@
+DIFF design-system-theme-showcase--playground 11246 
+   motion #406 DIV m0: DIV -> LI
+   motion #407 DIV m0: DIV -> BUTTON; m1: all -> border-color, box-shadow, transform; m2: 0s -> 0.2s, 0.2s, 0.2s; m3: ease -> cubic-bezier(0.4, 0, 0.2, 1), cubic-bezier(0.4, 0, 0.2, 1), cubic-bezier(0.4, 0, 0.2, 1)
+   motion #408 DIV m0: DIV -> SPAN
+   motion #409 P m0: P -> SPAN
+DIFF design-system-molecules-attachmentcard--interactive-and-removable 41 
+   motion count 2/65
+   rest:classic count 2/65
+   rest:blue count 2/65
+   rest:dark count 2/65
+DIFF design-system-molecules-card--selected-variants 41 
+   motion count 2/22
+   rest:classic count 2/22
+   rest:blue count 2/22
+   rest:dark count 2/22
+DIFF design-system-molecules-charts--area-and-composed-labels 90 
+   rest:classic #48 rect height: 207.977px -> 207.961px
+   rest:classic #49 rect height: 228.775px -> 228.757px
+   rest:classic #50 rect height: 221.842px -> 221.825px
+   rest:blue #48 rect height: 207.977px -> 207.961px
+DIFF design-system-molecules-chatcomposer--playground 41 
+   motion count 2/21
+   rest:classic count 2/21
+   rest:blue count 2/21
+   rest:dark count 2/21
+DIFF design-system-molecules-chatcomposer--with-attachments 41 
+   motion count 2/42
+   rest:classic count 2/42
+   rest:blue count 2/42
+   rest:dark count 2/42
+DIFF design-system-molecules-chatmessage--with-cards 41 
+   motion count 2/38
+   rest:classic count 2/38
+   rest:blue count 2/38
+   rest:dark count 2/38
+DIFF design-system-molecules-drawer--custom-width 41 
+   motion count 2/4
+   rest:classic count 2/4
+   rest:blue count 2/4
+   rest:dark count 2/4
+DIFF design-system-molecules-modal--custom-width 41 
+   motion count 2/4
+   rest:classic count 2/4
+   rest:blue count 2/4
+   rest:dark count 2/4
+DIFF design-system-molecules-presence--playground 41 
+   motion count 2/7
+   rest:classic count 2/7
+   rest:blue count 2/7
+   rest:dark count 2/7
+DIFF design-system-molecules-presence--locks 41 
+   motion count 2/29
+   rest:classic count 2/29
+   rest:blue count 2/29
+   rest:dark count 2/29
+DIFF design-system-molecules-runsteps--playground 41 
+   motion count 2/53
+   rest:classic count 2/53
+   rest:blue count 2/53
+   rest:dark count 2/53
+DIFF design-system-molecules-runsteps--collapsed 41 
+   motion count 2/53
+   rest:classic count 2/53
+   rest:blue count 2/53
+   rest:dark count 2/53
+DIFF design-system-molecules-runsteps--live-run 41 
+   motion count 2/55
+   rest:classic count 2/55
+   rest:blue count 2/55
+   rest:dark count 2/55
+DIFF design-system-molecules-sidepanel--playground 41 
+   motion count 2/16
+   rest:classic count 2/16
+   rest:blue count 2/16
+   rest:dark count 2/16
+DIFF design-system-theming-themepicker--all-themes 41 
+   motion count 33/35
+   rest:classic count 33/35
+   rest:blue count 33/35
+   rest:dark count 33/35
+DONE shard 0 stories 155 with diffs 16 snapshots 6355
+DIFF design-system-theme-showcase--gallery 11246 
+   motion #406 DIV m0: DIV -> LI
+   motion #407 DIV m0: DIV -> BUTTON; m1: all -> border-color, box-shadow, transform; m2: 0s -> 0.2s, 0.2s, 0.2s; m3: ease -> cubic-bezier(0.4, 0, 0.2, 1), cubic-bezier(0.4, 0, 0.2, 1), cubic-bezier(0.4, 0, 0.2, 1)
+   motion #408 DIV m0: DIV -> SPAN
+   motion #409 P m0: P -> SPAN
+DIFF design-system-molecules-attachmentcard--playground 41 
+   motion count 2/12
+   rest:classic count 2/12
+   rest:blue count 2/12
+   rest:dark count 2/12
+DIFF design-system-molecules-attachmentcard--broken-image 41 
+   motion count 2/12
+   rest:classic count 2/12
+   rest:blue count 2/12
+   rest:dark count 2/12
+DIFF design-system-molecules-chatcomposer--with-text 41 
+   motion count 2/21
+   rest:classic count 2/21
+   rest:blue count 2/21
+   rest:dark count 2/21
+DIFF design-system-molecules-chatcomposer--in-a-conversation 41 
+   motion count 2/20
+   rest:classic count 2/20
+   rest:blue count 2/20
+   rest:dark count 2/20
+DIFF design-system-molecules-chatmessage--conversation 41 
+   motion count 2/70
+   rest:classic count 2/70
+   rest:blue count 2/70
+   rest:dark count 2/70
+DIFF design-system-molecules-list--soft-actions 41 
+   motion count 2/33
+   rest:classic count 2/33
+   rest:blue count 2/33
+   rest:dark count 2/33
+DIFF design-system-molecules-presence--colors 41 
+   motion count 2/49
+   rest:classic count 2/49
+   rest:blue count 2/49
+   rest:dark count 2/49
+DIFF design-system-molecules-presence--locked-section 41 
+   motion count 2/14
+   rest:classic count 2/14
+   rest:blue count 2/14
+   rest:dark count 2/14
+DIFF design-system-molecules-runsteps--pending 41 
+   motion count 2/49
+   rest:classic count 2/49
+   rest:blue count 2/49
+   rest:dark count 2/49
+DIFF design-system-molecules-runsteps--not-collapsible 41 
+   motion count 2/51
+   rest:classic count 2/51
+   rest:blue count 2/51
+   rest:dark count 2/51
+DIFF design-system-molecules-sidepanel--left-side 41 
+   motion count 2/16
+   rest:classic count 2/16
+   rest:blue count 2/16
+   rest:dark count 2/16
+DONE shard 1 stories 154 with diffs 12 snapshots 6314
+DIFF design-system-theme-showcase--compare-themes 41 
+   motion count 384/454
+   rest:classic count 384/454
+   rest:blue count 384/454
+   rest:dark count 384/454
+DIFF design-system-molecules-attachmentcard--row 41 
+   motion count 2/52
+   rest:classic count 2/52
+   rest:blue count 2/52
+   rest:dark count 2/52
+DIFF design-system-molecules-chatcomposer--running 41 
+   motion count 2/21
+   rest:classic count 2/21
+   rest:blue count 2/21
+   rest:dark count 2/21
+DIFF design-system-molecules-chatmessage--playground 41 
+   motion count 2/18
+   rest:classic count 2/18
+   rest:blue count 2/18
+   rest:dark count 2/18
+DIFF design-system-molecules-chatmessage--waiting 41 
+   motion count 2/6
+   rest:classic count 2/6
+   rest:blue count 2/6
+   rest:dark count 2/6
+DIFF design-system-molecules-list--selection-check 41 
+   motion count 2/46
+   rest:classic count 2/46
+   rest:blue count 2/46
+   rest:dark count 2/46
+DIFF design-system-molecules-presence--placement 41 
+   motion count 2/20
+   rest:classic count 2/20
+   rest:blue count 2/20
+   rest:dark count 2/20
+DIFF design-system-molecules-presence--change 41 
+   motion count 2/14
+   rest:classic count 2/14
+   rest:blue count 2/14
+   rest:dark count 2/14
+DIFF design-system-molecules-runsteps--running 41 
+   motion count 2/53
+   rest:classic count 2/53
+   rest:blue count 2/53
+   rest:dark count 2/53
+DIFF design-system-molecules-runsteps--with-approval 41 
+   motion count 2/70
+   rest:classic count 2/70
+   rest:blue count 2/70
+   rest:dark count 2/70
+DIFF design-system-molecules-sidepanel--with-footer 41 
+   motion count 2/31
+   rest:classic count 2/31
+   rest:blue count 2/31
+   rest:dark count 2/31
+DONE shard 2 stories 154 with diffs 11 snapshots 6314
+DIFF design-system-theme-showcase--palette 40 
+   rest:classic #9 LI width: 77.2188px -> 76.7812px
+   rest:blue #9 LI width: 77.2188px -> 76.7812px
+   rest:dark #9 LI width: 77.2188px -> 76.7812px
+   rest:green #9 LI width: 77.2188px -> 76.7812px
+DIFF design-system-molecules-attachmentcard--compact 41 
+   motion count 2/38
+   rest:classic count 2/38
+   rest:blue count 2/38
+   rest:dark count 2/38
+DIFF design-system-molecules-charts--line-chart-dual-axis 30 
+   rest:classic #32 path opacity: 0.999922 -> 0.999865
+   rest:blue #32 path opacity: 0.999922 -> 0.999865
+   rest:dark #32 path opacity: 0.999922 -> 0.999865
+   rest:green #32 path opacity: 0.999922 -> 0.999865
+DIFF design-system-molecules-charts--composed-chart-forecast 120 
+   rest:classic #16 rect height: 167.975px -> 167.973px
+   rest:classic #17 rect height: 184.773px -> 184.77px
+   rest:classic #18 rect height: 179.174px -> 179.171px
+   rest:classic #22 path opacity: 0.999852 -> 0.99984
+DIFF design-system-molecules-chatcomposer--disabled 41 
+   motion count 2/13
+   rest:classic count 2/13
+   rest:blue count 2/13
+   rest:dark count 2/13
+DIFF design-system-molecules-chatmessage--user 41 
+   motion count 2/5
+   rest:classic count 2/5
+   rest:blue count 2/5
+   rest:dark count 2/5
+DIFF design-system-molecules-chatmessage--streaming 41 
+   motion count 2/8
+   rest:classic count 2/8
+   rest:blue count 2/8
+   rest:dark count 2/8
+DIFF design-system-molecules-presence--long-name 41 
+   motion count 2/7
+   rest:classic count 2/7
+   rest:blue count 2/7
+   rest:dark count 2/7
+DIFF design-system-molecules-presence--change-states 41 
+   motion count 2/16
+   rest:classic count 2/16
+   rest:blue count 2/16
+   rest:dark count 2/16
+DIFF design-system-molecules-runsteps--done 41 
+   motion count 2/49
+   rest:classic count 2/49
+   rest:blue count 2/49
+   rest:dark count 2/49
+DIFF design-system-molecules-runsteps--long-text 41 
+   motion count 2/37
+   rest:classic count 2/37
+   rest:blue count 2/37
+   rest:dark count 2/37
+DIFF design-system-molecules-sidepanel--overlay-on-narrow-screens 41 
+   motion count 2/18
+   rest:classic count 2/18
+   rest:blue count 2/18
+   rest:dark count 2/18
+DIFF ai-openui--chart-gallery 10 
+   rest:classic #89 g transform: matrix(0.999785, 0, 0, 0.999785, 0.0430145, 0.0301056) -> matrix(0.999954, 0, 0, 0.999954, 0.00917053, 0.00642395)
+   rest:blue #89 g transform: matrix(0.999785, 0, 0, 0.999785, 0.0430145, 0.0301056) -> matrix(0.999954, 0, 0, 0.999954, 0.00917053, 0.00642395)
+   rest:dark #89 g transform: matrix(0.999785, 0, 0, 0.999785, 0.0430145, 0.0301056) -> matrix(0.999954, 0, 0, 0.999954, 0.00917053, 0.00642395)
+   rest:green #89 g transform: matrix(0.999785, 0, 0, 0.999785, 0.0430145, 0.0301056) -> matrix(0.999954, 0, 0, 0.999954, 0.00917053, 0.00642395)
+DONE shard 3 stories 154 with diffs 13 snapshots 6314
+DIFF design-system-theme-showcase--interaction-states 40 
+   rest:classic #9 LI width: 77.2188px -> 76.7812px
+   rest:blue #9 LI width: 77.2188px -> 76.7812px
+   rest:dark #9 LI width: 77.2188px -> 76.7812px
+   rest:green #9 LI width: 77.2188px -> 76.7812px
+DIFF design-system-atoms-iconbox--numeric-size 41 
+   motion count 2/15
+   rest:classic count 2/15
+   rest:blue count 2/15
+   rest:dark count 2/15
+DIFF design-system-molecules-appsidebar--projects-with-row-actions 41 
+   motion count 2/80
+   rest:classic count 2/80
+   rest:blue count 2/80
+   rest:dark count 2/80
+DIFF design-system-molecules-attachmentcard--image-sizes 41 
+   motion count 2/12
+   rest:classic count 2/12
+   rest:blue count 2/12
+   rest:dark count 2/12
+DIFF design-system-molecules-charts--composed-chart-dual-axis 230 
+   rest:classic #18 rect height: 139.994px -> 139.979px
+   rest:classic #19 rect height: 178.562px -> 178.543px
+   rest:classic #20 rect height: 209.781px -> 209.759px
+   rest:classic #21 rect height: 228.05px -> 228.026px
+DIFF design-system-molecules-charts--missing-values 90 
+   rest:classic #14 rect height: 175.975px -> 175.991px
+   rest:classic #15 rect height: 193.572px -> 193.59px
+   rest:classic #16 rect height: 205.304px -> 205.323px
+   rest:classic #18 path opacity: 0.999856 -> 0.999951
+DIFF design-system-molecules-chatcomposer--long-text 41 
+   motion count 2/19
+   rest:classic count 2/19
+   rest:blue count 2/19
+   rest:dark count 2/19
+DIFF design-system-molecules-chatmessage--assistant 41 
+   motion count 2/5
+   rest:classic count 2/5
+   rest:blue count 2/5
+   rest:dark count 2/5
+DIFF design-system-molecules-chatmessage--long-unbroken-text 41 
+   motion count 2/5
+   rest:classic count 2/5
+   rest:blue count 2/5
+   rest:dark count 2/5
+DIFF design-system-molecules-feedbackstates--empty-outlined 41 
+   motion count 2/5
+   rest:classic count 2/5
+   rest:blue count 2/5
+   rest:dark count 2/5
+DIFF design-system-molecules-presence--moving 41 
+   motion count 2/11
+   rest:classic count 2/11
+   rest:blue count 2/11
+   rest:dark count 2/11
+DIFF design-system-molecules-presence--together 41 
+   motion count 2/26
+   rest:classic count 2/26
+   rest:blue count 2/26
+   rest:dark count 2/26
+DIFF design-system-molecules-runsteps--failed 41 
+   motion count 2/52
+   rest:classic count 2/52
+   rest:blue count 2/52
+   rest:dark count 2/52
+DIFF design-system-molecules-runsteps--localised 41 
+   motion count 2/53
+   rest:classic count 2/53
+   rest:blue count 2/53
+   rest:dark count 2/53
+DONE shard 4 stories 154 with diffs 14 snapshots 6314

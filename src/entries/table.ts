@@ -24,4 +24,5 @@ export type {
   TableRowProps,
   TableHeadProps,
   TableCellProps,
+  TableSelectionIndicator,
 } from "../components/molecules/Table";

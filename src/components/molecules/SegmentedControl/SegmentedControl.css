@@ -18,8 +18,9 @@
   min-width: 0;
   padding: var(--ds-seg-pad);
   gap: var(--ds-seg-pad);
-  border-radius: var(--radius-lg);
-  background: var(--color-fill-muted);
+  border: var(--segment-track-border, 0);
+  border-radius: var(--segment-track-radius, var(--radius-lg));
+  background: var(--segment-track-bg, var(--color-fill-muted));
   font-family: var(--font-family);
   isolation: isolate;
 }
@@ -53,7 +54,7 @@
   margin: 0;
   padding: var(--space-0) var(--space-2);
   border: 0;
-  border-radius: var(--radius-md);
+  border-radius: var(--segment-item-radius, var(--radius-md));
   background: transparent;
   color: var(--color-text-secondary);
   font: inherit;
@@ -141,7 +142,7 @@
   height: var(--ds-seg-h, 0);
   transform: translate(var(--ds-seg-x, 0), var(--ds-seg-y, 0));
   border: 1px solid var(--color-segment-selected-border, var(--color-text-secondary));
-  border-radius: var(--radius-md);
+  border-radius: var(--segment-item-radius, var(--radius-md));
   background: var(--color-segment-selected-bg, var(--color-bg-surface));
   box-shadow: var(--shadow-xs);
   opacity: 0;

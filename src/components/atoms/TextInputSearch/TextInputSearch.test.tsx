@@ -74,8 +74,8 @@ describe("TextInputSearch — fieldVariant / fieldRounded (Atlas #1)", () => {
     const root = screen.getByRole("search");
     expect(root).toHaveAttribute("data-field-variant", "outlined");
     expect(root).not.toHaveClass("ds-input-search--filled");
-    expect(shell(container).style.borderRadius).toBe("var(--radius-base, 4px)");
-    expect(shell(container).style.backgroundColor).toBe("var(--color-bg-surface)");
+    expect(shell(container).style.borderRadius).toBe("var(--field-radius, var(--radius-base, 4px))");
+    expect(shell(container).style.backgroundColor).toBe("var(--ucs-field-bg, var(--field-bg, var(--color-bg-surface)))");
   });
 
   it('fieldVariant="filled" adds the filled modifier on the search root', () => {
@@ -93,7 +93,7 @@ describe("TextInputSearch — fieldVariant / fieldRounded (Atlas #1)", () => {
 
   it.each([
     ["borderless", "transparent"],
-    ["outlined", "var(--color-bg-surface)"],
+    ["outlined", "var(--ucs-field-bg, var(--field-bg, var(--color-bg-surface)))"],
   ] as const)('fieldVariant="%s" reaches the field shell', (fv, bg) => {
     const { container } = render(<TextInputSearch value="" onChange={() => {}} fieldVariant={fv} />);
     expect(shell(container).style.backgroundColor).toBe(bg);
@@ -128,7 +128,7 @@ describe("TextInputSearch — fieldVariant / fieldRounded (Atlas #1)", () => {
   it("integrated action keeps the 4px corner by default", () => {
     render(<TextInputSearch value="" onChange={() => {}} showSearchButton />);
     expect(screen.getByRole("button", { name: "Search" }).style.borderTopRightRadius).toBe(
-      "var(--radius-base, 4px)",
+      "var(--field-radius, var(--radius-base, 4px))",
     );
   });
 

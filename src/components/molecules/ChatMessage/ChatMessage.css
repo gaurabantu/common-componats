@@ -1,0 +1,110 @@
+/* ChatMessage: user bubble at the end of the row, assistant text at full width. */
+
+.ds-chat-message {
+  /* Contains the visually hidden author and status, which are absolutely positioned. */
+  position: relative;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-1);
+  width: 100%;
+  min-width: 0;
+  color: var(--color-text-primary);
+  font-family: var(--font-family);
+  font-size: var(--text-body-size);
+  font-weight: var(--text-body-weight);
+  line-height: var(--text-body-line-height);
+}
+
+.ds-chat-message[data-from="user"] {
+  align-items: flex-end;
+}
+
+.ds-chat-message__body {
+  box-sizing: border-box;
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.ds-chat-message__body[data-plain-text="true"] {
+  white-space: pre-wrap;
+}
+
+/* Rich text (paragraphs, lists) must not add its outer margins to the row gap. */
+.ds-chat-message__body > :first-child {
+  margin-top: 0;
+}
+.ds-chat-message__body > :last-child {
+  margin-bottom: 0;
+}
+
+.ds-chat-message[data-from="assistant"] > .ds-chat-message__body {
+  width: 100%;
+}
+
+.ds-chat-message[data-from="user"] > .ds-chat-message__body {
+  max-width: 70%;
+  padding: var(--space-1-5) var(--space-2);
+  border-radius: var(--radius-2xl);
+  background: var(--color-surface-mist);
+}
+
+.ds-chat-message__waiting {
+  color: var(--color-text-secondary);
+}
+
+.ds-chat-message__cards {
+  display: flex;
+  flex-direction: column;
+  align-items: inherit;
+  gap: var(--space-1);
+  width: 100%;
+  min-width: 0;
+}
+
+.ds-chat-message__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-0);
+}
+
+/* Hidden with opacity: the row keeps its place and its buttons stay in the tab order, so focus reveals them. */
+@media (hover: hover) and (pointer: fine) {
+  .ds-chat-message__actions {
+    transition: opacity var(--duration-fast) var(--easing-default);
+  }
+
+  .ds-chat-message:not([data-latest="true"], :hover, :focus-within) > .ds-chat-message__actions {
+    opacity: 0;
+  }
+}
+
+@media (any-pointer: coarse) {
+  .ds-chat-message:not([data-latest="true"], :hover, :focus-within) > .ds-chat-message__actions {
+    opacity: 1;
+  }
+
+  .ds-chat-message > .ds-chat-message__actions {
+    gap: var(--space-1);
+  }
+
+  .ds-chat-message > .ds-chat-message__actions :is(button, a) {
+    min-width: var(--size-touch-target);
+    min-height: var(--size-touch-target);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ds-chat-message__actions {
+    transition: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .ds-chat-message[data-from="user"] > .ds-chat-message__body {
+    border: 1px solid CanvasText;
+  }
+}

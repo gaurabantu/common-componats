@@ -790,3 +790,70 @@ describe("AppSidebar — collapseTogglePosition", () => {
     expect(container.querySelector(".app-sidebar__header--toggle-end .app-sidebar__collapse")).toBeInTheDocument();
   });
 });
+
+describe("AppSidebar row actions, chevron side, empty groups", () => {
+  const build = (item: Partial<AppSidebarSection["items"][number]>): AppSidebarSection[] => [
+    { id: "s", tier: "primary", grouping: "spacing", items: [{ id: "p", label: "Research", ...item }] },
+  ];
+
+  it("chevronPosition: end by default, start on request", () => {
+    const s = build({ children: [{ id: "c", label: "Child" }] });
+    const order = () => {
+      const btn = screen.getByRole("button", { name: "Research" });
+      const kids = Array.from(btn.children).map((n) => n.className.split(" ")[0]);
+      return [kids.indexOf("app-sidebar__chevron"), kids.indexOf("app-sidebar__item-label")];
+    };
+    const { rerender } = render(<AppSidebar sections={s} showCollapseToggle={false} />);
+    expect(order()).toEqual([1, 0]);
+    rerender(<AppSidebar sections={s} showCollapseToggle={false} chevronPosition="start" />);
+    expect(order()).toEqual([0, 1]);
+  });
+
+  it("actions are a sibling of the row control: Tab reaches them and they do not select or toggle the row", async () => {
+    const onSelect = vi.fn();
+    const onAction = vi.fn();
+    const actions = <button aria-label="Options for Research" onClick={onAction} />;
+    const { container, rerender } = render(
+      <AppSidebar sections={build({ actions, href: "/r" })} onItemSelect={onSelect} showCollapseToggle={false} />,
+    );
+    const action = screen.getByRole("button", { name: "Options for Research" });
+    expect(action.closest("a, button.app-sidebar__link")).toBeNull();
+    await userEvent.tab();
+    expect(screen.getByRole("link", { name: "Research" })).toHaveFocus();
+    await userEvent.tab();
+    expect(action).toHaveFocus();
+    await userEvent.keyboard("{Enter}");
+    expect(onAction).toHaveBeenCalledTimes(1);
+    expect(onSelect).not.toHaveBeenCalled();
+    expect((await axe.run(container)).violations).toEqual([]);
+
+    rerender(<AppSidebar sections={build({ actions, children: [{ id: "c", label: "Child" }] })} showCollapseToggle={false} />);
+    await userEvent.click(screen.getByRole("button", { name: "Options for Research" }));
+    expect(screen.getByRole("button", { name: "Research" })).toHaveAttribute("aria-expanded", "false");
+
+    rerender(<AppSidebar collapsed sections={build({ actions })} showCollapseToggle={false} />);
+    expect(screen.queryByRole("button", { name: "Options for Research" })).toBeNull();
+  });
+
+  it("empty group: children [] + emptyLabel opens and shows the text", async () => {
+    const { container } = render(<AppSidebar sections={build({ children: [], emptyLabel: "No chats yet" })} showCollapseToggle={false} />);
+    const parent = screen.getByRole("button", { name: "Research" });
+    expect(parent).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryByText("No chats yet")).toBeNull();
+    await userEvent.click(parent);
+    expect(parent).toHaveAttribute("aria-expanded", "true");
+    expect(document.getElementById(parent.getAttribute("aria-controls")!)).toContainElement(screen.getByText("No chats yet"));
+    expect(screen.getByText("No chats yet").closest("button, a")).toBeNull();
+    expect((await axe.run(container)).violations).toEqual([]);
+  });
+
+  it("empty group: createAction is enough, and defaultExpanded works", () => {
+    render(<AppSidebar sections={build({ children: [], defaultExpanded: true, createAction: { label: "New chat", onClick: () => {} } })} />);
+    expect(screen.getByText("New chat")).toBeInTheDocument();
+  });
+
+  it("children [] alone stays a plain row, so existing links keep working", () => {
+    render(<AppSidebar sections={build({ children: [], href: "/r" })} />);
+    expect(screen.getByRole("link", { name: "Research" })).toHaveAttribute("href", "/r");
+  });
+});

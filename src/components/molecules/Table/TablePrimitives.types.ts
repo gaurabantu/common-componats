@@ -4,6 +4,9 @@ import type {
   ThHTMLAttributes,
 } from "react";
 
+/** Mark on a selected row that has no checkbox or radio of its own. */
+export type TableSelectionIndicator = "none" | "check";
+
 /** Semantic HTML table wrapper — matches patterns like [shadcn/ui Table](https://ui.shadcn.com/docs/components/radix/table). */
 export interface TableRootProps extends HTMLAttributes<HTMLTableElement> {
   /** Class on the outer scroll container (default: `table-ui-wrap`). Ignored when `scroll={false}`. */
@@ -30,6 +33,12 @@ export interface TableRootProps extends HTMLAttributes<HTMLTableElement> {
   maxHeight?: number | string;
   /** No border, radius or shadow on the wrapper — for tables embedded in a `Card` or panel. */
   flush?: boolean;
+  /**
+   * Mark on `selected` rows, at the start of the first column. Omit it to follow the theme: both Atlas themes
+   * show the check, the others keep the edge bar only; a table with a checkbox or radio in its first two columns
+   * gets none. `"check"` and `"none"` always win. The check is decorative; `aria-selected` carries the state.
+   */
+  selectionIndicator?: TableSelectionIndicator;
 }
 
 export type TableCaptionProps = HTMLAttributes<HTMLTableCaptionElement>;
@@ -37,7 +46,11 @@ export type TableHeaderProps = HTMLAttributes<HTMLTableSectionElement>;
 export type TableBodyProps = HTMLAttributes<HTMLTableSectionElement>;
 export type TableFooterProps = HTMLAttributes<HTMLTableSectionElement>;
 export interface TableRowProps extends HTMLAttributes<HTMLTableRowElement> {
-  /** Selected row: sets `aria-selected="true"`, `data-state="selected"` and the token selection background. */
+  /**
+   * Selected row: sets `aria-selected="true"`, `data-state="selected"` and the token selection background.
+   * Pass `true` or `false` on every row that can be selected: the column then keeps the space for the check
+   * mark, and selecting moves nothing. Custom padding on the first cell must add `var(--ucs-cell-check-space, 0px)`.
+   */
   selected?: boolean;
 }
 

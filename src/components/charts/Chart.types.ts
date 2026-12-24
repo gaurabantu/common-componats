@@ -286,12 +286,12 @@ export const CHART_THEME_COLORS = {
 
 /** Default color palette (design system tokens) */
 export const CHART_COLORS = [
-  "var(--button-primary-default-bg)",
-  "var(--color-state-success)",
-  "var(--color-state-warning)",
-  "var(--color-state-error)",
-  "var(--color-accent-lavender-40)",
-  "var(--color-accent-sky-10)",
-  "var(--color-accent-mint-10)",
-  "var(--color-accent-amber-10)",
+  "var(--color-chart-1)",
+  "var(--color-chart-2)",
+  "var(--color-chart-3)",
+  "var(--color-chart-4)",
+  "var(--color-chart-5)",
+  "var(--color-chart-6)",
+  "var(--color-chart-7)",
+  "var(--color-chart-8)",
 ];

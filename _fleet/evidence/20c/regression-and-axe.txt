@@ -1,0 +1,81 @@
+DIFF design-system-theme-showcase--playground 11246 
+DIFF design-system-molecules-attachmentcard--interactive-and-removable 41 
+DIFF design-system-molecules-chatcomposer--with-text 41 
+DIFF design-system-molecules-chatcomposer--in-a-conversation 41 
+DIFF design-system-molecules-chatmessage--conversation 41 
+DIFF design-system-molecules-list--soft-actions 41 
+DIFF design-system-molecules-presence--placement 41 
+DIFF design-system-molecules-presence--change 41 
+DIFF design-system-molecules-runsteps--running 41 
+DIFF design-system-molecules-runsteps--with-approval 41 
+DIFF design-system-molecules-sidepanel--with-footer 41 
+DONE shard 0 stories 154 with diffs 11 snapshots 6314
+DIFF design-system-theme-showcase--gallery 11246 
+DIFF design-system-molecules-attachmentcard--playground 41 
+DIFF design-system-molecules-attachmentcard--broken-image 41 
+DIFF design-system-molecules-chatcomposer--running 41 
+DIFF design-system-molecules-chatmessage--playground 41 
+DIFF design-system-molecules-chatmessage--waiting 41 
+DIFF design-system-molecules-presence--long-name 41 
+DIFF design-system-molecules-presence--change-states 41 
+DIFF design-system-molecules-runsteps--done 41 
+DIFF design-system-molecules-runsteps--long-text 41 
+DIFF design-system-molecules-sidepanel--overlay-on-narrow-screens 41 
+DIFF ai-openui--chart-gallery 10 
+DONE shard 1 stories 154 with diffs 12 snapshots 6314
+DIFF design-system-theme-showcase--compare-themes 41 
+DIFF design-system-molecules-attachmentcard--row 41 
+DIFF design-system-molecules-charts--line-chart-dual-axis 20 
+DIFF design-system-molecules-charts--composed-chart-forecast 120 
+DIFF design-system-molecules-chatcomposer--disabled 41 
+DIFF design-system-molecules-chatmessage--user 41 
+DIFF design-system-molecules-chatmessage--streaming 41 
+DIFF design-system-molecules-presence--moving 41 
+DIFF design-system-molecules-presence--together 41 
+DIFF design-system-molecules-runsteps--failed 41 
+DIFF design-system-molecules-runsteps--localised 41 
+DONE shard 2 stories 154 with diffs 11 snapshots 6314
+DIFF design-system-theme-showcase--palette 40 
+DIFF design-system-molecules-attachmentcard--compact 41 
+DIFF design-system-molecules-charts--composed-chart-dual-axis 160 
+DIFF design-system-molecules-charts--missing-values 90 
+DIFF design-system-molecules-chatcomposer--long-text 41 
+DIFF design-system-molecules-chatmessage--assistant 41 
+DIFF design-system-molecules-chatmessage--long-unbroken-text 41 
+DIFF design-system-molecules-feedbackstates--empty-outlined 41 
+DIFF design-system-molecules-modal--custom-width 41 
+DIFF design-system-molecules-presence--playground 41 
+DIFF design-system-molecules-presence--locks 41 
+DIFF design-system-molecules-runsteps--playground 41 
+DIFF design-system-molecules-runsteps--collapsed 41 
+DIFF design-system-molecules-runsteps--live-run 41 
+DIFF design-system-molecules-sidepanel--playground 41 
+DIFF design-system-theming-themepicker--all-themes 41 
+DONE shard 3 stories 154 with diffs 16 snapshots 6314
+DIFF design-system-theme-showcase--interaction-states 40 
+DIFF design-system-atoms-iconbox--numeric-size 41 
+DIFF design-system-molecules-appsidebar--projects-with-row-actions 41 
+DIFF design-system-molecules-attachmentcard--image-sizes 41 
+DIFF design-system-molecules-charts--area-and-composed-labels 90 
+DIFF design-system-molecules-chatcomposer--playground 41 
+DIFF design-system-molecules-chatcomposer--with-attachments 41 
+DIFF design-system-molecules-chatmessage--with-cards 41 
+DIFF design-system-molecules-drawer--custom-width 41 
+DIFF design-system-molecules-presence--colors 41 
+DIFF design-system-molecules-presence--locked-section 41 
+DIFF design-system-molecules-runsteps--pending 41 
+DIFF design-system-molecules-runsteps--not-collapsible 41 
+DIFF design-system-molecules-sidepanel--left-side 41 
+DONE shard 4 stories 153 with diffs 14 snapshots 6273
+
+axe + overflow:
+AXE design-system-molecules-apptopbar--playground atlas-light 375 ["color-contrast 1 #storybook-root > div > p Element has insufficient color contrast of 2.09 (foreground color: #504c49, background color: #1c1714, font size: 12.0pt (16px), font weight"]
+AXE design-system-molecules-apptopbar--playground atlas-light 1440 ["color-contrast 1 #storybook-root > div > p Element has insufficient color contrast of 2.09 (foreground color: #504c49, background color: #1c1714, font size: 12.0pt (16px), font weight"]
+AXE design-system-molecules-apptopbar--playground atlas-dark 375 ["color-contrast 1 #storybook-root > div > p Element has insufficient color contrast of 2.09 (foreground color: #504c49, background color: #1c1714, font size: 12.0pt (16px), font weight"]
+AXE design-system-molecules-apptopbar--playground atlas-dark 1440 ["color-contrast 1 #storybook-root > div > p Element has insufficient color contrast of 2.09 (foreground color: #504c49, background color: #1c1714, font size: 12.0pt (16px), font weight"]
+AXE design-system-molecules-apptopbar--dark-full atlas-light 375 ["color-contrast 1 #storybook-root > div > p Element has insufficient color contrast of 2.09 (foreground color: #504c49, background color: #1c1714, font size: 12.0pt (16px), font weight"]
+AXE design-system-molecules-apptopbar--dark-full atlas-light 1440 ["color-contrast 1 #storybook-root > div > p Element has insufficient color contrast of 2.09 (foreground color: #504c49, background color: #1c1714, font size: 12.0pt (16px), font weight"]
+AXE design-system-molecules-apptopbar--dark-full atlas-dark 375 ["color-contrast 1 #storybook-root > div > p Element has insufficient color contrast of 2.09 (foreground color: #504c49, background color: #1c1714, font size: 12.0pt (16px), font weight"]
+AXE design-system-molecules-apptopbar--dark-full atlas-dark 1440 ["color-contrast 1 #storybook-root > div > p Element has insufficient color contrast of 2.09 (foreground color: #504c49, background color: #1c1714, font size: 12.0pt (16px), font weight"]
+stories 70 renders 1050 overflow 0 axe 8
+after the AppTopbar story colour fix: stories 3 renders 45 overflow 0 axe 0

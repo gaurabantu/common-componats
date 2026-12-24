@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { ICON_BOX_DEFAULTS } from "./IconBox.config";
+import { ICON_BOX_DEFAULTS, iconSizeFor } from "./IconBox.config";
 import type { IconBoxProps } from "./IconBox.types";
 import "./IconBox.css";
 
@@ -17,18 +17,25 @@ const IconBox = React.memo(function IconBox({
   bordered = ICON_BOX_DEFAULTS.bordered,
   label,
   className,
+  style,
   ...rest
 }: IconBoxProps) {
+  const isCustom = typeof size === "number";
   return (
     <span
       className={["ds-icon-box", className].filter(Boolean).join(" ")}
       data-tone={tone}
-      data-size={size}
+      data-size={isCustom ? "custom" : size}
       data-shape={shape}
       data-bordered={bordered ? undefined : "false"}
       role={label ? "img" : undefined}
       aria-label={label}
       aria-hidden={label ? undefined : true}
+      style={
+        isCustom
+          ? ({ "--icon-box-size": `${size}px`, "--icon-box-icon": `${iconSizeFor(size)}px`, ...style } as React.CSSProperties)
+          : style
+      }
       {...rest}
     >
       {children}

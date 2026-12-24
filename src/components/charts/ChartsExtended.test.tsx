@@ -468,7 +468,7 @@ describe("WaterfallChart", () => {
     expect(r).toHaveLength(6);
     expect(r[1].getAttribute("fill")).toBe("var(--color-state-success)");
     expect(r[2].getAttribute("fill")).toBe("var(--color-state-warning)");
-    expect(r[0].getAttribute("fill")).toBe("var(--button-primary-default-bg)");
+    expect(r[0].getAttribute("fill")).toBe("var(--color-chart-total)");
     expect(r[4].getAttribute("fill")).toBe("var(--color-accent-sky-10)");
     expect(screen.getByText("Subtotal", { selector: ".ds-chart-legend span" })).toBeInTheDocument();
   });

@@ -177,3 +177,15 @@ export const IllustrationExports: Story = {
     </div>
   ),
 };
+
+/** `appearance="outlined"`: dashed outline without a fill, for a place where something can be added. */
+export const EmptyOutlined: Story = {
+  render: () => (
+    <EmptyState
+      appearance="outlined"
+      size="sm"
+      title="No skills added yet"
+      description="Skills you add to this project appear here."
+    />
+  ),
+};

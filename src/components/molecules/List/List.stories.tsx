@@ -34,6 +34,7 @@ const meta: Meta<typeof List> = {
   },
   argTypes: {
     size: { control: "inline-radio", options: ["sm", "md", "lg"] },
+    selectionIndicator: { control: "inline-radio", options: [undefined, "none", "check"], description: "Mark on selected rows. Omitted = the theme decides (Atlas: check)." },
     hoverable: { control: "boolean", description: "Row hover fill + radius, independent of `bordered`." },
   },
   args: { divided: true, bordered: false, hoverable: false, size: "md" },
@@ -138,4 +139,53 @@ export const Hoverable: Story = {
       <ListItem leading={<IconBox bordered={false}>{FileIcon}</IconBox>} title="Documents" description="Templates and exports" />
     </List>
   ),
+};
+
+/** Soft buttons and neutral badges inside rows. Hover each row, also the selected one: button and badge stay visible. */
+export const SoftActions: Story = {
+  args: { hoverable: true, divided: false },
+  render: (args) => (
+    <List {...args} aria-label="Skills">
+      {["Summarise", "Translate", "Draft reply"].map((t, i) => (
+        <ListItem
+          key={t}
+          title={t}
+          badge={<Badge>Beta</Badge>}
+          description="Runs on the open document"
+          selected={i === 1}
+          action={<Button size="sm" variant="soft" ariaLabel={`Try ${t}`}>Try</Button>}
+        />
+      ))}
+    </List>
+  ),
+};
+
+/**
+ * `selectionIndicator="check"`: a check mark on the selected row, in any theme (both Atlas themes show it by
+ * default; `"none"` turns it off). Every row passes `selected`, so choosing another row moves nothing.
+ */
+export const SelectionCheck: Story = {
+  args: { hoverable: true, divided: false, selectionIndicator: "check" },
+  render: function Render(args) {
+    const [value, setValue] = React.useState("Monthly close");
+    return (
+      <List {...args} aria-label="Templates">
+        {["Monthly close", "Board report", "Forecast with a long name that wraps on a narrow screen"].map((t) => (
+          <ListItem
+            key={t}
+            leading={<IconBox bordered={false}>{FileIcon}</IconBox>}
+            title={t}
+            description="Used by the finance team"
+            meta="12 KB"
+            selected={value === t}
+            action={
+              <Button size="sm" variant="soft" ariaLabel={`Select ${t}`} onClick={() => setValue(t)}>
+                Select
+              </Button>
+            }
+          />
+        ))}
+      </List>
+    );
+  },
 };

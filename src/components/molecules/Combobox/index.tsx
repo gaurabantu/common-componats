@@ -5,6 +5,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "../Popover";
 import { useFormField } from "../FormField";
 import { FORM_FIELD_CONSUMER_KEY } from "../FormField/FormField.config";
 import type { ComboboxGroup, ComboboxOption, ComboboxProps } from "./Combobox.types";
+import "../../atoms/ucs-field.css";
 import "./Combobox.css";
 
 function cls(...parts: (string | false | undefined)[]): string {
@@ -200,7 +201,7 @@ export const Combobox = React.memo(function Combobox({
   const borderColor =
     resolvedStatus === "error"
       ? "var(--color-state-error)"
-      : "var(--color-border-default)";
+      : "var(--field-border-color, var(--color-border-default))";
 
   const renderOptionRow = (opt: ComboboxOption) => {
     const sel = isSelected(opt.value);

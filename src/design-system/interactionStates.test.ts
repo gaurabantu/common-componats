@@ -8,130 +8,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-
-const css = readFileSync(join(__dirname, "tokens.css"), "utf8");
-
-type Decls = Record<string, string>;
-interface Rule { selectors: string[]; decls: Array<[string, string]>; order: number }
-interface Ctx { root: boolean; attr: string | null }
-
-function splitTop(text: string): string[] {
-  const parts: string[] = [];
-  let depth = 0;
-  let buf = "";
-  for (const ch of text) {
-    if (ch === "(") depth++;
-    if (ch === ")") depth--;
-    if (ch === "," && depth === 0) {
-      parts.push(buf.trim());
-      buf = "";
-    } else buf += ch;
-  }
-  if (buf.trim()) parts.push(buf.trim());
-  return parts;
-}
-
-function parseRules(source: string): Rule[] {
-  let text = source.replace(/\/\*[\s\S]*?\*\//g, "").replace(/@import[^\n]*\n/g, "");
-  // Drop @media blocks (mobile sizing / forced-colors are not theme colours).
-  let out = "";
-  let i = 0;
-  for (;;) {
-    const at = text.indexOf("@media", i);
-    if (at < 0) {
-      out += text.slice(i);
-      break;
-    }
-    out += text.slice(i, at);
-    let j = text.indexOf("{", at) + 1;
-    let depth = 1;
-    while (depth > 0 && j < text.length) {
-      if (text[j] === "{") depth++;
-      else if (text[j] === "}") depth--;
-      j++;
-    }
-    i = j;
-  }
-  text = out;
-  const rules: Rule[] = [];
-  const ruleRe = /([^{}]+)\{([^{}]*)\}/g;
-  let m: RegExpExecArray | null;
-  let order = 0;
-  while ((m = ruleRe.exec(text))) {
-    const decls: Array<[string, string]> = [];
-    const declRe = /(--[\w-]+)\s*:\s*([^;]+);/g;
-    let d: RegExpExecArray | null;
-    while ((d = declRe.exec(m[2]))) decls.push([d[1], d[2].trim()]);
-    if (decls.length) rules.push({ selectors: splitTop(m[1].trim()), decls, order: order++ });
-  }
-  return rules;
-}
-
-function specificity(selector: string, ctx: Ctx): number {
-  const s = selector.trim();
-  if (s === ":root") return ctx.root ? 10 : -1;
-  if (s === "[data-theme]") return ctx.attr !== null ? 10 : -1;
-  const attr = /^(:root)?\[data-theme="([\w-]+)"\]$/.exec(s);
-  if (attr) {
-    if (attr[1] && !ctx.root) return -1;
-    return ctx.attr === attr[2] ? (attr[1] ? 20 : 10) : -1;
-  }
-  const is = /^:is\((.*)\)$/.exec(s);
-  if (is) return splitTop(is[1]).some((p) => specificity(p, ctx) >= 0) ? 10 : -1;
-  return -1;
-}
-
-const RULES = parseRules(css);
-
-function resolve(ctx: Ctx, parent: Decls = {}): Decls {
-  const best: Record<string, { v: string; sp: number; order: number }> = {};
-  for (const rule of RULES) {
-    const sp = Math.max(...rule.selectors.map((s) => specificity(s, ctx)));
-    if (sp < 0) continue;
-    for (const [k, v] of rule.decls) {
-      const cur = best[k];
-      if (!cur || sp > cur.sp || (sp === cur.sp && rule.order >= cur.order)) best[k] = { v, sp, order: rule.order };
-    }
-  }
-  const own: Decls = {};
-  for (const k of Object.keys(best)) own[k] = best[k].v;
-  const out: Decls = { ...parent };
-  const seen = new Set<string>();
-  const valueOf = (name: string): string | undefined => {
-    if (!(name in own)) return parent[name];
-    if (seen.has(name)) return "CYCLE";
-    seen.add(name);
-    let value = own[name];
-    const varRe = /var\((--[\w-]+)\s*(?:,\s*([^()]*(?:\([^()]*\)[^()]*)*))?\)/;
-    for (let guard = 0; guard < 50 && value.includes("var("); guard++) {
-      value = value.replace(varRe, (_all, ref: string, fallback?: string) => {
-        const r = valueOf(ref);
-        if (r === undefined || r === "initial" || r === "INVALID") return fallback !== undefined ? fallback.trim() : "INVALID";
-        return r;
-      });
-    }
-    seen.delete(name);
-    return value;
-  };
-  for (const k of Object.keys(own)) out[k] = valueOf(k) as string;
-  return out;
-}
-
-const THEMES = ["classic", "blue", "dark", "green", "mist", "custom", "blue-mist", "green-mist", "infinia-light", "infinia-dark"];
-const INFINIA = ["infinia-light", "infinia-dark"];
-const rootOf = (id: string) => resolve({ root: true, attr: id === "classic" ? null : id });
-const nestedIn = (id: string, parent: string) => resolve({ root: false, attr: id }, rootOf(parent));
-
-function luminance(hex: string): number {
-  const h = hex.replace("#", "");
-  const [r, g, b] = [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16) / 255);
-  const lin = (c: number) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
-  return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
-}
-function contrast(a: string, b: string): number {
-  const [x, y] = [luminance(a), luminance(b)];
-  return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
-}
+import { INFINIA, THEMES, contrast, css, evalMix, luminance, nestedIn, rootOf, splitTop } from "./themeResolver.testutil";
 
 const STATE_TOKENS = [
   "--color-state-hover-bg",
@@ -281,23 +158,6 @@ describe("theme isolation", () => {
 
 /* ---------------- Iteration 2 (VERDICT-sprint5 fix-list 1–5) ---------------- */
 
-/** Evaluates `color-mix(in srgb, A p%, B)` (A/B hex or `transparent` = composited over `under`). */
-function evalMix(value: string, under: string): string {
-  const re = /color-mix\(in srgb, (#[0-9a-f]{6}|transparent) (\d+(?:\.\d+)?)%, (#[0-9a-f]{6}|transparent)\)/i;
-  let v = value;
-  for (let guard = 0; guard < 10 && re.test(v); guard++) {
-    v = v.replace(re, (_all, a: string, p: string, b: string) => {
-      const A = a === "transparent" ? under : a;
-      const B = b === "transparent" ? under : b;
-      const rgb = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
-      const q = Number(p) / 100;
-      const [ra, rb] = [rgb(A), rgb(B)];
-      return `#${ra.map((c, i) => Math.round(c * q + rb[i] * (1 - q)).toString(16).padStart(2, "0")).join("")}`;
-    });
-  }
-  return v;
-}
-
 const NON_INFINIA = THEMES.filter((id) => !INFINIA.includes(id));
 const BADGE_VARIANTS = ["neutral", "primary", "success", "warning", "danger", "info"];
 const BADGE_TONES = ["soft", "solid", "outline"];
@@ -359,6 +219,11 @@ describe("fix 2 — Badge tones ≥ 4.5:1 in every non-Infinia theme", () => {
         const name = `--color-badge-${v}-${tone}-fg`;
         if (id === "infinia-light" && name === "--color-badge-primary-soft-fg") {
           expect(t[name]).toBe("#111111"); // Infinia's own pre-existing role value
+          continue;
+        }
+        if (name === "--color-badge-primary-outline-fg") {
+          // yellow text on white was 1.43:1
+          expect(t[name]).toBe(id === "infinia-light" ? "#6b5900" : "#ffd400");
           continue;
         }
         expect([undefined, "initial"]).toContain(t[name]);

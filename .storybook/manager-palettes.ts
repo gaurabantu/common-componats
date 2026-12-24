@@ -114,10 +114,10 @@ export const INFINIA_LIGHT: ManagerPalette = {
   colorPrimary: "#ffd400",
   colorSecondary: "#6b5900",
   inputBg: "#ffffff",
-  inputBorder: "#bdbdbd",
+  inputBorder: "#8a8a8a",
   inputTextColor: "#111111",
   buttonBg: "#ffffff",
-  buttonBorder: "#bdbdbd",
+  buttonBorder: "#8a8a8a",
   booleanBg: "#f5f5f5",
   booleanSelectedBg: "#ffd400",
 };
@@ -139,16 +139,66 @@ export const INFINIA_DARK: ManagerPalette = {
   colorPrimary: "#ffd400",
   colorSecondary: "#ffd400",
   inputBg: "#191919",
-  inputBorder: "#5b5b5b",
+  inputBorder: "#757575",
   inputTextColor: "#ffffff",
   buttonBg: "#191919",
-  buttonBorder: "#5b5b5b",
+  buttonBorder: "#757575",
   booleanBg: "#202020",
   booleanSelectedBg: "#ffd400",
 };
 
+/** tokens.css — `[data-theme="atlas-light"]` (Atlas Design System, Light v0.1) */
+export const ATLAS_LIGHT: ManagerPalette = {
+  sbBase: "light",
+  appBg: "#f6f6f4",
+  appContentBg: "#fcfcfa",
+  appPreviewBg: "#fcfcfa",
+  appBorderColor: "#d6d6d4",
+  textColor: "#100d0a",
+  textMutedColor: "#656360",
+  textInverseColor: "#fcfcfa",
+  barBg: "#fcfcfa",
+  barTextColor: "#100d0a",
+  barHoverColor: "#414ca5",
+  barSelectedColor: "#414ca5",
+  colorPrimary: "#414ca5",
+  colorSecondary: "#414ca5",
+  inputBg: "#f6f6f4",
+  inputBorder: "#8f8c88",
+  inputTextColor: "#100d0a",
+  buttonBg: "#fcfcfa",
+  buttonBorder: "#d6d6d4",
+  booleanBg: "#f0efed",
+  booleanSelectedBg: "#414ca5",
+};
+
+/** tokens.css — `[data-theme="atlas-dark"]` (docs/design-system/ATLAS_DARK_DRAFT.md) */
+export const ATLAS_DARK: ManagerPalette = {
+  sbBase: "dark",
+  appBg: "#100d0a",
+  appContentBg: "#1c1714",
+  appPreviewBg: "#100d0a",
+  appBorderColor: "#504c49",
+  textColor: "#fcfcfa",
+  textMutedColor: "#a7a4a1",
+  textInverseColor: "#fcfcfa",
+  barBg: "#1c1714",
+  barTextColor: "#fcfcfa",
+  barHoverColor: "#afbaff",
+  barSelectedColor: "#afbaff",
+  colorPrimary: "#5560b9",
+  colorSecondary: "#5560b9",
+  inputBg: "#2a2522",
+  inputBorder: "#8f8c88",
+  inputTextColor: "#fcfcfa",
+  buttonBg: "#1c1714",
+  buttonBorder: "#504c49",
+  booleanBg: "#2a2522",
+  booleanSelectedBg: "#5560b9",
+};
+
 /**
- * Per-theme selection accent for the 8 non-Infinia themes (Infinia palettes above are final —
+ * Per-theme selection accent for the 10 non-Infinia themes (Infinia palettes above are final —
  * do not route them through this table).
  *
  * Storybook paints the **selected sidebar row** with `colorSecondary` and fixed white text
@@ -184,6 +234,10 @@ export const THEME_ACCENTS: Record<
    * theme's own hover step #2563eb (5.17:1); active bar text uses the focus blue #60a5fa on #111827.
    */
   dark: { selected: "#2563eb", bar: "#60a5fa", primary: "#3b82f6" },
+  /** atlas-light — Brand80 (white 7.49:1; 7.30:1 on barBg) */
+  "atlas-light": { selected: "#414ca5", bar: "#414ca5", primary: "#414ca5" },
+  /** atlas-dark — Brand60 fill (white 5.58:1); Brand0 bar text on #1c1714 (9.55:1) */
+  "atlas-dark": { selected: "#5560b9", bar: "#afbaff", primary: "#5560b9" },
 };
 
 export function resolveManagerPalette(toolbarTheme: string): ManagerPalette {
@@ -192,7 +246,11 @@ export function resolveManagerPalette(toolbarTheme: string): ManagerPalette {
 
   const key = (toolbarTheme in THEME_ACCENTS ? toolbarTheme : "light") as keyof typeof THEME_ACCENTS;
   const base =
-    key === "dark"
+    key === "atlas-light"
+      ? ATLAS_LIGHT
+      : key === "atlas-dark"
+      ? ATLAS_DARK
+      : key === "dark"
       ? DARK
       : key === "mist" || key === "blue-mist" || key === "green-mist"
         ? LIGHT_MIST

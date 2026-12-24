@@ -51,7 +51,7 @@
   top: 0;
   bottom: 0;
   border-radius: inherit;
-  background: var(--button-primary-default-bg);
+  background: var(--color-accent-line, var(--button-primary-default-bg));
 }
 
 .ucs-slider__input {
@@ -90,7 +90,7 @@
   margin-top: calc((24px - var(--ucs-slider-thumb)) / 2);
   border-radius: 50%;
   background: var(--color-bg-surface);
-  border: 2px solid var(--button-primary-default-bg);
+  border: 2px solid var(--color-accent-line, var(--button-primary-default-bg));
   box-shadow: var(--shadow-thumb, 0 1px 2px rgba(0, 0, 0, 0.2));
   cursor: grab;
 }
@@ -100,7 +100,7 @@
   height: var(--ucs-slider-thumb);
   border-radius: 50%;
   background: var(--color-bg-surface);
-  border: 2px solid var(--button-primary-default-bg);
+  border: 2px solid var(--color-accent-line, var(--button-primary-default-bg));
   box-shadow: var(--shadow-thumb, 0 1px 2px rgba(0, 0, 0, 0.2));
   cursor: grab;
   box-sizing: border-box;

@@ -21,7 +21,8 @@
  * overrides: **`green` (light mint)** uses **#0D0D0D** (structural, high contrast on mint).
  *
  * Default: **classic blue (light)**. Optional: `green`, `dark`, `blue`, `mist`, `custom`,
- * `blue-mist`, `green-mist` (see theme blocks and docs).
+ * `blue-mist`, `green-mist`, `infinia-light`, `infinia-dark`, `atlas-light`,
+ * `atlas-dark` (see theme blocks and docs).
  *
  * Primary **filled** buttons: **Noir** stack (DESIGN_SYSTEM.md §10), not theme blue, unless a theme
  * block remaps `button` tokens (e.g. `data-theme="green"`).
@@ -45,7 +46,7 @@
  * (luminance ratio ≥ 1.08 vs --color-bg-surface).
  */
 
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@500&display=swap');
 
 /**
  * Foundations used by every theme (and by the Tailwind preset: gap-*, p-*, rounded-*, text-h2, …).
@@ -67,10 +68,12 @@
 [data-theme],
 .dark,
 .theme-blue, .theme-green, .theme-mist, .theme-custom, .theme-blue-mist, .theme-green-mist,
-.theme-infinia-light, .theme-infinia-dark {
+.theme-infinia-light, .theme-infinia-dark, .theme-atlas-light, .theme-atlas-dark {
   /* SPACING (8pt Grid) — micro gap only inside components (§7) */
   --space-0: 4px;
   --space-1: 8px;
+  /** 12px half step (Atlas scale 4 8 12 16 24 32 48 64). */
+  --space-1-5: 12px;
   --space-2: 16px;
   --space-3: 24px;
   --space-4: 32px;
@@ -88,12 +91,16 @@
   --radius-card: 10px;
   /** 12px step — Button / Input / InputSearch `rounded="xl"` (alias `"6"`). Cards keep `--radius-card`. */
   --radius-xl: 12px;
+  --radius-2xl: 16px;
+  --radius-3xl: 24px;
   /** Controls inside molecules (feedback detail blocks, compact chips) — alias of `--radius-md` */
   --radius-control: var(--radius-md);
 
   /* TYPOGRAPHY — default UI font: Inter (see Google Fonts @import). Host app: `:root { --font-family: … }` */
   --font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   --font-sans: var(--font-family);
+  /** Page titles (PageHeader). Same as the UI font unless a theme sets a display face (atlas: Space Grotesk). */
+  --font-family-title: var(--font-family);
   --text-h1-size: 1.375rem;
   --text-h1-weight: 800;
   --text-h1-line-height: 1.5;
@@ -291,6 +298,7 @@
   --easing-default: cubic-bezier(0.4, 0, 0.2, 1);
   --easing-enter: cubic-bezier(0, 0, 0.2, 1);
   --easing-exit: cubic-bezier(0.4, 0, 1, 1);
+  --easing-in-out: cubic-bezier(0.4, 0, 0.2, 1);
 
   /* v2.0.0 — layout sizing (layout-touch-target matches §WCAG touch; alias for grid) */
   --size-icon-dense: 16px;
@@ -337,7 +345,7 @@ select {
 [data-theme],
 .dark,
 .theme-blue, .theme-green, .theme-mist, .theme-custom, .theme-blue-mist, .theme-green-mist,
-.theme-infinia-light, .theme-infinia-dark {
+.theme-infinia-light, .theme-infinia-dark, .theme-atlas-light, .theme-atlas-dark {
   color-scheme: light;
   --color-brand-primary: #0d0d0d;
   /* Inverse surface (strong header bar, chip, chat bubble) and the text on it. Default: the brand
@@ -380,9 +388,30 @@ select {
   --color-border-error: #dc3545;
   --color-state-info: #002475;
 
-  --color-state-success: #28a745;
+  /* Success and error are also used as text: >= 4.5:1 on surface, page and their own 8% hover tint. */
+  --color-state-success: #1b722f;
   --color-state-warning: #ffc107;
-  --color-state-error: #dc3545;
+  --color-state-error: #c12131;
+  /* Warning yellow is a fill (ink text on it). As an icon, status dot or field border it needs 3:1
+     (#ffc107 is 1.63:1 on white), as text 4.5:1. */
+  --color-warning-edge: #a17900;
+  --color-text-warning: var(--color-warning-strong);
+  /* Brand accent as a data mark (chart series 1, progress, slider): >= 3:1 on the surface and on its track. */
+  --color-accent-line: var(--button-primary-default-bg);
+  /* Default chart series. Each is >= 3:1 on the surface and carries --color-text-on-primary (inside labels) at 4.5:1. */
+  --color-chart-1: var(--color-accent-line);
+  --color-chart-2: var(--color-state-success);
+  --color-chart-3: #0073da; /* order: neighbours stay apart with red and green weakness too */
+  --color-chart-4: var(--color-state-error);
+  --color-chart-5: #7653ff;
+  --color-chart-6: #936e00;
+  --color-chart-7: #0b7a75;
+  --color-chart-8: #a34a1f;
+  --color-chart-total: var(--color-chart-1); /* WaterfallChart total bar */
+  /* Checkbox / radio border on hover */
+  --color-control-hover-border: var(--color-gray-80);
+  /* Calendar: selected year text and hovered arrow, on a 12-18% accent tint */
+  --color-day-accent-fg: var(--color-state-selected-text);
 
   /*
    * Feedback & status semantics — EmptyState, ErrorState, OfflineBanner, SVG illustrations.
@@ -520,14 +549,205 @@ select {
   /* AppTopbar theme="dark" (Noir bar): text stays white whatever the document theme. */
   --color-on-noir: #ffffff;
 
+  /* Icon / inverse / brand roles — default to the text and status roles components already use. */
+  --color-icon-primary: var(--color-text-primary);
+  --color-icon-secondary: var(--color-text-secondary);
+  --color-icon-disabled: var(--color-text-disabled);
+  --color-icon-inverse: var(--color-text-on-inverse);
+  --color-icon-brand: var(--color-theme-primary);
+  --color-icon-danger: var(--color-danger-strong);
+  --color-icon-success: var(--color-success-strong);
+  --color-icon-warning: var(--color-warning-strong);
+  --color-text-inverse-secondary: var(--color-text-on-inverse);
+  --color-text-link-inverse: var(--color-text-on-inverse);
+  --color-border-brand: var(--color-theme-primary);
+  --color-bg-brand-subtle: var(--color-badge-primary-soft-bg);
+
+  /*
+   * ROLE TOKENS shared by every theme (docs/design-system/tokens.md).
+   * Avatar and file colours are the same in every theme: pair them with --color-on-avatar / --color-file-fg
+   * (white, 4.5:1 or better on each).
+   */
+  --color-bg-raised: var(--color-bg-surface);
+  --color-bg-changed: var(--color-fill-muted);
+  --color-avatar-1: #414ca5;
+  --color-avatar-2: #0b7a75;
+  --color-avatar-3: #a34a1f;
+  --color-avatar-4: #6b4bb0;
+  --color-avatar-5: #1f7a3d;
+  --color-avatar-6: #93387a;
+  --color-avatar-7: #8a5a06;
+  --color-avatar-8: #a3302a;
+  --color-on-avatar: #ffffff;
+  --color-file-spreadsheet: #008656;
+  --color-file-pdf: #a3302a;
+  --color-file-document: #2a58a3;
+  --color-file-presentation: #a35e2a;
+  --color-file-html: #227d9d;
+  --color-file-image: #6b4fa3;
+  --color-file-other: #5e5e5e;
+  --color-file-fg: #ffffff;
+
+  /*
+   * THEME HOOKS — component look a theme may change (docs/design-system/tokens.md § Theme hooks).
+   * All `initial` here: guaranteed-invalid, so `var(--hook, <literal>)` in the component falls back to
+   * the look it always had, and a hook set by an outer theme never leaks into a nested one.
+   * Set by: atlas-light, atlas-dark. Explicit props (`rounded`, `variant`, …) are read before any hook.
+   */
+  /* Button */
+  --button-radius: initial;
+  --button-radius-sm: initial;
+  --button-border-width: initial;
+  --button-font-size-sm: initial;
+  --button-icon-only-md: initial;
+  --button-transition: initial;
+  --button-primary-border-color: initial;
+  --button-primary-hover-border-color: initial;
+  --button-primary-active-border-color: initial;
+  --button-ghost-active-bg: initial;
+  --button-quiet-disabled-text: initial;
+  --scale-press: initial;
+  /* Focus halo (added to, never instead of, the outline) */
+  --shadow-focus-halo: initial;
+  /* Always-dark panels in any mode (CodeBlock, AppTopbar theme="dark") */
+  --on-dark-text-muted: initial;
+  --on-dark-focus-ring: initial;
+  --on-dark-field-bg: initial;
+  --on-dark-field-hover-bg: initial;
+  --on-dark-field-border-color: initial;
+  --on-dark-field-hover-border-color: initial;
+  --on-dark-shadow-field-focus: initial;
+  /* Fields: Input, InputSearch, Select, TextArea, DatePicker, Combobox, NumberInput, TimePicker, TagInput, OtpBox */
+  --field-radius: initial;
+  --field-border-width: initial;
+  --field-bg: initial;
+  --field-border-color: initial;
+  --field-hover-bg: initial;
+  --field-hover-border-color: initial;
+  --field-focus-bg: initial;
+  --field-focus-border-color: initial;
+  --field-focus-outline: initial;
+  --field-error-border-color: initial;
+  --field-disabled-bg: initial;
+  --field-disabled-border-color: initial;
+  --field-disabled-fg: initial;
+  --field-disabled-opacity: initial;
+  --field-placeholder-fg: initial;
+  --field-label-size: initial;
+  --field-label-weight: initial;
+  --field-label-line-height: initial;
+  --shadow-field-focus: initial;
+  --shadow-field-error: initial;
+  /* ChatComposer (its border is the field border) */
+  --chat-composer-shadow: initial;
+  /* Checkbox, Radio, Switch */
+  --color-control-border: initial;
+  --color-control-checked-hover-bg: initial;
+  --control-disabled-opacity: initial;
+  --control-disabled-face-opacity: initial;
+  --switch-on-bg: initial;
+  --switch-off-bg: initial;
+  --switch-off-border-color: initial;
+  /* Card, List, Table */
+  --card-radius: initial;
+  --card-inset: initial;
+  --card-inset-sm: initial;
+  --card-border-color: initial;
+  --card-hover-bg: initial;
+  --card-hover-border-color: initial;
+  --card-selected-bg: initial;
+  --card-selected-border-color: initial;
+  --card-selected-shadow: initial;
+  --panel-radius: initial;
+  --row-selected-edge: initial;
+  --row-selected-hover-bg: initial;
+  /* List: check mark on the selected row (`selectionIndicator` sets the same three) */
+  --row-check-content: initial;
+  --row-check-space: initial;
+  --row-check-position: initial;
+  /* Soft Button and soft Badge on a hovered / striped row; the button's own hover and press there */
+  --row-chip-bg: initial;
+  --row-chip-hover-bg: initial;
+  --row-chip-active-bg: initial;
+  --list-row-radius: initial;
+  /* Menu, Popover, Tooltip, Modal */
+  --menu-radius: initial;
+  --menu-item-radius: initial;
+  --menu-item-height: initial;
+  --menu-danger-fg: initial;
+  --menu-danger-hover-bg: initial;
+  --menu-enter-duration: initial;
+  --menu-enter-transform: initial;
+  --tooltip-bg: initial;
+  --tooltip-fg: initial;
+  --tooltip-radius: initial;
+  --modal-radius: initial;
+  --modal-title-family: initial;
+  --modal-title-size: initial;
+  --modal-title-weight: initial;
+  --modal-title-line-height: initial;
+  --modal-action-height: initial;
+  --modal-enter-duration: initial;
+  --modal-exit-duration: initial;
+  /* Tabs */
+  --tab-active-fg: initial;
+  --tab-active-bg: initial;
+  --tab-hover-bg: initial;
+  /* SegmentedControl, Tabs variant="segmented" */
+  --segment-track-bg: initial;
+  --segment-track-border: initial;
+  --segment-track-radius: initial;
+  --segment-item-radius: initial;
+  /* Badge */
+  --badge-radius: initial;
+  --badge-font-size-sm: initial;
+  --badge-font-weight: initial;
+  --color-badge-primary-soft-dot: initial;
+  /* Alert, Toast */
+  --alert-radius: initial;
+  --alert-bg: initial;
+  --alert-neutral-border-color: initial;
+  --alert-info-border-color: initial;
+  --alert-success-border-color: initial;
+  --alert-warning-border-color: initial;
+  --alert-danger-border-color: initial;
+  --toast-radius: initial;
+  --toast-bg: initial;
+  --toast-fg: initial;
+  --toast-border-color: initial;
+  --toast-accent-border: initial;
+  --toast-shadow: initial;
+  --toast-enter-duration: initial;
+  --toast-enter-easing: initial;
+  --toast-focus-ring: initial;
+  --toast-info-icon: initial;
+  --toast-success-icon: initial;
+  --toast-warning-icon: initial;
+  --toast-danger-icon: initial;
+  --toast-neutral-icon: initial;
+  --toast-action-fg: initial;
+  --toast-action-border: initial;
+  --toast-action-hover-bg: initial;
+  --toast-action-active-bg: initial;
+  /* AppSidebar (default density; compact has its own --app-sidebar-compact-* tokens) */
+  --app-sidebar-width: initial;
+  --app-sidebar-item-height: initial;
+  --app-sidebar-item-pad-x: initial;
+  --app-sidebar-item-pad-y: initial;
+  --app-sidebar-item-font-size: initial;
+
   /* Infinia-only role tokens: reset (guaranteed-invalid → component fallback) so they never leak
      into a non-Infinia theme nested inside an Infinia document. */
   --color-badge-bg: initial;
-  --color-badge-fg: initial;
+  --color-badge-fg: var(--color-text-on-primary); /* count on --color-state-error */
   --color-border-soft: initial;
   --color-progress-glow: initial;
   --color-scrim: initial;
   --color-step-current-ring: initial;
+  --color-header-hover-bg: initial;
+  --otp-box-border-color: initial;
+  --switch-on-border-color: initial;
+  --switch-on-thumb: initial;
   --color-today-ring: initial;
   --shadow-drawer: initial;
   --shadow-popover: initial;
@@ -587,10 +807,10 @@ select {
   --button-outline-secondary-hover-bg: #f5f5f5;
   --button-outline-secondary-active-bg: #e8e8e8;
 
-  --button-success-bg: #28a745;
+  --button-success-bg: #218838; /* 4.52:1 with white; #28a745 was 3.13:1 */
   --button-success-text: #ffffff;
-  --button-success-hover-bg: #218838;
-  --button-success-active-bg: #1e7e34;
+  --button-success-hover-bg: #1e7e34;
+  --button-success-active-bg: #196b2c;
   --button-success-disabled-bg: #93d4a2;
   --button-success-disabled-text: #ffffff;
 
@@ -646,6 +866,9 @@ select {
   --app-sidebar-nav-icon-active: #ffffff;
   --app-sidebar-utility-icon: rgba(255, 255, 255, 0.6);
   --app-sidebar-create-dash: rgba(255, 255, 255, 0.12);
+  /* Ghost buttons in an item's `actions`, for a dark rail on a light page. Unset = the normal ghost button. */
+  --app-sidebar-row-action-fg: #ffffff;
+  --app-sidebar-row-action-hover-bg: rgba(255, 255, 255, 0.16);
 }
 
 /*
@@ -664,6 +887,9 @@ select {
   /* Dark neutral focus (matches --color-border-strong) — reads clearly on mint tints, no orange */
   --color-border-focus: #0d0d0d;
   --color-focus-ring: #0d0d0d;
+  /* The ink ring is invisible on the dark rail and on always-dark panels */
+  --app-sidebar-focus: #ffffff;
+  --on-dark-focus-ring: #ffffff;
 
   /* Interaction states — green accent #15803d (selected 5.02 · text 7.13 surface / 5.40 page) */
   --color-state-hover-bg: #e8f5ec;
@@ -686,15 +912,22 @@ select {
   --button-primary-focus-ring: var(--color-focus-ring);
 
   --button-outline-primary-border: var(--color-theme-primary);
-  --button-outline-primary-text: var(--color-theme-primary);
+  --button-outline-primary-text: var(--color-theme-hover); /* the accent itself is 4.42:1 on the pressed fill, 3.80:1 on the page */
   --button-outline-primary-hover-bg: var(--color-theme-surface-hover);
   --button-outline-primary-active-bg: #d1fae5;
 
   --button-secondary-border: var(--color-theme-primary);
-  --button-secondary-text: var(--color-theme-primary);
+  /* Series 1 is already green here: blue comes second, and a magenta takes the place of the second green */
+  --color-chart-2: #0073da;
+  --color-chart-3: #0b7a75;
+  --color-chart-4: #936e00;
+  --color-chart-6: var(--color-state-error);
+  --color-chart-7: #a3258c;
+  --color-chart-total: var(--color-text-secondary); /* the green of series 1 reads as "increase" */
+  --button-secondary-text: #4ade80; /* on the dark neutral fill: 6.4 rest / 5.3 hover; #15803d was 2.56 / 1.85 */
 
-  --button-link-color: var(--color-theme-primary);
-  --button-link-hover-color: var(--color-theme-hover);
+  --button-link-color: var(--color-theme-hover);
+  --button-link-hover-color: var(--color-theme-active);
 }
 
 /* ========== DARK MODE ========== */
@@ -702,16 +935,16 @@ select {
 .dark {
   --color-brand-primary: #FFFFFF;
   --color-brand-secondary: #FF6B35;
-  --color-brand-link: #60A5FA;
+  --color-brand-link: #93c5fd; /* 6.16:1 on a selected row and 5.8:1 on --color-fill-muted; #60a5fa was 4.28 and 4.05 */
 
   --color-text-primary: #F3F4F6;
   /* ≥ 4.5:1 incl. on --color-fill-muted #374151 (was #9CA3AF = 4.06:1 there). */
   --color-text-secondary: #a8b0bb;
   --color-text-tertiary: #9ca3af; /* readable de-emphasised text (hints, placeholders, empty-cell dashes); >= 4.5:1 on surface + page. Not for disabled — use --color-text-disabled */
   --color-text-on-accent: #0D0D0D;
-  /* Dark fills are LIGHT (brand #FFFFFF, success #34D399, error #F87171, link #60A5FA, text-primary
+  /* Dark fills are LIGHT (brand #FFFFFF, success #34D399, error #F87171, link #93c5fd, text-primary
      for the Table "dark" header), so text on them is ink — #ffffff was 1.00:1 on brand-primary.
-     brand 17.74 · text-primary 16.12 · success 9.23 · error 6.41 · link 6.98 · Spinner inverse ring
+     brand 17.74 · text-primary 16.12 · success 9.23 · error 6.41 · link 9.84 · Spinner inverse ring
      on the #2563eb primary Button 3.43 (non-text ≥ 3). */
   --color-text-on-primary: #111827;
   /* Inverse bar stays dark (mirrors infinia-dark): raised slate + light text, 9.37:1. */
@@ -734,6 +967,17 @@ select {
   --color-state-warning: #FBBF24;
   --color-state-error: #F87171;
   --color-state-info: #60a5fa;
+  --color-warning-edge: var(--color-state-warning);
+  --color-accent-line: #60a5fa; /* the blue-600 button fill is 2.84:1 on the surface */
+  --color-chart-3: var(--color-state-warning);
+  --color-chart-5: #818cf8;
+  --color-chart-6: #7dd3fc;
+  --color-chart-7: #fde68a;
+  --color-chart-8: #f0abfc;
+  --color-control-hover-border: #9ca3af;
+  --color-badge-fg: var(--color-text-on-accent);
+  --color-day-accent-fg: #93c5fd;
+  --color-header-hover-bg: var(--color-mist-60); /* sortable Table header: secondary text 5.2:1 */
 
   --color-surface-mist: #374151;
   /* Mist scale = neutral fills — dark steps above the #1F2937 surface so no fill turns white. */
@@ -786,6 +1030,7 @@ select {
   --color-state-selected-fg: #ffffff;
   --color-state-selected-subtle-bg: #1d3d6b;
   --color-state-selected-border: #60a5fa;
+  --color-control-checked-border: var(--color-state-selected-border); /* blue-600 fill is 2.84:1 on the surface */
   --color-state-selected-text: #93c5fd;
   --color-selection-bg: #1d4ed8;
   --color-selection-fg: #ffffff;
@@ -804,12 +1049,12 @@ select {
   --button-primary-focus-ring: var(--color-border-focus);
 
   --button-secondary-border: var(--color-theme-primary);
-  --button-secondary-text: var(--color-theme-primary);
+  --button-secondary-text: var(--color-theme-hover); /* 5.15:1 on the hover fill #474747; #60a5fa was 3.65 */
   --button-outline-primary-border: var(--color-theme-primary);
-  --button-outline-primary-text: var(--color-theme-primary);
+  --button-outline-primary-text: var(--color-theme-hover); /* also passes on tinted panels and selected rows */
   --button-outline-primary-hover-bg: rgba(59, 130, 246, 0.12);
   --button-outline-primary-active-bg: rgba(59, 130, 246, 0.2);
-  --button-outline-secondary-border: #6B7280;
+  --button-outline-secondary-border: #9ca3af; /* >= 3:1 on its own pressed fill too */
   --button-outline-secondary-text: #D1D5DB;
   /* Dark surfaces need dark hover / pressed fills: without these the light theme's #f5f5f5 / #e8e8e8
      showed through and #D1D5DB text dropped to 1.35:1 on hover (WCAG 1.4.3). Same approach as the
@@ -817,8 +1062,8 @@ select {
   --button-outline-secondary-hover-bg: rgba(255, 255, 255, 0.08);
   --button-outline-secondary-active-bg: rgba(255, 255, 255, 0.14);
 
-  --button-link-color: var(--color-theme-primary);
-  --button-link-hover-color: var(--color-theme-hover);
+  --button-link-color: var(--color-theme-hover);
+  --button-link-hover-color: #bfdbfe;
 
   --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.3);
   --shadow-md: 0 4px 16px rgba(0, 0, 0, 0.4);
@@ -855,6 +1100,8 @@ select {
   --app-sidebar-nav-icon-active: var(--color-state-selected-text);
   --app-sidebar-utility-icon: var(--color-text-secondary);
   --app-sidebar-create-dash: rgba(255, 255, 255, 0.18);
+  --app-sidebar-row-action-fg: initial;
+  --app-sidebar-row-action-hover-bg: initial;
 }
 
 /* ========== ION MIST (background / surfaces only) ========== */
@@ -942,6 +1189,12 @@ select {
 
   --button-link-color: var(--color-theme-primary);
   --button-link-hover-color: var(--color-theme-hover);
+
+  /* Series 1 is blue here, so the other blue moves back to seventh */
+  --color-chart-2: #936e00;
+  --color-chart-3: #0b7a75;
+  --color-chart-6: var(--color-state-success);
+  --color-chart-7: #0073da;
 }
 
 /* ========== GREEN + ION MIST (combined) ========== */
@@ -983,15 +1236,22 @@ select {
   --button-primary-focus-ring: var(--color-focus-ring);
 
   --button-outline-primary-border: var(--color-theme-primary);
-  --button-outline-primary-text: var(--color-theme-primary);
+  --button-outline-primary-text: var(--color-theme-hover); /* the accent itself is 4.42:1 on the pressed fill, 3.80:1 on the page */
   --button-outline-primary-hover-bg: var(--color-theme-surface-hover);
   --button-outline-primary-active-bg: #d1fae5;
 
   --button-secondary-border: var(--color-theme-primary);
-  --button-secondary-text: var(--color-theme-primary);
+  /* Series 1 is already green here: blue comes second, and a magenta takes the place of the second green */
+  --color-chart-2: #0073da;
+  --color-chart-3: #0b7a75;
+  --color-chart-4: #936e00;
+  --color-chart-6: var(--color-state-error);
+  --color-chart-7: #a3258c;
+  --color-chart-total: var(--color-text-secondary); /* the green of series 1 reads as "increase" */
+  --button-secondary-text: #4ade80; /* on the dark neutral fill: 6.4 rest / 5.3 hover; #15803d was 2.56 / 1.85 */
 
-  --button-link-color: var(--color-theme-primary);
-  --button-link-hover-color: var(--color-theme-hover);
+  --button-link-color: var(--color-theme-hover);
+  --button-link-hover-color: var(--color-theme-active);
 }
 
 /**
@@ -1019,6 +1279,8 @@ select {
   --app-sidebar-nav-icon-active: var(--color-state-selected-text);
   --app-sidebar-utility-icon: var(--color-text-secondary);
   --app-sidebar-create-dash: rgba(0, 0, 0, 0.22);
+  --app-sidebar-row-action-fg: initial;
+  --app-sidebar-row-action-hover-bg: initial;
 
   --app-shell-topbar-bg: var(--color-bg-surface);
   --app-shell-topbar-bg-elevated: var(--color-bg-sidebar);
@@ -1133,7 +1395,12 @@ select {
   --color-interactive-row-hover: #f5f5f5;
 
   /* Borders + focus */
-  --color-border-default: #bdbdbd;
+  --color-border-default: #bdbdbd; /* cards and panels; fields and controls use the darker roles below */
+  /* Field and control edges need 3:1 on their fill: 3.45 (#bdbdbd is 1.88) */
+  --field-border-color: #8a8a8a;
+  --color-control-border: #8a8a8a;
+  --switch-off-border-color: #8a8a8a;
+  --otp-box-border-color: #626262; /* the firmer OtpBox edge, unchanged */
   --color-border-subtle: #e5e5e5;
   --color-border-interactive: #626262;
   --color-border-strong: #626262;
@@ -1141,6 +1408,7 @@ select {
   --color-border-error: #b42318;
   --color-border-focus: #6b5900;
   --color-focus-ring: #6b5900;
+  --on-dark-focus-ring: #ffd400;
 
   /* Interaction theme = Forma primary yellow */
   --color-theme-primary: #ffd400;
@@ -1149,11 +1417,22 @@ select {
   --color-theme-disabled: #fff0a3;
   --color-theme-text: #111111;
   --color-theme-surface-hover: #f5f5f5;
+  /* Yellow is 1.43:1 on white. As an icon or a data mark it steps down to gold, same hue. */
+  --color-icon-brand: #8c7400;
+  --color-accent-line: #8c7400;
+  --color-chart-3: #737373; /* the dark orange is too close to the gold of series 1, so it comes sixth */
+  --color-chart-5: #574900;
+  --color-chart-6: #ae6506;
+  --color-chart-7: #0b7a75;
+  --color-chart-8: #93370d;
+  --color-control-hover-border: #737373;
 
   /* Status */
-  --color-state-success: #039855;
+  --color-state-success: #038148;
   --color-state-warning: #f79009;
-  --color-state-error: #d92d20;
+  --color-warning-edge: #d97e07;
+  --color-text-warning: #ae6506;
+  --color-state-error: #d22c1f;
   --color-state-info: #525252;
   --color-accent-mint-fg: #027a48;
   --color-accent-mint-10: #ecfdf3;
@@ -1176,11 +1455,11 @@ select {
   /* Secondary — Forma secondary: white fill + #BDBDBD border */
   --button-secondary-bg: #ffffff;
   --button-secondary-text: #111111;
-  --button-secondary-border-color: #bdbdbd;
+  --button-secondary-border-color: #8a8a8a;
   --button-secondary-hover-bg: #f5f5f5;
-  --button-secondary-hover-border-color: #9e9e9e;
+  --button-secondary-hover-border-color: #757575;
   --button-secondary-active-bg: #e8e8e8;
-  --button-secondary-active-border-color: #9e9e9e;
+  --button-secondary-active-border-color: #757575;
   --button-secondary-disabled-bg: #ffffff;
   --button-secondary-disabled-text: #a3a3a3;
   --button-secondary-disabled-border-color: #e5e5e5;
@@ -1190,13 +1469,13 @@ select {
   --button-outline-primary-text: #111111;
   --button-outline-primary-hover-bg: #f5f5f5;
   --button-outline-primary-active-bg: #e8e8e8;
-  --button-outline-secondary-border: #bdbdbd;
+  --button-outline-secondary-border: #808080;
   --button-outline-secondary-text: #454545;
   --button-outline-secondary-hover-bg: #f5f5f5;
   --button-outline-secondary-active-bg: #e8e8e8;
 
   /* Status buttons — Forma success / warning / error scales */
-  --button-success-bg: #039855;
+  --button-success-bg: #03874c;
   --button-success-text: #ffffff;
   --button-success-hover-bg: #027a48;
   --button-success-active-bg: #05603a;
@@ -1205,7 +1484,7 @@ select {
   --button-warning-bg: #f79009;
   --button-warning-text: #111111;
   --button-warning-hover-bg: #dc6803;
-  --button-warning-active-bg: #b54708;
+  --button-warning-active-bg: #d35309;
   --button-warning-disabled-bg: #fedf89;
   --button-warning-disabled-text: #93370d;
   --button-danger-bg: #d92d20;
@@ -1219,7 +1498,10 @@ select {
 
   /* Switch */
   --switch-track-off: #e8e8e8;
-  --switch-border-off: #bdbdbd;
+  --switch-border-off: #8a8a8a;
+  /* White on yellow is 1.43:1: gold track edge, ink thumb (as on every yellow fill) */
+  --switch-on-border-color: #8c7400;
+  --switch-on-thumb: #111111;
   --switch-thumb: #ffffff;
 
   /* App shell — top bar (same soft gray as the sidebar rail, so the chrome reads as one frame) */
@@ -1252,6 +1534,8 @@ select {
   --app-sidebar-nav-icon-active: #6b5900;
   --app-sidebar-utility-icon: #5c5c5c;
   --app-sidebar-create-dash: #bdbdbd;
+  --app-sidebar-row-action-fg: initial;
+  --app-sidebar-row-action-hover-bg: initial;
 
   /* Status text — keep the Forma accent *-fg (the classic base now darkens these for its grey page) */
   --color-success-strong: var(--color-accent-mint-fg);
@@ -1280,7 +1564,7 @@ select {
   --color-badge-primary-soft-fg: initial;
   --color-badge-primary-solid-bg: initial;
   --color-badge-primary-solid-fg: initial;
-  --color-badge-primary-outline-fg: initial;
+  --color-badge-primary-outline-fg: #6b5900; /* yellow on white is 1.43:1 */
   --color-badge-success-soft-bg: initial;
   --color-badge-success-soft-fg: initial;
   --color-badge-success-solid-bg: initial;
@@ -1301,7 +1585,7 @@ select {
   --color-badge-info-solid-bg: initial;
   --color-badge-info-solid-fg: initial;
   --color-badge-info-outline-fg: initial;
-  --color-on-noir: initial;
+  --color-on-noir: #ffffff;
   /* Role pins — the colours these components already used under Infinia (no visual change) */
   --color-state-selected-subtle-bg: var(--color-selected-bg);
   --color-control-hover-bg: var(--color-fill-muted);
@@ -1311,7 +1595,9 @@ select {
   --color-row-hover-bg: color-mix(in srgb, var(--color-text-primary) 7%, var(--color-bg-surface));
   --color-grid-row-hover-bg: color-mix(in srgb, var(--color-text-primary) 5%, var(--color-bg-surface));
   --color-day-selected-bg: var(--button-primary-default-bg);
-  --color-day-selected-fg: var(--color-text-on-primary);
+  --color-day-selected-fg: var(--color-theme-text);
+  --color-day-accent-fg: #6b5900;
+  --color-header-hover-bg: initial;
   --color-day-hover-bg: color-mix(in srgb, var(--button-primary-default-bg) 8%, transparent);
   --color-range-endpoint-bg: var(--color-text-primary);
   --color-range-endpoint-fg: var(--color-bg-elevated);
@@ -1327,7 +1613,7 @@ select {
   --color-selected-text: #6b5900;
   --color-tab-indicator: #ffd400;
   --color-control-checked-bg: #ffd400;
-  --color-control-checked-border: #ffd400;
+  --color-control-checked-border: #8c7400;
   --color-control-checked-fg: #111111;
   --color-control-checked-bg-radio: #ffd400;
   --color-page-current-bg: #ffd400;
@@ -1395,7 +1681,12 @@ select {
   --color-interactive-row-hover: #2c2c2c;
 
   /* Borders + focus */
-  --color-border-default: #5b5b5b;
+  --color-border-default: #5b5b5b; /* cards and panels; fields and controls use the lighter roles below */
+  /* Field and control edges need 3:1 on their fill: 3.80 (#5b5b5b is 2.59) */
+  --field-border-color: #757575;
+  --color-control-border: #757575;
+  --switch-off-border-color: #757575;
+  --otp-box-border-color: #b0b0b0; /* the firmer OtpBox edge, unchanged */
   --color-border-subtle: #363636;
   --color-border-interactive: #b0b0b0;
   --color-border-strong: #b0b0b0;
@@ -1403,6 +1694,7 @@ select {
   --color-border-error: #fda29b;
   --color-border-focus: #ffd400;
   --color-focus-ring: #ffd400;
+  --on-dark-focus-ring: #ffd400;
 
   /* Interaction theme */
   --color-theme-primary: #ffd400;
@@ -1411,10 +1703,20 @@ select {
   --color-theme-disabled: #574900;
   --color-theme-text: #111111;
   --color-theme-surface-hover: #2c2c2c;
+  --color-icon-brand: #ffd400;
+  --color-accent-line: #ffd400;
+  --color-chart-3: #fec84b;
+  --color-chart-5: #ffd400;
+  --color-chart-6: #a3a3a3;
+  --color-chart-7: #a6f4c5;
+  --color-chart-8: #fedf89;
+  --color-control-hover-border: #737373;
 
   /* Status */
   --color-state-success: #6ce9a6;
   --color-state-warning: #fec84b;
+  --color-warning-edge: #fec84b;
+  --color-text-warning: #fec84b;
   --color-state-error: #fda29b;
   --color-state-info: #d0d0d0;
   --color-danger-strong: #fda29b;
@@ -1447,12 +1749,12 @@ select {
   /* Secondary — Forma secondary (dark): surface fill + border */
   --button-secondary-bg: #191919;
   --button-secondary-text: #ffffff;
-  --button-secondary-border: #5b5b5b;
-  --button-secondary-border-color: #5b5b5b;
+  --button-secondary-border: #757575;
+  --button-secondary-border-color: #757575;
   --button-secondary-hover-bg: #2c2c2c;
-  --button-secondary-hover-border-color: #737373;
+  --button-secondary-hover-border-color: #8a8a8a;
   --button-secondary-active-bg: #363636;
-  --button-secondary-active-border-color: #737373;
+  --button-secondary-active-border-color: #8a8a8a;
   --button-secondary-disabled-bg: #191919;
   --button-secondary-disabled-text: #737373;
   --button-secondary-disabled-border-color: #363636;
@@ -1466,13 +1768,13 @@ select {
   --button-outline-primary-text: #ffffff;
   --button-outline-primary-hover-bg: #2c2c2c;
   --button-outline-primary-active-bg: #363636;
-  --button-outline-secondary-border: #5b5b5b;
+  --button-outline-secondary-border: #808080;
   --button-outline-secondary-text: #d0d0d0;
   --button-outline-secondary-hover-bg: #2c2c2c;
   --button-outline-secondary-active-bg: #363636;
 
   /* Status buttons */
-  --button-success-bg: #039855;
+  --button-success-bg: #03874c;
   --button-success-text: #ffffff;
   --button-success-hover-bg: #027a48;
   --button-success-active-bg: #05603a;
@@ -1495,7 +1797,9 @@ select {
 
   /* Switch */
   --switch-track-off: #363636;
-  --switch-border-off: #5b5b5b;
+  --switch-border-off: #757575;
+  --switch-on-border-color: transparent;
+  --switch-on-thumb: #191919;
   --switch-thumb: #ffffff;
 
   /* App shell — top bar */
@@ -1527,6 +1831,8 @@ select {
   --app-sidebar-nav-icon-active: #ffd400;
   --app-sidebar-utility-icon: #a3a3a3;
   --app-sidebar-create-dash: #5b5b5b;
+  --app-sidebar-row-action-fg: initial;
+  --app-sidebar-row-action-hover-bg: initial;
 
   /* Interaction-state contract — aliases of colours already used here (no visual change). */
   --color-state-hover-bg: #2c2c2c;
@@ -1548,7 +1854,7 @@ select {
   --color-badge-primary-soft-fg: initial;
   --color-badge-primary-solid-bg: initial;
   --color-badge-primary-solid-fg: initial;
-  --color-badge-primary-outline-fg: initial;
+  --color-badge-primary-outline-fg: #ffd400;
   --color-badge-success-soft-bg: initial;
   --color-badge-success-soft-fg: initial;
   --color-badge-success-solid-bg: initial;
@@ -1569,7 +1875,7 @@ select {
   --color-badge-info-solid-bg: initial;
   --color-badge-info-solid-fg: initial;
   --color-badge-info-outline-fg: initial;
-  --color-on-noir: initial;
+  --color-on-noir: #ffffff;
   /* Role pins — the colours these components already used under Infinia (no visual change) */
   --color-state-selected-subtle-bg: var(--color-selected-bg);
   --color-control-hover-bg: var(--color-fill-muted);
@@ -1579,7 +1885,9 @@ select {
   --color-row-hover-bg: color-mix(in srgb, var(--color-text-primary) 7%, var(--color-bg-surface));
   --color-grid-row-hover-bg: color-mix(in srgb, var(--color-text-primary) 5%, var(--color-bg-surface));
   --color-day-selected-bg: var(--button-primary-default-bg);
-  --color-day-selected-fg: var(--color-text-on-primary);
+  --color-day-selected-fg: var(--color-theme-text);
+  --color-day-accent-fg: #ffd400;
+  --color-header-hover-bg: initial;
   --color-day-hover-bg: color-mix(in srgb, var(--button-primary-default-bg) 8%, transparent);
   --color-range-endpoint-bg: var(--color-text-primary);
   --color-range-endpoint-fg: var(--color-bg-elevated);
@@ -1616,6 +1924,838 @@ select {
   --shadow-md: 0 6px 12px -2px rgba(0, 0, 0, 0.4), 0 2px 4px rgba(0, 0, 0, 0.3);
   --shadow-lg: 0 16px 24px -4px rgba(0, 0, 0, 0.45), 0 6px 10px -2px rgba(0, 0, 0, 0.3);
   --shadow-xl: 0 24px 32px -4px rgba(0, 0, 0, 0.5), 0 8px 12px -4px rgba(0, 0, 0, 0.35);
+}
+
+/* ========== ATLAS (light + dark) ==========
+ * <html data-theme="atlas-light"> / <html data-theme="atlas-dark">.
+ * Light: Figma "Atlas Design System, Light v0.1". Dark: not in Figma; palette approved 2026-12-22
+ * (docs/design-system/ATLAS_DARK_DRAFT.md). Unlike the other themes these also set type, radius, control
+ * sizes, shadow, focus halo and motion, through the THEME HOOKS declared in the classic block.
+ * Palette: Noir / Grey / Mist neutrals, Brand indigo, Error / Success / Warning scales. No teal (no
+ * semantic role in Figma) and no info hue (info = brand).
+ * Departures from the light drawing, all for WCAG 2.2 AA:
+ *   text-tertiary      #726c66 (Figma Grey80 #7b756e is 4.43:1 on Mist40); 5.04 / 4.79 / 4.51 on Mist20 / 40 / 60
+ *   control border     Grey60 (3.26:1 on Mist20); the drawing shows Grey20 (1.8:1)
+ *   focus              the 2px outline stays; the Figma halo is added to it */
+
+/* Mode-independent: type, radius, sizes, motion, raw neutral scales */
+:root[data-theme="atlas-light"],
+:root[data-theme="atlas-dark"],
+[data-theme="atlas-light"],
+[data-theme="atlas-dark"],
+.theme-atlas-light,
+.theme-atlas-dark {
+  /* Neutral scales */
+  --color-noir-100: #100d0a;
+  --color-noir-80: #1c1714;
+  --color-noir-60: #2a2522;
+  --color-noir-40: #3c3733;
+  --color-noir-20: #504c49;
+  --color-gray-100: #656360;
+  --color-gray-80: #7b756e;
+  --color-gray-60: #8f8c88;
+  --color-gray-40: #a7a4a1;
+  --color-gray-20: #c0bdba;
+
+  /* Type: Inter, titles in Space Grotesk Medium */
+  --font-family-title: 'Space Grotesk', var(--font-family);
+  --text-h1-size: 1.75rem;
+  --text-h1-weight: 500;
+  --text-h1-line-height: 1.2857;
+  --text-display-size: 1.75rem;
+  --text-display-line-height: 1.2857;
+  --text-h2-size: 1.25rem;
+  --text-h2-weight: 500;
+  --text-h2-line-height: 1.3;
+  --text-h3-size: 1rem;
+  --text-h3-weight: 600;
+  --text-h4-size: 0.875rem;
+  --text-h4-weight: 600;
+  --text-body-size: 0.875rem;
+  --text-body-line-height: 1.5714;
+  --text-secondary-size: 0.8125rem;
+  --text-small-size: 0.75rem;
+  --text-micro-size: 0.6875rem;
+
+  /* Radius: 4 / 8 / 12 / 16 / 24. `sm` and `md` move to the nearest Atlas step (were 3 / 6). */
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-card: 16px;
+  --panel-radius: 16px;
+
+  /* Motion */
+  --duration-fast: 150ms;
+  --duration-normal: 250ms;
+  --easing-default: cubic-bezier(0.23, 1, 0.32, 1);
+  --easing-enter: cubic-bezier(0.23, 1, 0.32, 1);
+  --easing-exit: cubic-bezier(0.23, 1, 0.32, 1);
+  --easing-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --scale-press: 0.97;
+
+  /* Buttons: sm 28, md 36, lg 44 (= field height). Field md also reads the lg tier. */
+  --button-height-xxs: 1.375rem;
+  --button-height-xs: 1.625rem;
+  --button-height-sm: 1.75rem;
+  --button-height-md: 2.25rem;
+  --button-height-lg: 2.75rem;
+  --button-icon-only-md: 2rem;
+  --button-icon-only-lg-hit: 2.75rem;
+  --button-padding-x-xxs: 0.5rem;
+  --button-padding-x-xs: 0.5rem;
+  --button-padding-x-sm: 0.5rem;
+  --button-padding-x-md: 0.75rem;
+  --button-padding-x-lg: 1rem;
+  --button-radius: 12px;
+  --button-radius-sm: 8px;
+  --button-border-width: 1px;
+  --button-font-size-sm: 0.75rem;
+  --button-transition:
+    background-color 150ms cubic-bezier(0.23, 1, 0.32, 1),
+    border-color 150ms cubic-bezier(0.23, 1, 0.32, 1),
+    color 150ms cubic-bezier(0.23, 1, 0.32, 1),
+    scale 160ms cubic-bezier(0.23, 1, 0.32, 1);
+
+  /* Always-dark panels: the Atlas dark field and ring, in both modes */
+  --on-dark-text-muted: #a7a4a1;
+  --on-dark-focus-ring: #919cf5;
+  --on-dark-field-bg: #2a2522;
+  --on-dark-field-hover-bg: #3c3733;
+  --on-dark-field-border-color: #7b756e;
+  --on-dark-field-hover-border-color: #8f8c88;
+  --on-dark-shadow-field-focus: 0 0 0 3px rgba(145, 156, 245, 0.25), inset 0 0 0 0.5px #919cf5;
+
+  /* Fields: 1px border in every state, so focus never shifts layout (user decision 2026-12-22; Figma
+     draws none at rest). Focus and error keep their 1.5px line: the shadow adds the inner 0.5px. */
+  --field-radius: 12px;
+  --field-border-width: 1px;
+  --field-disabled-border-color: transparent;
+  /* transparent, not `none`: forced-colors mode still paints it */
+  --field-focus-outline: 2px solid transparent;
+  --field-disabled-opacity: 1;
+  --field-label-size: 0.875rem;
+  --field-label-weight: 600;
+  --field-label-line-height: 1.4286;
+
+  /* Checkbox, Radio, Switch */
+  --control-disabled-opacity: 0.4;
+  --control-disabled-face-opacity: 1;
+
+  /* Card */
+  --card-radius: 16px;
+  --card-inset: 12px;
+  --card-inset-sm: 8px;
+  /* Selected: the 1px brand border alone (user decision 2026-12-23), no second inner line */
+  --card-selected-shadow: none;
+
+  /* Tabs: hover darkens the label only */
+  --tab-hover-bg: transparent;
+
+  /* List row: radius 12, no accent bar on the selected row (Table rows too) */
+  --list-row-radius: 12px;
+  --row-selected-edge: none;
+  /* Selected List row: brand check mark (user decision 2026-12-23) */
+  --row-check-content: "";
+  --row-check-space: 32px;
+  --row-check-position: relative;
+
+  /* Menu, Popover, Tooltip, Modal */
+  --menu-radius: 12px;
+  --menu-item-radius: 8px;
+  --menu-item-height: 2.375rem;
+  --menu-enter-duration: 200ms;
+  --menu-enter-transform: scale(0.95);
+  --tooltip-radius: 8px;
+  --modal-radius: 16px;
+  --modal-title-family: var(--font-family-title);
+  --modal-title-size: 1.25rem;
+  --modal-title-weight: 500;
+  --modal-title-line-height: 1.3;
+  --modal-action-height: 2.25rem;
+  --modal-enter-duration: 250ms;
+  --modal-exit-duration: 150ms;
+
+  /* Segmented control */
+  --segment-track-radius: var(--radius-pill);
+  --segment-item-radius: var(--radius-pill);
+
+  /* Badge / tag: one neutral fill, status changes the text and icon only; the brand tag is filled */
+  --badge-radius: 6px;
+  --badge-font-size-sm: 0.75rem;
+  --badge-font-weight: 500;
+
+  /* Alert (banner) and Toast (dark) */
+  --alert-radius: 10px;
+  --toast-radius: 12px;
+  --toast-border-color: transparent;
+  --toast-accent-border: 1px solid transparent;
+  --toast-enter-duration: 400ms;
+  --toast-enter-easing: ease;
+
+  /* App shell: sidebar (260px, Mist40; selected = Mist80 + ink, no accent) */
+  --size-sidebar: 260px;
+  --app-sidebar-width: 260px;
+  --app-sidebar-compact-width: 260px;
+  --app-sidebar-compact-row-height: 36px;
+  --app-sidebar-radius-item: 8px;
+  --app-sidebar-item-height: 36px;
+  --app-sidebar-item-pad-x: 8px;
+  --app-sidebar-item-pad-y: 6px;
+  --app-sidebar-item-font-size: 0.875rem;
+  --app-sidebar-active-tint: transparent;
+}
+
+:root[data-theme="atlas-light"],
+[data-theme="atlas-light"],
+.theme-atlas-light {
+  color-scheme: light;
+
+  /* Neutral scales */
+  --color-mist-100: #d6d6d4;
+  --color-mist-80: #e5e4e3;
+  --color-mist-60: #f0efed;
+  --color-mist-40: #f6f6f4;
+  --color-mist-20: #fcfcfa;
+
+  /* Brand */
+  --color-brand-primary: #414ca5;
+  --color-brand-secondary: #7d88e1;
+  --color-brand-link: #414ca5;
+  --color-bg-brand-subtle: #eef0fa;
+  --color-border-brand: #7d88e1;
+  --color-surface-inverse: #2a2522;
+  --color-text-on-inverse: #fcfcfa;
+  --color-on-noir: #fcfcfa;
+
+  /* Text */
+  --color-text-primary: #100d0a;
+  --color-text-secondary: #656360;
+  --color-text-tertiary: #726c66;
+  --color-text-disabled: #a7a4a1;
+  --color-text-on-accent: #100d0a;
+  --color-text-on-primary: #fcfcfa;
+  --color-text-on-primary-inverse: #100d0a;
+  --color-text-inverse-secondary: #d6d6d4;
+  --color-text-link: #414ca5;
+  --color-text-link-inverse: #afbaff;
+
+  /* Icons */
+  --color-icon-primary: #504c49;
+  --color-icon-secondary: #656360;
+  --color-icon-disabled: #a7a4a1;
+  --color-icon-inverse: #fcfcfa;
+  --color-icon-brand: #414ca5;
+  --color-icon-danger: #b9423f;
+  --color-icon-success: #0a8736;
+  --color-icon-warning: #936608;
+
+  /* Surfaces */
+  --color-bg-page: #fcfcfa;
+  --color-bg-surface: #fcfcfa;
+  --color-bg-elevated: #fcfcfa;
+  --color-bg-raised: #ffffff;
+  --color-bg-changed: #efede9;
+  --color-bg-sidebar: #f6f6f4;
+  --color-bg-secondary: #f6f6f4;
+  --color-bg-overlay: rgba(16, 13, 10, 0.5);
+  --color-scrim: rgba(16, 13, 10, 0.5);
+  --color-surface-mist: #f0efed;
+  --color-fill-muted: #f6f6f4;
+  --color-fill-surface: #fcfcfa;
+
+  /* Borders + focus */
+  --color-border-subtle: #e5e4e3;
+  --color-border-soft: #e5e4e3;
+  --color-border-divider: #e5e4e3;
+  --color-border-default: #d6d6d4;
+  --color-border-strong: #c0bdba;
+  --color-border-interactive: #8f8c88;
+  --color-border-error: #b9423f;
+  --color-border-focus: #414ca5;
+  --color-focus-ring: #414ca5;
+  --shadow-focus-halo: 0 0 0 3px rgba(65, 76, 165, 0.15);
+
+  /* Interaction theme */
+  --color-theme-primary: #414ca5;
+  --color-theme-hover: #2d3891;
+  --color-theme-active: #2d3891;
+  --color-theme-disabled: #f0efed;
+  --color-theme-text: #fcfcfa;
+
+  /* Status: strong = text step 800, state = icon / border step 700, fill = step 50 */
+  --color-state-success: #0a8736;
+  --color-state-warning: #936608;
+  --color-state-error: #b9423f;
+  --color-state-info: #414ca5;
+  /* Roles added for the contrast work; no existing Atlas value changed. */
+  --color-warning-edge: var(--color-state-warning);
+  --color-text-warning: var(--color-state-warning);
+  --color-accent-line: #414ca5;
+  --color-chart-3: #656360;
+  --color-chart-4: var(--color-state-warning);
+  --color-chart-5: #5d6ada;
+  --color-chart-6: var(--color-state-error);
+  --color-chart-7: #8b3a7a;
+  --color-chart-8: #066928;
+  --color-day-accent-fg: #414ca5;
+  --app-sidebar-row-action-fg: initial;
+  --app-sidebar-row-action-hover-bg: initial;
+  --color-success-strong: #066928;
+  --color-warning-strong: #734f04;
+  --color-danger-strong: #91312f;
+  --color-info-strong: #414ca5;
+  --color-success-fill: #edfaee;
+  --color-warning-fill: #fdf4e7;
+  --color-danger-fill: #fff3f1;
+  --color-info-fill: #eef0fa;
+  --color-accent-mint-fg: #066928;
+  --color-accent-mint-10: #edfaee;
+  --color-accent-mint-40: #9ddda6;
+  --color-accent-amber-fg: #734f04;
+  --color-accent-amber-10: #fdf4e7;
+  --color-accent-amber-40: #efc37e;
+  --color-accent-rose-fg: #91312f;
+  --color-accent-rose-10: #fff3f1;
+  --color-accent-rose-40: #feb5ae;
+  --color-accent-sky-fg: #414ca5;
+  --color-accent-sky-10: #eef0fa;
+  --color-accent-sky-40: #afbaff;
+  --color-accent-lavender-fg: #414ca5;
+  --color-accent-lavender-10: #eef0fa;
+  --color-accent-lavender-40: #7d88e1;
+
+  /* Interaction states: rows and nav are neutral (Mist80 + ink), controls are Brand80 */
+  --color-state-hover-bg: #f0efed;
+  --color-state-hover-fg: #100d0a;
+  --color-state-active-bg: #e5e4e3;
+  --color-state-selected-bg: #414ca5;
+  --color-state-selected-fg: #fcfcfa;
+  --color-state-selected-subtle-bg: #e5e4e3;
+  --color-state-selected-border: #414ca5;
+  --color-state-selected-text: #414ca5;
+  --color-state-disabled-bg: #f0efed;
+  --color-selection-bg: #afbaff;
+  --color-selection-fg: #100d0a;
+  --color-range-middle-bg: #eef0fa;
+  --color-today-ring: #7d88e1;
+  --color-step-current-ring: #7d88e1;
+  --color-progress-glow: rgba(65, 76, 165, 0.35);
+  --color-badge-bg: #414ca5;
+  --color-badge-fg: #fcfcfa;
+
+  /* Shadows: E1 xs, E2 sm, E3 md, E4 lg / xl */
+  --shadow-xs: 0 1px 3px rgba(16, 13, 10, 0.1);
+  --shadow-sm: 0 2px 4px rgba(16, 13, 10, 0.15);
+  --shadow-md: 0 8px 24px rgba(16, 13, 10, 0.12);
+  --shadow-lg: 0 24px 60px rgba(16, 13, 10, 0.18);
+  --shadow-xl: 0 24px 60px rgba(16, 13, 10, 0.18);
+  --shadow-thumb: 0 1px 3px rgba(16, 13, 10, 0.1);
+  --shadow-tab-active: 0 1px 3px rgba(16, 13, 10, 0.1);
+  --shadow-popover: 0 8px 24px rgba(16, 13, 10, 0.12);
+  --shadow-drawer: 0 24px 60px rgba(16, 13, 10, 0.18);
+
+  /* Buttons: sm 28, md 36, lg 44 (= field height). Field md also reads the lg tier. */
+  --color-bg-button-primary: #414ca5;
+  --color-bg-button-primary-inverse: #fcfcfa;
+  --button-primary-default-bg: #414ca5;
+  --button-primary-default-text: #fcfcfa;
+  --button-primary-hover-bg: #2d3891;
+  --button-primary-active-bg: #2d3891;
+  --button-primary-border-color: #7d88e1;
+  --button-primary-hover-border-color: #7d88e1;
+  --button-primary-active-border-color: #7d88e1;
+  --button-primary-disabled-bg: #f0efed;
+  --button-primary-disabled-text: #8f8c88;
+  --button-secondary-bg: #fcfcfa;
+  --button-secondary-text: #100d0a;
+  --button-secondary-border-color: #e5e4e3;
+  --button-secondary-hover-bg: #f0efed;
+  --button-secondary-hover-border-color: #e5e4e3;
+  --button-secondary-active-bg: #e5e4e3;
+  --button-secondary-active-border-color: #e5e4e3;
+  --button-secondary-disabled-bg: #fcfcfa;
+  --button-secondary-disabled-text: #8f8c88;
+  --button-secondary-disabled-border-color: #e5e4e3;
+  --button-ghost-active-bg: #e5e4e3;
+  --button-quiet-disabled-text: #8f8c88;
+  --button-soft-bg: #f0efed;
+  --button-soft-hover-bg: #e5e4e3;
+  --button-soft-active-bg: #d6d6d4;
+  --button-soft-disabled-text: #8f8c88;
+  --button-outline-primary-border: #414ca5;
+  --button-outline-primary-text: #414ca5;
+  --button-outline-primary-hover-bg: #eef0fa;
+  --button-outline-primary-active-bg: #e5e4e3;
+  --button-outline-secondary-border: #8f8c88;
+  --button-outline-secondary-text: #100d0a;
+  --button-outline-secondary-hover-bg: #f0efed;
+  --button-outline-secondary-active-bg: #e5e4e3;
+  --button-link-color: #414ca5;
+  --button-link-hover-color: #2d3891;
+  --button-danger-bg: #91312f;
+  --button-danger-text: #fcfcfa;
+  --button-danger-hover-bg: #692422;
+  --button-danger-active-bg: #692422;
+  --button-danger-disabled-bg: #f0efed;
+  --button-danger-disabled-text: #8f8c88;
+  --button-destructive-bg: #91312f;
+  --button-destructive-hover-bg: #692422;
+  --button-success-bg: #066928;
+  --button-success-text: #fcfcfa;
+  --button-success-hover-bg: #084c1d;
+  --button-success-active-bg: #084c1d;
+  --button-success-disabled-bg: #f0efed;
+  --button-success-disabled-text: #8f8c88;
+  --button-warning-bg: #734f04;
+  --button-warning-text: #fcfcfa;
+  --button-warning-hover-bg: #543902;
+  --button-warning-active-bg: #543902;
+  --button-warning-disabled-bg: #f0efed;
+  --button-warning-disabled-text: #8f8c88;
+
+  /* Fields: Mist40 fill. Border 3.09:1 on the fill, 3.26:1 on the page; hover 3.97:1 on the hover fill. */
+  --field-border-color: #8f8c88;
+  --field-hover-border-color: #7b756e;
+  --field-bg: #f6f6f4;
+  --field-hover-bg: #f0efed;
+  --field-focus-bg: #f0efed;
+  --field-focus-border-color: #414ca5;
+  --field-error-border-color: #b9423f;
+  --field-disabled-bg: #f0efed;
+  --field-disabled-fg: #8f8c88;
+  --field-placeholder-fg: #656360;
+  --shadow-field-focus: 0 0 0 3px rgba(65, 76, 165, 0.15), inset 0 0 0 0.5px #414ca5;
+  --shadow-field-error: 0 0 0 3px rgba(185, 66, 63, 0.15), inset 0 0 0 0.5px #b9423f;
+  --chat-composer-shadow: 0 2px 8px #f0efed;
+
+  /* Checkbox, Radio, Switch */
+  --color-control-border: #8f8c88;
+  --color-control-checked-hover-bg: #2d3891;
+  --switch-off-bg: #8f8c88;
+  --switch-off-border-color: #8f8c88;
+  --switch-on-bg: #414ca5;
+  --switch-track-on: #414ca5;
+  --switch-border-on: #414ca5;
+  --switch-track-off: #8f8c88;
+  --switch-border-off: #8f8c88;
+  --switch-thumb: #fcfcfa;
+
+  /* Card */
+  --card-border-color: #e5e4e3;
+  --card-hover-bg: #f6f6f4;
+  --card-hover-border-color: #e5e4e3;
+  --card-selected-bg: #f6f6f4;
+  --card-selected-border-color: #414ca5;
+
+  /* Rows: selected fill stays on hover; soft buttons and tags move one step away from the row */
+  --row-selected-hover-bg: #e5e4e3;
+  --row-chip-bg: #e5e4e3;
+  --row-chip-hover-bg: #d6d6d4;
+  --row-chip-active-bg: #c0bdba;
+
+  /* Menu, Popover, Tooltip, Modal */
+  --menu-danger-fg: #91312f;
+  --menu-danger-hover-bg: #f0efed;
+  --tooltip-bg: #2a2522;
+  --tooltip-fg: #fcfcfa;
+
+  /* Tabs: ink label, brand underline (--color-tab-indicator); `minimal` fill */
+  --tab-active-fg: #100d0a;
+  --tab-active-bg: #e5e4e3;
+
+  /* Segmented control */
+  --segment-track-bg: #f0efed;
+  --segment-track-border: 1px solid #c0bdba;
+  --color-segment-selected-bg: #fcfcfa;
+  --color-segment-selected-fg: #100d0a;
+  --color-segment-selected-border: transparent;
+
+  /* Badge / tag: one neutral fill, status changes the text and icon only; the brand tag is filled */
+  --color-badge-neutral-soft-bg: #f0efed;
+  --color-badge-neutral-soft-fg: #100d0a;
+  --color-badge-primary-soft-bg: #414ca5;
+  --color-badge-primary-soft-fg: #fcfcfa;
+  --color-badge-primary-soft-dot: #fcfcfa;
+  --color-badge-success-soft-bg: #f0efed;
+  --color-badge-warning-soft-bg: #f0efed;
+  --color-badge-danger-soft-bg: #f0efed;
+  --color-badge-info-soft-bg: #f0efed;
+  --color-badge-warning-solid-bg: #734f04;
+  --color-badge-warning-solid-fg: #fcfcfa;
+  --color-badge-danger-solid-bg: #b9423f;
+  --color-badge-danger-solid-fg: #fcfcfa;
+
+  /* Alert (banner) and Toast (dark) */
+  --alert-bg: #f6f6f4;
+  --alert-neutral-border-color: #d6d6d4;
+  --alert-info-border-color: #414ca5;
+  --alert-success-border-color: #0a8736;
+  --alert-warning-border-color: #936608;
+  --alert-danger-border-color: #b9423f;
+  --toast-bg: #2a2522;
+  --toast-fg: #fcfcfa;
+  --toast-shadow: 0 3px 8px rgba(16, 13, 10, 0.1);
+  --toast-focus-ring: #afbaff;
+  --toast-info-icon: #afbaff;
+  --toast-success-icon: #24a047;
+  --toast-warning-icon: #efc37e;
+  --toast-danger-icon: #ee716b;
+  --toast-neutral-icon: #d6d6d4;
+  --toast-action-fg: #fcfcfa;
+  --toast-action-border: #8f8c88;
+  --toast-action-hover-bg: #3c3733;
+  --toast-action-active-bg: #504c49;
+
+  /* App shell: top bar */
+  --app-shell-topbar-bg: #fcfcfa;
+  --app-shell-topbar-bg-elevated: #f6f6f4;
+  --app-shell-topbar-search-shell: #f6f6f4;
+  --app-shell-topbar-border: #e5e4e3;
+  --app-shell-topbar-hover: #f0efed;
+  --app-shell-topbar-active-bg: #e5e4e3;
+  --app-shell-topbar-shadow: 0 1px 0 #e5e4e3;
+
+  /* App shell: sidebar (260px, Mist40; selected = Mist80 + ink, no accent) */
+  --app-sidebar-tone-0: #f6f6f4;
+  --app-sidebar-tone-1: #f6f6f4;
+  --app-sidebar-tone-2: #f0efed;
+  --app-sidebar-tone-3: #e5e4e3;
+  --app-sidebar-fg: #100d0a;
+  --app-sidebar-fg-muted: #656360;
+  --app-sidebar-hover: #f0efed;
+  --app-sidebar-active-bg: #e5e4e3;
+  --app-sidebar-border: #e5e4e3;
+  --app-sidebar-border-strong: #d6d6d4;
+  --app-sidebar-nav-icon: #504c49;
+  --app-sidebar-nav-icon-active: #504c49;
+  --app-sidebar-utility-icon: #656360;
+  --app-sidebar-create-dash: #c0bdba;
+}
+
+:root[data-theme="atlas-dark"],
+[data-theme="atlas-dark"],
+.theme-atlas-dark {
+  color-scheme: dark;
+
+  /* Neutral scales */
+  --color-mist-100: #504c49;
+  --color-mist-80: #3c3733;
+  --color-mist-60: #2a2522;
+  --color-mist-40: #2a2522;
+  --color-mist-20: #1c1714;
+
+  /* Brand */
+  --color-brand-primary: #afbaff;
+  --color-brand-secondary: #7d88e1;
+  --color-brand-link: #afbaff;
+  --color-bg-brand-subtle: #24264c;
+  --color-border-brand: #7d88e1;
+  --color-surface-inverse: #3c3733;
+  --color-text-on-inverse: #fcfcfa;
+  --color-on-noir: #fcfcfa;
+
+  /* Text */
+  --color-text-primary: #fcfcfa;
+  --color-text-secondary: #a7a4a1;
+  --color-text-tertiary: #8f8c88;
+  --color-text-disabled: #7b756e;
+  --color-text-on-accent: #100d0a;
+  --color-text-on-primary: #100d0a;
+  --color-text-on-primary-inverse: #fcfcfa;
+  --color-text-inverse-secondary: #d6d6d4;
+  --color-text-link: #afbaff;
+  --color-text-link-inverse: #afbaff;
+
+  /* Icons */
+  --color-icon-primary: #d6d6d4;
+  --color-icon-secondary: #a7a4a1;
+  --color-icon-disabled: #7b756e;
+  --color-icon-inverse: #fcfcfa;
+  --color-icon-brand: #afbaff;
+  --color-icon-danger: #ee716b;
+  --color-icon-success: #4cb663;
+  --color-icon-warning: #cc900f;
+
+  /* Surfaces */
+  --color-bg-page: #100d0a;
+  --color-bg-surface: #1c1714;
+  --color-bg-elevated: #1c1714;
+  --color-bg-raised: #1c1714;
+  --color-bg-changed: #2a2522;
+  --color-bg-sidebar: #1c1714;
+  --color-bg-secondary: #2a2522;
+  --color-bg-overlay: rgba(0, 0, 0, 0.6);
+  --color-scrim: rgba(0, 0, 0, 0.6);
+  --color-surface-mist: #2a2522;
+  --color-fill-muted: #2a2522;
+  --color-fill-surface: #1c1714;
+
+  /* Borders + focus */
+  --color-border-subtle: #3c3733;
+  --color-border-soft: #3c3733;
+  --color-border-divider: #3c3733;
+  --color-border-default: #504c49;
+  --color-border-strong: #656360;
+  --color-border-interactive: #8f8c88;
+  --color-border-error: #ee716b;
+  --color-border-focus: #919cf5;
+  --color-focus-ring: #919cf5;
+  --shadow-focus-halo: 0 0 0 3px rgba(145, 156, 245, 0.25);
+
+  /* Interaction theme */
+  --color-theme-primary: #afbaff;
+  --color-theme-hover: #919cf5;
+  --color-theme-active: #7d88e1;
+  --color-theme-disabled: #3c3733;
+  --color-theme-text: #100d0a;
+
+  /* Status: strong = text step 400, state = icon / border step 500, fill = tint of the darkest step */
+  --color-state-success: #4cb663;
+  --color-state-warning: #cc900f;
+  --color-state-error: #ee716b;
+  --color-state-info: #919cf5;
+  /* Roles added for the contrast work; no existing Atlas value changed. */
+  --color-warning-edge: var(--color-state-warning);
+  --color-text-warning: var(--color-state-warning);
+  --color-accent-line: #7d88e1;
+  --color-chart-3: #a7a4a1;
+  --color-chart-4: var(--color-state-error);
+  --color-chart-5: #afbaff;
+  --color-chart-6: #9ddda6;
+  --color-chart-7: var(--color-state-warning);
+  --color-chart-8: #efc37e;
+  --color-day-accent-fg: #919cf5;
+  --app-sidebar-row-action-fg: initial;
+  --app-sidebar-row-action-hover-bg: initial;
+  --color-success-strong: #77cb84;
+  --color-warning-strong: #e1a948;
+  --color-danger-strong: #fc928a;
+  --color-info-strong: #afbaff;
+  --color-success-fill: #132f18;
+  --color-warning-fill: #35260c;
+  --color-danger-fill: #3f1d1a;
+  --color-info-fill: #24264c;
+  --color-accent-mint-fg: #77cb84;
+  --color-accent-mint-10: #132f18;
+  --color-accent-mint-40: #066928;
+  --color-accent-amber-fg: #e1a948;
+  --color-accent-amber-10: #35260c;
+  --color-accent-amber-40: #734f04;
+  --color-accent-rose-fg: #fc928a;
+  --color-accent-rose-10: #3f1d1a;
+  --color-accent-rose-40: #91312f;
+  --color-accent-sky-fg: #afbaff;
+  --color-accent-sky-10: #24264c;
+  --color-accent-sky-40: #414ca5;
+  --color-accent-lavender-fg: #afbaff;
+  --color-accent-lavender-10: #24264c;
+  --color-accent-lavender-40: #5560b9;
+
+  /* Interaction states: rows and nav are neutral (Noir40), controls are Brand60. No tertiary text on Noir40 (3.51:1) */
+  --color-state-hover-bg: #2a2522;
+  --color-state-hover-fg: #fcfcfa;
+  --color-state-active-bg: #3c3733;
+  --color-state-selected-bg: #5560b9;
+  --color-state-selected-fg: #fcfcfa;
+  --color-state-selected-subtle-bg: #3c3733;
+  --color-state-selected-border: #919cf5;
+  --color-state-selected-text: #afbaff;
+  --color-state-disabled-bg: #2a2522;
+  --color-selection-bg: #414ca5;
+  --color-selection-fg: #fcfcfa;
+  --color-range-middle-bg: #24264c;
+  --color-today-ring: #7d88e1;
+  --color-step-current-ring: #7d88e1;
+  --color-progress-glow: rgba(145, 156, 245, 0.35);
+  --color-badge-bg: #5560b9;
+  --color-badge-fg: #fcfcfa;
+
+  /* Shadows: E1 xs, E2 sm, E3 md, E4 lg / xl */
+  --shadow-xs: 0 1px 3px rgba(0, 0, 0, 0.4);
+  --shadow-sm: 0 2px 4px rgba(0, 0, 0, 0.45);
+  --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.5);
+  --shadow-lg: 0 24px 60px rgba(0, 0, 0, 0.6);
+  --shadow-xl: 0 24px 60px rgba(0, 0, 0, 0.6);
+  --shadow-thumb: 0 1px 3px rgba(0, 0, 0, 0.4);
+  --shadow-tab-active: 0 1px 3px rgba(0, 0, 0, 0.4);
+  --shadow-popover: 0 8px 24px rgba(0, 0, 0, 0.5);
+  --shadow-drawer: 0 24px 60px rgba(0, 0, 0, 0.6);
+
+  /* Buttons: sm 28, md 36, lg 44 (= field height). Field md also reads the lg tier. */
+  --color-bg-button-primary: #5560b9;
+  --color-bg-button-primary-inverse: #fcfcfa;
+  --button-primary-default-bg: #5560b9;
+  --button-primary-default-text: #fcfcfa;
+  --button-primary-hover-bg: #414ca5;
+  --button-primary-active-bg: #414ca5;
+  --button-primary-border-color: #7d88e1;
+  --button-primary-hover-border-color: #7d88e1;
+  --button-primary-active-border-color: #7d88e1;
+  --button-primary-disabled-bg: #2a2522;
+  --button-primary-disabled-text: #7b756e;
+  --button-secondary-bg: #1c1714;
+  --button-secondary-text: #fcfcfa;
+  --button-secondary-border-color: #3c3733;
+  --button-secondary-hover-bg: #2a2522;
+  --button-secondary-hover-border-color: #3c3733;
+  --button-secondary-active-bg: #3c3733;
+  --button-secondary-active-border-color: #3c3733;
+  --button-secondary-disabled-bg: #1c1714;
+  --button-secondary-disabled-text: #7b756e;
+  --button-secondary-disabled-border-color: #3c3733;
+  --button-ghost-active-bg: #3c3733;
+  --button-quiet-disabled-text: #7b756e;
+  --button-soft-bg: #2a2522;
+  --button-soft-hover-bg: #3c3733;
+  --button-soft-active-bg: #504c49;
+  --button-soft-disabled-text: #7b756e;
+  --button-outline-primary-border: #afbaff;
+  --button-outline-primary-text: #afbaff;
+  --button-outline-primary-hover-bg: #24264c;
+  --button-outline-primary-active-bg: #3c3733;
+  --button-outline-secondary-border: #8f8c88;
+  --button-outline-secondary-text: #fcfcfa;
+  --button-outline-secondary-hover-bg: #2a2522;
+  --button-outline-secondary-active-bg: #3c3733;
+  --button-link-color: #afbaff;
+  --button-link-hover-color: #919cf5;
+  --button-danger-bg: #b9423f;
+  --button-danger-text: #fcfcfa;
+  --button-danger-hover-bg: #91312f;
+  --button-danger-active-bg: #91312f;
+  --button-danger-disabled-bg: #2a2522;
+  --button-danger-disabled-text: #7b756e;
+  --button-destructive-bg: #b9423f;
+  --button-destructive-hover-bg: #91312f;
+  --button-success-bg: #0a8736;
+  --button-success-text: #fcfcfa;
+  --button-success-hover-bg: #066928;
+  --button-success-active-bg: #066928;
+  --button-success-disabled-bg: #2a2522;
+  --button-success-disabled-text: #7b756e;
+  --button-warning-bg: #936608;
+  --button-warning-text: #fcfcfa;
+  --button-warning-hover-bg: #734f04;
+  --button-warning-active-bg: #734f04;
+  --button-warning-disabled-bg: #2a2522;
+  --button-warning-disabled-text: #7b756e;
+
+  /* Fields: Noir60 fill. Border 3.33:1 on the fill, 3.90:1 on a card; hover 3.55:1 on the hover fill. */
+  --field-border-color: #7b756e;
+  --field-hover-border-color: #8f8c88;
+  --field-bg: #2a2522;
+  --field-hover-bg: #3c3733;
+  --field-focus-bg: #3c3733;
+  --field-focus-border-color: #919cf5;
+  --field-error-border-color: #ee716b;
+  --field-disabled-bg: #2a2522;
+  --field-disabled-fg: #7b756e;
+  --field-placeholder-fg: #a7a4a1;
+  --shadow-field-focus: 0 0 0 3px rgba(145, 156, 245, 0.25), inset 0 0 0 0.5px #919cf5;
+  --shadow-field-error: 0 0 0 3px rgba(238, 113, 107, 0.25), inset 0 0 0 0.5px #ee716b;
+  --chat-composer-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
+
+  /* Checkbox, Radio, Switch */
+  --color-control-border: #8f8c88;
+  --color-control-checked-hover-bg: #414ca5;
+  --switch-off-bg: #8f8c88;
+  --switch-off-border-color: #8f8c88;
+  --switch-on-bg: #5560b9;
+  --switch-track-on: #5560b9;
+  --switch-border-on: #5560b9;
+  --switch-track-off: #8f8c88;
+  --switch-border-off: #8f8c88;
+  --switch-thumb: #fcfcfa;
+
+  /* Card */
+  --card-border-color: #3c3733;
+  --card-hover-bg: #2a2522;
+  --card-hover-border-color: #3c3733;
+  --card-selected-bg: #3c3733;
+  --card-selected-border-color: #919cf5;
+
+  /* Rows: selected fill stays on hover; soft buttons and tags move one step away from the row */
+  --row-selected-hover-bg: #3c3733;
+  --row-chip-bg: #3c3733;
+  --row-chip-hover-bg: #504c49;
+  --row-chip-active-bg: #656360;
+
+  /* Menu, Popover, Tooltip, Modal */
+  --menu-danger-fg: #fc928a;
+  --menu-danger-hover-bg: #2a2522;
+  --tooltip-bg: #3c3733;
+  --tooltip-fg: #fcfcfa;
+
+  /* Tabs: ink label, brand underline (--color-tab-indicator); `minimal` fill */
+  --tab-active-fg: #fcfcfa;
+  --tab-active-bg: #3c3733;
+
+  /* Segmented control */
+  --segment-track-bg: #2a2522;
+  --segment-track-border: 1px solid #656360;
+  --color-segment-selected-bg: #3c3733;
+  --color-segment-selected-fg: #fcfcfa;
+  --color-segment-selected-border: transparent;
+
+  /* Badge / tag: one neutral fill, status changes the text and icon only; the brand tag is filled */
+  --color-badge-neutral-soft-bg: #2a2522;
+  --color-badge-neutral-soft-fg: #fcfcfa;
+  --color-badge-primary-soft-bg: #5560b9;
+  --color-badge-primary-soft-fg: #fcfcfa;
+  --color-badge-primary-soft-dot: #fcfcfa;
+  --color-badge-success-soft-bg: #2a2522;
+  --color-badge-warning-soft-bg: #2a2522;
+  --color-badge-danger-soft-bg: #2a2522;
+  --color-badge-info-soft-bg: #2a2522;
+  --color-badge-warning-solid-bg: #cc900f;
+  --color-badge-warning-solid-fg: #100d0a;
+  --color-badge-danger-solid-bg: #b9423f;
+  --color-badge-danger-solid-fg: #fcfcfa;
+
+  /* Alert (banner) and Toast (dark) */
+  --alert-bg: #2a2522;
+  --alert-neutral-border-color: #504c49;
+  --alert-info-border-color: #919cf5;
+  --alert-success-border-color: #4cb663;
+  --alert-warning-border-color: #cc900f;
+  --alert-danger-border-color: #ee716b;
+  --toast-bg: #3c3733;
+  --toast-fg: #fcfcfa;
+  --toast-shadow: 0 3px 8px rgba(0, 0, 0, 0.4);
+  --toast-focus-ring: #afbaff;
+  --toast-info-icon: #afbaff;
+  --toast-success-icon: #77cb84;
+  --toast-warning-icon: #e1a948;
+  --toast-danger-icon: #fc928a;
+  --toast-neutral-icon: #d6d6d4;
+  --toast-action-fg: #fcfcfa;
+  --toast-action-border: #8f8c88;
+  --toast-action-hover-bg: #504c49;
+  --toast-action-active-bg: #656360;
+
+  /* App shell: top bar */
+  --app-shell-topbar-bg: #1c1714;
+  --app-shell-topbar-bg-elevated: #2a2522;
+  --app-shell-topbar-search-shell: #2a2522;
+  --app-shell-topbar-border: #3c3733;
+  --app-shell-topbar-hover: #2a2522;
+  --app-shell-topbar-active-bg: #3c3733;
+  --app-shell-topbar-shadow: 0 1px 0 #3c3733;
+
+  /* App shell: sidebar (Noir80; selected = Noir40, no accent) */
+  --app-sidebar-tone-0: #1c1714;
+  --app-sidebar-tone-1: #1c1714;
+  --app-sidebar-tone-2: #2a2522;
+  --app-sidebar-tone-3: #3c3733;
+  --app-sidebar-fg: #fcfcfa;
+  --app-sidebar-fg-muted: #a7a4a1;
+  --app-sidebar-hover: #2a2522;
+  --app-sidebar-active-bg: #3c3733;
+  --app-sidebar-border: #3c3733;
+  --app-sidebar-border-strong: #504c49;
+  --app-sidebar-nav-icon: #d6d6d4;
+  --app-sidebar-nav-icon-active: #d6d6d4;
+  --app-sidebar-utility-icon: #a7a4a1;
+  --app-sidebar-create-dash: #656360;
 }
 
 /* To enable dark mode: add data-theme="dark" to <html> or a parent wrapper. */
@@ -1669,7 +2809,7 @@ select {
 :is(button, a).btn-base.btn-primary:not(:disabled, [aria-disabled="true"], :hover, :active) {
   background-color: var(--button-primary-default-bg) !important;
   color: var(--button-primary-default-text) !important;
-  border-color: var(--button-primary-default-bg) !important;
+  border-color: var(--button-primary-border-color, var(--button-primary-default-bg)) !important;
 }
 :is(button, a).btn-secondary:not(:disabled, [aria-disabled="true"], :hover, :active),
 #storybook-root :is(button, a).btn-secondary:not(:disabled, [aria-disabled="true"], :hover, :active),
@@ -1683,9 +2823,9 @@ select {
 #storybook-root :is(button, a).btn-soft:not(:disabled, [aria-disabled="true"], :hover, :active),
 .docblock-preview :is(button, a).btn-soft:not(:disabled, [aria-disabled="true"], :hover, :active),
 :is(button, a).btn-base.btn-soft:not(:disabled, [aria-disabled="true"], :hover, :active) {
-  background-color: var(--button-soft-bg) !important;
+  background-color: var(--ucs-on-row-bg, var(--button-soft-bg)) !important;
   color: var(--button-soft-text) !important;
-  border-color: var(--button-soft-bg) !important;
+  border-color: var(--ucs-on-row-bg, var(--button-soft-bg)) !important;
 }
 :is(button, a).btn-outline-primary:not(:disabled, [aria-disabled="true"], :hover, :active),
 #storybook-root :is(button, a).btn-outline-primary:not(:disabled, [aria-disabled="true"], :hover, :active),
@@ -1693,15 +2833,15 @@ select {
   background-color: var(--button-outline-rest-bg, transparent) !important;
   color: var(--button-outline-primary-text) !important;
   border-color: var(--button-outline-primary-border) !important;
-  border-width: 1.5px !important;
+  border-width: var(--button-border-width, 1.5px) !important;
 }
 :is(button, a).btn-outline-secondary:not(:disabled, [aria-disabled="true"], :hover, :active),
 #storybook-root :is(button, a).btn-outline-secondary:not(:disabled, [aria-disabled="true"], :hover, :active),
 .docblock-preview :is(button, a).btn-outline-secondary:not(:disabled, [aria-disabled="true"], :hover, :active) {
   background-color: var(--button-outline-rest-bg, transparent) !important;
-  color: var(--button-outline-secondary-text) !important;
-  border-color: var(--button-outline-secondary-border) !important;
-  border-width: 1.5px !important;
+  color: var(--ucs-on-inverse-fg, var(--button-outline-secondary-text)) !important;
+  border-color: var(--ucs-on-inverse-border, var(--button-outline-secondary-border)) !important;
+  border-width: var(--button-border-width, 1.5px) !important;
 }
 :is(button, a).btn-success:not(:disabled, [aria-disabled="true"], :hover, :active),
 #storybook-root :is(button, a).btn-success:not(:disabled, [aria-disabled="true"], :hover, :active),
@@ -1740,7 +2880,7 @@ select {
    border-l…) can shape it; ghost buttons start with no border so a tab underline or segment
    divider draws one side only instead of outlining the whole button. */
 :where(button, a).btn-base {
-  border-width: 1.5px;
+  border-width: var(--button-border-width, 1.5px);
 }
 :where(button, a).btn-ghost {
   border-width: 0;
@@ -1753,10 +2893,12 @@ select {
   border-radius: var(--radius-md);
   border-style: solid;
   cursor: pointer;
-  transition:
+  transition: var(
+    --button-transition,
     background-color var(--duration-fast, 200ms) var(--easing-default),
     border-color var(--duration-fast, 200ms) var(--easing-default),
-    color var(--duration-fast, 200ms) var(--easing-default);
+    color var(--duration-fast, 200ms) var(--easing-default)
+  );
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -1768,8 +2910,24 @@ a.btn-base:not(.btn-link):hover {
   text-decoration: none;
 }
 :is(button, a).btn-base:focus-visible {
-  outline: 2px solid var(--button-primary-focus-ring);
+  outline: 2px solid var(--ucs-on-inverse-ring, var(--button-primary-focus-ring));
   outline-offset: 2px;
+}
+/* Press feedback (--scale-press). Joined ButtonGroup segments and text links keep still.
+   `revert-layer`, not `none`: this unlayered rule beats a host's `@layer` CSS whatever its specificity,
+   so with the hook unset it must give the host's value back. Same for the halo below. */
+@media (prefers-reduced-motion: no-preference) {
+  :where(button.btn-base, a.btn-base):where(:active:not(:disabled, [aria-disabled="true"], .btn-link, .ds-button-group__segment)) {
+    scale: var(--scale-press, revert-layer);
+  }
+}
+/* Focus halo (--shadow-focus-halo): a soft ring in addition to the component's own outline. Zero
+   specificity, so any other box-shadow wins. It also matches the host's own elements: never fall back
+   to `none` here (it would erase a focus ring the host draws in a cascade layer). */
+:where(button:focus-visible, a:focus-visible, summary:focus-visible, [tabindex="0"]:focus-visible,
+  .ucs-cc-checkbox-native:focus-visible + .ucs-cc-checkbox-face,
+  .ucs-cc-radio-native:focus-visible + .ucs-cc-radio-face) {
+  box-shadow: var(--shadow-focus-halo, revert-layer);
 }
 :is(button, a).btn-base:is(:disabled, [aria-disabled="true"]) {
   cursor: not-allowed;
@@ -1814,16 +2972,16 @@ a.btn-base:not(.btn-link):hover {
 :is(button, a).btn-primary {
   background-color: var(--button-primary-default-bg);
   color: var(--button-primary-default-text);
-  border-color: var(--button-primary-default-bg);
+  border-color: var(--button-primary-border-color, var(--button-primary-default-bg));
 }
 :is(button, a).btn-primary:hover:not(:disabled, [aria-disabled="true"]) {
   background-color: var(--button-primary-hover-bg) !important;
-  border-color: var(--button-primary-hover-bg) !important;
+  border-color: var(--button-primary-hover-border-color, var(--button-primary-hover-bg)) !important;
   color: var(--button-primary-default-text) !important;
 }
 :is(button, a).btn-primary:active:not(:disabled, [aria-disabled="true"]) {
   background-color: var(--button-primary-active-bg) !important;
-  border-color: var(--button-primary-active-bg) !important;
+  border-color: var(--button-primary-active-border-color, var(--button-primary-active-bg)) !important;
   color: var(--button-primary-default-text) !important;
 }
 :is(button, a).btn-primary:is(:disabled, [aria-disabled="true"]) {
@@ -1859,18 +3017,18 @@ a.btn-base:not(.btn-link):hover {
 /* Variant: soft — neutral tonal fill (--button-soft-*), border = fill so no visible edge. Forced
    colours draw the (system-coloured) border, so the control keeps a boundary there. */
 :is(button, a).btn-soft {
-  background-color: var(--button-soft-bg);
+  background-color: var(--ucs-on-row-bg, var(--button-soft-bg));
   color: var(--button-soft-text);
-  border-color: var(--button-soft-bg);
+  border-color: var(--ucs-on-row-bg, var(--button-soft-bg));
 }
 :is(button, a).btn-soft:hover:not(:disabled, [aria-disabled="true"]) {
-  background-color: var(--button-soft-hover-bg) !important;
-  border-color: var(--button-soft-hover-bg) !important;
+  background-color: var(--ucs-on-row-hover-bg, var(--button-soft-hover-bg)) !important;
+  border-color: var(--ucs-on-row-hover-bg, var(--button-soft-hover-bg)) !important;
   color: var(--button-soft-text) !important;
 }
 :is(button, a).btn-soft:active:not(:disabled, [aria-disabled="true"]) {
-  background-color: var(--button-soft-active-bg) !important;
-  border-color: var(--button-soft-active-bg) !important;
+  background-color: var(--ucs-on-row-active-bg, var(--button-soft-active-bg)) !important;
+  border-color: var(--ucs-on-row-active-bg, var(--button-soft-active-bg)) !important;
   color: var(--button-soft-text) !important;
 }
 :is(button, a).btn-soft:is(:disabled, [aria-disabled="true"]) {
@@ -1884,7 +3042,7 @@ a.btn-base:not(.btn-link):hover {
   background-color: var(--button-outline-rest-bg, transparent);
   color: var(--button-outline-primary-text);
   border-color: var(--button-outline-primary-border);
-  border-width: 1.5px;
+  border-width: var(--button-border-width, 1.5px);
 }
 :is(button, a).btn-outline-primary:hover:not(:disabled, [aria-disabled="true"]) {
   background-color: var(--button-outline-primary-hover-bg) !important;
@@ -1898,30 +3056,30 @@ a.btn-base:not(.btn-link):hover {
 }
 :is(button, a).btn-outline-primary:is(:disabled, [aria-disabled="true"]) {
   background-color: transparent !important;
-  color: var(--color-text-secondary) !important;
+  color: var(--button-quiet-disabled-text, var(--color-text-secondary)) !important;
   border-color: var(--color-border-default) !important;
 }
 
 /* Variant: outlineSecondary — outline is secondary color, inner is NOT fill (transparent) */
 :is(button, a).btn-outline-secondary {
   background-color: var(--button-outline-rest-bg, transparent);
-  color: var(--button-outline-secondary-text);
-  border-color: var(--button-outline-secondary-border);
-  border-width: 1.5px;
+  color: var(--ucs-on-inverse-fg, var(--button-outline-secondary-text));
+  border-color: var(--ucs-on-inverse-border, var(--button-outline-secondary-border));
+  border-width: var(--button-border-width, 1.5px);
 }
 :is(button, a).btn-outline-secondary:hover:not(:disabled, [aria-disabled="true"]) {
-  background-color: var(--button-outline-secondary-hover-bg) !important;
-  border-color: var(--button-outline-secondary-border) !important;
-  color: var(--button-outline-secondary-text) !important;
+  background-color: var(--ucs-on-inverse-hover-bg, var(--button-outline-secondary-hover-bg)) !important;
+  border-color: var(--ucs-on-inverse-border, var(--button-outline-secondary-border)) !important;
+  color: var(--ucs-on-inverse-fg, var(--button-outline-secondary-text)) !important;
 }
 :is(button, a).btn-outline-secondary:active:not(:disabled, [aria-disabled="true"]) {
-  background-color: var(--button-outline-secondary-active-bg) !important;
-  border-color: var(--button-outline-secondary-border) !important;
-  color: var(--button-outline-secondary-text) !important;
+  background-color: var(--ucs-on-inverse-active-bg, var(--button-outline-secondary-active-bg)) !important;
+  border-color: var(--ucs-on-inverse-border, var(--button-outline-secondary-border)) !important;
+  color: var(--ucs-on-inverse-fg, var(--button-outline-secondary-text)) !important;
 }
 :is(button, a).btn-outline-secondary:is(:disabled, [aria-disabled="true"]) {
   background-color: transparent !important;
-  color: var(--color-text-secondary) !important;
+  color: var(--button-quiet-disabled-text, var(--color-text-secondary)) !important;
   border-color: var(--color-border-default) !important;
 }
 
@@ -2006,12 +3164,12 @@ a.btn-base:not(.btn-link):hover {
   border-color: transparent;
 }
 :is(button, a).btn-ghost:active:not(:disabled, [aria-disabled="true"]) {
-  background-color: var(--color-mist-40);
+  background-color: var(--button-ghost-active-bg, var(--color-mist-40));
   border-color: transparent;
 }
 :is(button, a).btn-ghost:is(:disabled, [aria-disabled="true"]) {
   background-color: transparent !important;
-  color: var(--color-text-secondary) !important;
+  color: var(--button-quiet-disabled-text, var(--color-text-secondary)) !important;
   border-color: transparent !important;
 }
 
@@ -2034,7 +3192,7 @@ a.btn-base:not(.btn-link):hover {
 }
 :is(button, a).btn-link:is(:disabled, [aria-disabled="true"]) {
   background-color: transparent !important;
-  color: var(--color-text-secondary) !important;
+  color: var(--button-quiet-disabled-text, var(--color-text-secondary)) !important;
   text-decoration: none;
 }
 
@@ -2054,7 +3212,7 @@ a.btn-base:not(.btn-link):hover {
   padding-bottom: 0.125rem;
   padding-left: var(--button-padding-x-xs);
   padding-right: var(--button-padding-x-xs);
-  font-size: var(--text-secondary-size, 0.875rem);
+  font-size: var(--button-font-size-sm, var(--text-secondary-size, 0.875rem));
   line-height: 1.35;
 }
 :is(button, a).btn-size-sm {
@@ -2063,7 +3221,7 @@ a.btn-base:not(.btn-link):hover {
   padding-bottom: 0.125rem;
   padding-left: var(--button-padding-x-sm);
   padding-right: var(--button-padding-x-sm);
-  font-size: var(--text-secondary-size, 0.875rem);
+  font-size: var(--button-font-size-sm, var(--text-secondary-size, 0.875rem));
   line-height: 1.35;
 }
 :is(button, a).btn-size-md {
@@ -2097,6 +3255,14 @@ a.btn-base:not(.btn-link):hover {
     --button-padding-x-sm: 0.875rem;
     --button-padding-x-md: 1rem;
     --button-padding-x-lg: 1rem;
+  }
+  /* Atlas insets are already compact; keep them on nested scopes too. */
+  [data-theme="atlas-light"],
+  [data-theme="atlas-dark"],
+  .theme-atlas-light,
+  .theme-atlas-dark {
+    --button-padding-x-sm: 0.5rem;
+    --button-padding-x-md: 0.75rem;
   }
 }
 
@@ -2133,10 +3299,10 @@ a.btn-base:not(.btn-link):hover {
 }
 :is(button, a).btn-icon-only-md {
   box-sizing: border-box;
-  width: var(--button-height-md);
-  height: var(--button-height-md);
-  min-width: var(--button-height-md);
-  min-height: var(--button-height-md);
+  width: var(--ucs-segment-icon-md, var(--button-icon-only-md, var(--button-height-md)));
+  height: var(--ucs-segment-icon-md, var(--button-icon-only-md, var(--button-height-md)));
+  min-width: var(--ucs-segment-icon-md, var(--button-icon-only-md, var(--button-height-md)));
+  min-height: var(--ucs-segment-icon-md, var(--button-icon-only-md, var(--button-height-md)));
   padding: 0;
   flex-shrink: 0;
   justify-content: center;
@@ -2256,6 +3422,11 @@ a.btn-base:not(.btn-link):hover {
 :is(button, a):is(.btn-rounded-6, .btn-rounded-xl) { border-radius: var(--radius-xl, 12px); }
 :is(button, a).btn-rounded-pill { border-radius: 9999px; }
 :is(button, a).btn-rounded-circle { border-radius: 50%; }
+/* No `rounded` prop: the theme may set the corner per tier (--button-radius / -sm); otherwise --radius-md. */
+:is(button, a).btn-rounded-default { border-radius: var(--button-radius, var(--radius-md)); }
+:is(button, a).btn-rounded-default:where(.btn-size-xxs, .btn-size-xs, .btn-size-sm, [class*="btn-icon-only-"]) {
+  border-radius: var(--button-radius-sm, var(--radius-md));
+}
 
 /* Button: icon inner (no Tailwind) */
 .btn-icon-inner {

@@ -5,6 +5,7 @@ import React, { useId, useState, ChangeEvent, useEffect, forwardRef } from 'reac
 import defaultConfig from './TextArea.config';
 import { sanitizeValue } from './TextArea.utils';
 import type { TextAreaProps } from './TextArea.types';
+import '../ucs-field.css';
 
 /**
  * UX4G TextArea component
@@ -28,7 +29,7 @@ const TextArea = forwardRef<HTMLTextAreaElement, TextAreaProps>(function TextAre
   showCount = false,
   status,
   resize = 'vertical',
-  rounded = '4',
+  rounded,
   sanitize = false,
   removeChars = defaultConfig.defaultRemoveChars,
   removeEmojis = defaultConfig.defaultRemoveEmojis,
@@ -83,7 +84,7 @@ const TextArea = forwardRef<HTMLTextAreaElement, TextAreaProps>(function TextAre
     resolvedStatus === 'error'
       ? 'var(--color-state-error)'
       : resolvedStatus === 'warning'
-        ? 'var(--color-state-warning)'
+        ? 'var(--color-warning-edge, var(--color-state-warning))'
         : resolvedStatus === 'success'
           ? 'var(--color-state-success)'
           : 'var(--color-text-secondary)';
@@ -127,10 +128,10 @@ const TextArea = forwardRef<HTMLTextAreaElement, TextAreaProps>(function TextAre
     resolvedStatus === 'error'
       ? 'var(--color-state-error)'
       : resolvedStatus === 'warning'
-        ? 'var(--color-state-warning)'
+        ? 'var(--color-warning-edge, var(--color-state-warning))'
         : resolvedStatus === 'success'
           ? 'var(--color-state-success)'
-          : 'var(--color-border-default)';
+          : 'var(--field-border-color, var(--color-border-default))';
 
   const wrapperStyle: React.CSSProperties = {
     width: fullWidth ? '100%' : 'auto',
@@ -141,9 +142,9 @@ const TextArea = forwardRef<HTMLTextAreaElement, TextAreaProps>(function TextAre
     display: 'block',
     marginBottom: 8,
     color: 'var(--color-text-primary)',
-    fontSize: 'var(--text-secondary-size, 14px)',
-    fontWeight: 500,
-    lineHeight: 1.5,
+    fontSize: 'var(--field-label-size, var(--text-secondary-size, 14px))',
+    fontWeight: 'var(--field-label-weight, 500)',
+    lineHeight: 'var(--field-label-line-height, 1.5)',
   };
 
   const textareaStyle: React.CSSProperties = {
@@ -155,7 +156,9 @@ const TextArea = forwardRef<HTMLTextAreaElement, TextAreaProps>(function TextAre
     boxSizing: 'border-box',
     resize: resizeValue,
     borderRadius:
-      rounded === '0'
+      rounded === undefined
+        ? 'var(--field-radius, var(--radius-md, 6px))'
+      : rounded === '0'
         ? 0
         : rounded === '1'
           ? 'var(--radius-xs, 2px)'
@@ -168,12 +171,12 @@ const TextArea = forwardRef<HTMLTextAreaElement, TextAreaProps>(function TextAre
                 : rounded === '5'
                   ? 'var(--radius-lg, 8px)'
                   : '9999px',
-    border: `1.5px solid ${borderColor}`,
+    border: `var(--field-border-width, 1.5px) solid var(--ucs-field-border, ${borderColor})`,
     background: disabled
-      ? 'var(--color-bg-page)'
-      : 'var(--color-bg-surface)',
+      ? 'var(--field-disabled-bg, var(--color-bg-page))'
+      : 'var(--ucs-field-bg, var(--field-bg, var(--color-bg-surface)))',
     color: disabled
-      ? 'var(--color-text-secondary)'
+      ? 'var(--field-disabled-fg, var(--color-text-secondary))'
       : 'var(--color-text-primary)',
     outline: 'none',
     fontSize,
@@ -215,7 +218,9 @@ const TextArea = forwardRef<HTMLTextAreaElement, TextAreaProps>(function TextAre
       <textarea
         ref={ref}
         id={textareaId}
-        className={className}
+        className={`ucs-field ${className}`.trim()}
+        data-invalid={resolvedStatus === 'error' ? 'true' : undefined}
+        data-status={resolvedStatus}
         style={textareaStyle}
         value={internalValue}
         rows={rows}

@@ -56,6 +56,8 @@ toolchains that cannot load CSS from `node_modules`. See **Import paths (bundle 
 | `green-mist` / `.theme-green-mist` | Green interaction + Mist backgrounds; theme **focus** (`--color-focus-ring`). |
 | `infinia-light` / `.theme-infinia-light` | Xalion **Forma UI v1.1.0**: white surfaces, `#FFD400` primary with `#111111` text, `#FFFBE5` selection, Forma shadows + motion. |
 | `infinia-dark` / `.theme-infinia-dark` | Forma dark: `#111111` page, `#191919` surface, `#FFD400` primary / focus / selection edge, `#2A250B` selection fill. Also matches `[data-theme="dark"]` rules. |
+| `atlas-light` / `.theme-atlas-light` | **Atlas** (Figma "Atlas Design System, Light v0.1"): `#FCFCFA` page and cards, `#F6F6F4` sidebar and fields, `#414CA5` primary, neutral `#E5E4E3` selection, Space Grotesk titles. Also sets type, radius, control sizes and motion (§ Theme hooks). |
+| `atlas-dark` / `.theme-atlas-dark` | Atlas dark (palette in [`ATLAS_DARK_DRAFT.md`](./ATLAS_DARK_DRAFT.md)): `#100D0A` page, `#1C1714` surface, `#5560B9` primary, `#919CF5` focus. Same geometry as light. |
 
 **Dashboard shell (`AppTopbar`, `AppSidebar`):** Named themes set **`--app-shell-topbar-*`** and **`--app-sidebar-*`** on the document root so the left rail and header track **`data-theme`** automatically. Prefer importing **`tokens.css`** once on `<html>` and omitting `tokens` / `mergeTopbarTokensStyle` overrides unless you must support a bespoke host palette.
 
@@ -84,11 +86,58 @@ by setting the role — never by adding `[data-theme] .component` rules or liter
 | `--color-border-soft` | ToolTip (light), Avatar, Calendar bordered/select | `rgba(153,153,153,.3)` |
 | `--color-scrim` | AppSidebar narrow drawer backdrop | `rgba(0, 0, 0, 0.48)` |
 | `--shadow-thumb` / `--shadow-tab-active` / `--shadow-popover` / `--shadow-drawer` | Slider+Switch thumb / Tabs active pill / DatePicker+ChartTooltip / AppSidebar drawer+flyout | the previous literal shadows |
-| `--button-secondary-border-color` / `-hover-` / `-active-` / `-disabled-border-color` | Secondary Button border per state (infinia: Forma white + `#BDBDBD` border) | the matching `--button-secondary-*-bg` (filled secondary) |
-| `--color-badge-bg` / `--color-badge-fg` | AppTopbar count / dot badge (infinia: `#FFD400` / `#111111`) | `--color-state-error` / `--color-text-on-accent` |
+| `--button-secondary-border-color` / `-hover-` / `-active-` / `-disabled-border-color` | Secondary Button border per state (infinia-light: white + `#8A8A8A` border) | the matching `--button-secondary-*-bg` (filled secondary) |
+| `--color-badge-bg` / `--color-badge-fg` | AppTopbar count / dot badge (infinia: `#FFD400` / `#111111`) | `--color-state-error` / `--color-text-on-primary` |
+| `--color-warning-edge`, `--color-text-warning` | Warning as icon / field border / status dot, and as text | `--color-state-warning` |
+| `--color-accent-line` | ProgressBar and Slider fill, chart series 1 | `--button-primary-default-bg` |
+| `--color-chart-1` to `-8` | Default chart series, in this order: neighbours stay apart with red and green weakness | set in every theme |
+| `--color-chart-total` | WaterfallChart total bar | `--color-chart-1`; grey in the green themes |
+| `--color-day-accent-fg` | Calendar: selected year, hovered arrow | `--color-state-selected-text` |
+| `--color-control-hover-border` | Checkbox / Radio border on hover | `--color-gray-80` |
+| `--color-header-hover-bg` | Sortable Table header on hover | 6% text colour in `--color-bg-secondary` |
+| `--switch-on-thumb`, `--switch-on-border-color` | Switch when on (infinia-light: ink thumb, gold edge) | `--color-bg-surface`, transparent |
+| `--app-sidebar-row-action-fg`, `-hover-bg` | Ghost buttons in an AppSidebar item's `actions` on a dark rail | the normal ghost button |
 | `--color-code-fg` | CodeBlock text + focus on its always-dark panel | `#f5f5f5` |
 
 Set by: `infinia-light`, `infinia-dark`.
+
+### Theme hooks — component look a theme may change
+
+`initial` in the base palette, so each component keeps its own look through the `var()` fallback and nothing leaks
+into a nested theme. Set by: `atlas-light`, `atlas-dark`. For contrast only, `infinia-*` also set `--field-border-color`,
+`--color-control-border`, `--switch-off-border-color` and `--on-dark-focus-ring`, and `green` sets `--on-dark-focus-ring`. Explicit props (`rounded`, `variant`, `widthExpanded`,
+`animationDuration`…) are read before the hook. A host theme registered with `registerTheme` may set them too.
+
+| Hooks | Component |
+|---|---|
+| `--button-radius`, `--button-radius-sm` (xxs, xs, sm, icon-only), `--button-border-width`, `--button-font-size-sm`, `--button-icon-only-md`, `--button-transition`, `--button-primary-*border-color`, `--button-ghost-active-bg`, `--button-quiet-disabled-text`, `--scale-press` | Button, ButtonGroup, SplitButton |
+| `--shadow-focus-halo` | Soft ring added to the focus outline of buttons, links, checkbox, radio |
+| `--on-dark-text-muted`, `--on-dark-focus-ring`, `--on-dark-field-*`, `--on-dark-shadow-field-focus` | Panels that are dark in every mode: CodeBlock, search in `AppTopbar theme="dark"` |
+| `--chat-composer-shadow` | ChatComposer (its border is the field border) |
+| `--field-*`, `--shadow-field-focus`, `--shadow-field-error` | Input, InputSearch, Select, TextArea, DatePicker, Combobox, NumberInput, TimePicker, TagInput, OtpBox |
+| `--color-control-*`, `--control-disabled-*`, `--switch-on-bg`, `--switch-off-*` | Checkbox, Radio, Switch |
+| `--card-*`, `--panel-radius`, `--list-row-radius`, `--row-selected-edge`, `--row-selected-hover-bg`, `--row-check-content`, `--row-check-space`, `--row-check-position` (check mark on a selected List row, and on a selected Table row without a checkbox or radio; the prop `selectionIndicator="check" \| "none"` wins) | Card, List, Table, Accordion |
+| `--row-chip-bg`, `--row-chip-hover-bg`, `--row-chip-active-bg` | Soft Button and soft Badge on a hovered, selected or striped List / Table row |
+| `--menu-*`, `--tooltip-*`, `--modal-*` | Menu, DropdownMenu, Popover, ToolTip, Modal, Drawer title |
+| `--tab-active-fg`, `--tab-active-bg`, `--tab-hover-bg` (line variant), `--segment-*` | Tabs, SegmentedControl |
+| `--badge-*`, `--color-badge-primary-soft-dot`, `--alert-*`, `--toast-*` | Badge, Alert, Toast |
+| `--app-sidebar-width`, `--app-sidebar-item-*` | AppSidebar |
+
+New base tokens (same look as before by default): `--space-1-5` 12px, `--radius-2xl` 16px, `--radius-3xl` 24px,
+`--font-family-title`, `--easing-in-out`, `--color-icon-*`, `--color-text-inverse-secondary`,
+`--color-text-link-inverse`, `--color-border-brand`, `--color-bg-brand-subtle`.
+
+**Role tokens in every theme:** `--color-bg-raised` (surface above a card, e.g. ChatComposer; default
+`--color-bg-surface`), `--color-bg-changed` (edited text; default `--color-fill-muted`), `--color-avatar-1` to `-8`
+with `--color-on-avatar`, and `--color-file-spreadsheet | pdf | document | presentation | html | image | other` with
+`--color-file-fg`. Avatar and file colours are the same in every theme, white text on them is 4.5:1 or better:
+`<Avtar name="Maya Rao" backgroundColor="var(--color-avatar-2)" textColor="var(--color-on-avatar)" />`.
+
+A hook rule that can match the host's own elements falls back to `revert-layer`, never to `none`: library CSS is
+unlayered, so `none` would erase what the host sets in an `@layer`.
+
+**Atlas button sizes:** `size="sm"` 28px, `size="md"` 36px (the Figma default), `size="lg"` 44px (this library's
+default, equal to the field height).
 
 ### Feedback / status token map (v2.0.0)
 

@@ -77,7 +77,10 @@ CommonJS build (no CSS imports) and needs no change.
 
 - `Button`: all primary, secondary, outline, danger, warning, link, and ghost actions
 - `ButtonGroup`: segmented actions with optional `ButtonGroupSeparator` and `ButtonGroupText` (horizontal or vertical)
-- `Modal`: general dialog content and confirmation flows
+- `Modal`: general dialog content and confirmation flows; `width={720}` for an exact width
+- `SidePanel`: docked panel beside the content, which shrinks; opens as a `Drawer` on narrow screens
+- `ChatComposer`, `ChatMessage`, `AttachmentCard`, `RunSteps`: chat and long-running work
+- `PresenceCursor`, `SectionLock`, `ChangeMarker`: shared editing
 - `AlertDialog`: destructive, warning, success, or acknowledgement flows
 - `Popover`, `DropdownMenu`: anchored panels and menus (`PopoverTrigger` / `PopoverContent`, `DropdownMenuTrigger` / `DropdownMenuContent` / `DropdownMenuItem`)
 
@@ -166,7 +169,7 @@ Do not add third-party toast libraries — `Toast` already follows the design to
 - `Stepper`: step indicators and wizard flows (`StepperStep`)
 - `Breadcrumb`: hierarchy trails (`BreadcrumbItem`)
 - `FileUpload`, `Dropzone`: drag-and-drop and picker flows with optional security helpers
-- `AppSidebar`: dashboard/sidebar navigation with sections, nested items, footer profile/actions, responsive drawer behavior
+- `AppSidebar`: dashboard/sidebar navigation with sections, nested items, footer profile/actions, responsive drawer behavior; per-row `actions` (e.g. a "..." menu), `chevronPosition`, and empty groups (`children: []` + `emptyLabel`)
 - `AppTopbar`: dashboard top bar with title, center search, right-side actions, mobile search expansion, and optional hamburger menu
 - `DashboardShell`: recommended wrapper when `AppSidebar` + `AppTopbar` + main must track sidebar width (`AppShell` alias)
 - `Divider`: content separation (default line uses `--color-border-subtle`; pass `color` to override)
@@ -654,7 +657,7 @@ Useful props:
 - `variant`
 - `theme`
 
-**Semantic / compositional API** (same structure as [shadcn/ui Table](https://ui.shadcn.com/docs/components/radix/table)): use **`TableRoot`** (scroll wrapper + `<table>`), **`TableCaption`**, **`TableHeader`** (`<thead>`), **`TableBody`**, **`TableFooter`**, **`TableRow`**, **`TableHead`** (`<th>`, defaults `scope="col"`), **`TableCell`**. The default export **`Table`** is still the data-driven component; static aliases: **`Table.Root`**, **`Table.Caption`**, **`Table.Header`**, **`Table.Body`**, **`Table.Footer`**, **`Table.Row`**, **`Table.Head`**, **`Table.Cell`**. For TanStack Table + complex grids, compose primitives with your own row model; or use the built-in **`Table`** with `columns` + `data`.
+**Semantic / compositional API** (same structure as [shadcn/ui Table](https://ui.shadcn.com/docs/components/radix/table)): use **`TableRoot`** (scroll wrapper + `<table>`), **`TableCaption`**, **`TableHeader`** (`<thead>`), **`TableBody`**, **`TableFooter`**, **`TableRow`**, **`TableHead`** (`<th>`, defaults `scope="col"`), **`TableCell`**. The default export **`Table`** is still the data-driven component; static aliases: **`Table.Root`**, **`Table.Caption`**, **`Table.Header`**, **`Table.Body`**, **`Table.Footer`**, **`Table.Row`**, **`Table.Head`**, **`Table.Cell`**. **Selected rows:** pass `selected` (`true` or `false`) on every `TableRow`, or `selectedRowKeys` to `Table`; without a checkbox or radio both Atlas themes show a check mark, other themes with `selectionIndicator="check"`. For TanStack Table + complex grids, compose primitives with your own row model; or use the built-in **`Table`** with `columns` + `data`.
 
 ### `AppSidebar`
 

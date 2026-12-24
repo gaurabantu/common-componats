@@ -24,11 +24,11 @@ import {
 import { DataLabelText, barLabelPlacement, resolveDataLabel, type ResolvedDataLabel } from "./chartMarks";
 
 const DEFAULT_COLORS = [
-  "var(--button-primary-default-bg)",
-  "var(--color-state-success)",
-  "var(--color-state-warning)",
-  "var(--color-state-error)",
-  "var(--color-accent-lavender-40)",
+  "var(--color-chart-1)",
+  "var(--color-chart-2)",
+  "var(--color-chart-3)",
+  "var(--color-chart-4)",
+  "var(--color-chart-5)",
 ];
 
 /** Unambiguous bar direction (see `BarChartProps.orientation`). */

@@ -216,7 +216,7 @@
     var(--cal-primary, var(--button-primary-default-bg)) 12%,
     var(--color-bg-elevated)
   );
-  color: var(--cal-primary, var(--button-primary-default-bg));
+  color: var(--cal-accent-fg, var(--cal-primary, var(--color-day-accent-fg, var(--button-primary-default-bg))));
   font-weight: 700;
   border-color: color-mix(
     in srgb,
@@ -251,14 +251,7 @@
   line-height: 1.3;
 }
 
-/* Outside current month — muted like DayPicker */
-.calendar-cell--outside:not(:disabled) {
-  opacity: 0.45;
-}
-
-.calendar-cell[data-outside="true"]:not(:disabled) {
-  opacity: 0.45;
-}
+/* Days outside the current month are muted by --cal-text-secondary only: they stay readable, as they can be picked. */
 
 .calendar-cell {
   width: var(--cell-size, 2.25rem);
@@ -316,7 +309,7 @@
 
 .calendar-nav-btn:hover:not(:disabled) {
   background: var(--cal-primary-hover, color-mix(in srgb, var(--color-theme-primary) 8%, transparent)) !important;
-  color: var(--cal-primary, var(--button-primary-default-bg)) !important;
+  color: var(--cal-accent-fg, var(--cal-primary, var(--color-day-accent-fg, var(--button-primary-default-bg)))) !important;
   transition: all 0.2s ease;
 }
 
@@ -329,7 +322,7 @@
 }
 
 .calendar-select:hover:not(:disabled) {
-  border-color: var(--cal-primary, var(--button-primary-default-bg)) !important;
+  border-color: var(--cal-accent-fg, var(--cal-primary, var(--color-day-accent-fg, var(--button-primary-default-bg)))) !important;
 }
 
 .calendar-select:focus {
@@ -341,7 +334,8 @@
   transition: background-color 0.15s ease, color 0.15s ease, transform 0.15s ease;
 }
 
-.calendar-cell--hoverable:focus-visible {
+.calendar-cell:focus-visible,
+.calendar-nav-btn:focus-visible {
   outline: 2px solid var(--cal-focus-ring, var(--button-primary-focus-ring));
   outline-offset: 2px;
 }

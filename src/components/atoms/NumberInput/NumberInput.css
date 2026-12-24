@@ -24,9 +24,9 @@
   display: block;
   margin-bottom: var(--space-0);
   color: var(--color-text-primary);
-  font-size: var(--text-secondary-size);
-  font-weight: 500;
-  line-height: 1.5;
+  font-size: var(--field-label-size, var(--text-secondary-size));
+  font-weight: var(--field-label-weight, 500);
+  line-height: var(--field-label-line-height, 1.5);
 }
 
 .ds-number-input__field {
@@ -36,20 +36,20 @@
   width: 100%;
   min-width: 0;
   min-height: var(--ds-number-input-h);
-  border: var(--border-width-default) solid var(--color-border-default);
-  border-radius: var(--radius-control);
-  background: var(--color-bg-surface);
+  border: var(--field-border-width, var(--border-width-default)) solid var(--ucs-field-border, var(--field-border-color, var(--color-border-default)));
+  border-radius: var(--field-radius, var(--radius-control));
+  background: var(--ucs-field-bg, var(--field-bg, var(--color-bg-surface)));
   cursor: text;
   transition: border-color var(--duration-instant) var(--easing-default);
 }
 
 .ds-number-input__field:hover {
-  border-color: var(--color-text-secondary);
+  border-color: var(--ucs-field-border, var(--field-hover-border-color, var(--color-text-secondary)));
 }
 
 /* The ring sits on the field so it wraps affixes and steppers; the input itself is the focused element. */
 .ds-number-input__field:has(.ds-number-input__input:focus-visible) {
-  outline: 2px solid var(--color-focus-ring);
+  outline: var(--field-focus-outline, 2px solid var(--color-focus-ring));
   outline-offset: 2px;
 }
 
@@ -58,7 +58,7 @@
 }
 
 .ds-number-input[data-disabled="true"] .ds-number-input__field {
-  background: var(--color-bg-page);
+  background: var(--field-disabled-bg, var(--color-bg-page));
   cursor: not-allowed;
 }
 
@@ -154,6 +154,11 @@
   background: var(--color-fill-muted);
 }
 
+.ds-number-input__stepper:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: -2px;
+}
+
 .ds-number-input__stepper:disabled {
   color: var(--color-text-disabled);
   cursor: not-allowed;
@@ -182,7 +187,12 @@
     outline-color: Highlight;
   }
 
-  .ds-number-input__stepper:disabled {
+  .ds-number-input__stepper:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: -2px;
+}
+
+.ds-number-input__stepper:disabled {
     color: GrayText;
   }
 }

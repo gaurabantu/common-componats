@@ -1,0 +1,128 @@
+/* ChatComposer: raised surface with attachments, a growing text field and one control row.
+   Border: the theme's field border (it is a text field). Tokens: --color-bg-raised; hook: --chat-composer-shadow. */
+
+.ds-chat-composer {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  width: 100%;
+  min-width: 0;
+  padding: var(--space-3);
+  border: var(--field-border-width, 1px) solid var(--field-border-color, var(--color-border-default));
+  border-radius: var(--radius-3xl);
+  background: var(--color-bg-raised, var(--color-bg-surface));
+  box-shadow: var(--chat-composer-shadow, var(--shadow-sm));
+  color: var(--color-text-primary);
+  font-family: var(--font-family);
+  cursor: text;
+}
+
+.ds-chat-composer[data-disabled="true"] {
+  border-color: var(--field-disabled-border-color, var(--color-border-default));
+  background: var(--color-fill-muted);
+  box-shadow: none;
+  cursor: not-allowed;
+}
+
+.ds-chat-composer__attachments {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.ds-chat-composer__input {
+  box-sizing: border-box;
+  display: block;
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-xs);
+  background: transparent;
+  color: inherit;
+  font-family: inherit;
+  font-size: var(--text-body-size);
+  font-weight: var(--text-body-weight);
+  line-height: var(--text-body-line-height);
+  overflow-y: auto;
+  overflow-wrap: anywhere;
+  resize: none;
+}
+
+.ds-chat-composer__input::placeholder {
+  color: var(--color-text-secondary);
+  opacity: 1;
+}
+
+.ds-chat-composer__input:disabled {
+  color: var(--color-text-secondary);
+  cursor: not-allowed;
+}
+
+.ds-chat-composer__input:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 2px;
+}
+
+/* The whole surface carries the ring; the rule above stays for browsers without :has(). */
+@supports selector(:has(*)) {
+  .ds-chat-composer__input:focus-visible {
+    outline: none;
+  }
+
+  .ds-chat-composer:has(> .ds-chat-composer__input:focus-visible) {
+    outline: 2px solid var(--color-focus-ring);
+    outline-offset: 0;
+    box-shadow: var(--shadow-focus-halo, var(--chat-composer-shadow, var(--shadow-sm)));
+  }
+}
+
+.ds-chat-composer__controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.ds-chat-composer__leading,
+.ds-chat-composer__trailing {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.ds-chat-composer__trailing {
+  justify-content: flex-end;
+  margin-inline-start: auto;
+}
+
+@media (max-width: 480px) {
+  .ds-chat-composer {
+    padding: var(--space-2);
+  }
+}
+
+@media (pointer: coarse) {
+  /* Below 16px iOS zooms the page when the field takes focus. */
+  .ds-chat-composer__input {
+    font-size: max(1rem, var(--text-body-size));
+  }
+
+  .ds-chat-composer .ds-chat-composer__controls :is(button, a) {
+    min-width: var(--size-touch-target);
+    min-height: var(--size-touch-target);
+  }
+}
+
+@media (forced-colors: active) {
+  .ds-chat-composer {
+    border: 1px solid CanvasText;
+  }
+}

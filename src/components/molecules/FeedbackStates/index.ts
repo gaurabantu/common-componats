@@ -18,6 +18,7 @@ export type { FeedbackAnimationName } from "./FeedbackStates.animations";
 
 export type {
   EmptyStateProps,
+  EmptyStateAppearance,
   ErrorStateProps,
   OfflineBannerProps,
   FeedbackVisualTone,
